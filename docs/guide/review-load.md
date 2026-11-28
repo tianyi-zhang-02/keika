@@ -47,3 +47,6 @@ section has a bar per area split into changes by an owner, by someone else, and 
 *By outsiders* leans on who counts as an owner, which is everyone holding at least 10% of an area's recent
 maintenance. Where ownership is spread thin, most changes are by "outsiders" simply because the owners are many and
 each holds little; read it together with the *Owners* column.
+
+The same demand change by change, with who brought each one, what `check` would have found when it landed and
+whether a fix followed, is [`tessri landed`](landed.md).

@@ -78,6 +78,7 @@ class Store:
         self.misses = 0
         self.dirty = False
         self.loaded = False
+        self.held = False  # see save()
 
     def _load(self) -> None:
         self.loaded = True
@@ -119,8 +120,9 @@ class Store:
 
     def save(self) -> bool:
         """Write the file when an entry was added, or when the entries this run used were last marked long ago, so
-        that what is in use stays and what is not goes after KEEP_DAYS. True when written."""
-        if self.path is None or not self.loaded:
+        that what is in use stays and what is not goes after KEEP_DAYS. True when written. While `held` is set the
+        write waits: a run that analyses many trees in a row (`landed`) sets it and saves once at its end."""
+        if self.path is None or not self.loaded or self.held:
             return False
         stale = any(self.entries[k].get("t", 0) < self.day - REFRESH_DAYS for k in self.used)
         if not (self.dirty or stale):

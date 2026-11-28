@@ -96,7 +96,7 @@ test("activation registers the commands, the two providers for the five language
   assert.deepEqual(vscode.registered.hovers[0].selector.map((s) => s.language), extension.LANGUAGES);
   assert.deepEqual(vscode.registered.lenses[0].selector.map((s) => s.language), extension.LANGUAGES);
   assert.ok(vscode.registered.content[extension.SCHEME]);
-  assert.deepEqual(Object.keys(vscode.registered.tools), ["tessri_impact", "tessri_why", "tessri_triage", "tessri_check", "tessri_brief", "tessri_scan", "tessri_graph"]);
+  assert.deepEqual(Object.keys(vscode.registered.tools), ["tessri_impact", "tessri_why", "tessri_triage", "tessri_check", "tessri_brief", "tessri_landed", "tessri_scan", "tessri_graph"]);
   assert.ok(context.subscriptions.length >= 15);
 });
 

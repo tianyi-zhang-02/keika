@@ -79,6 +79,23 @@ const TOOLS = [
     invocation: (input) => `Asking Tessri for the review brief${input.since ? ` since ${input.since}` : ""}`,
   },
   {
+    name: "tessri_landed",
+    toolReferenceName: "tessriLanded",
+    displayName: "Tessri: landed",
+    userDescription: "What landed on the branch lately, who brought it, and what followed",
+    modelDescription: "What landed on the branch in the last N days, change by change: who brought each one, what it touched, what check would have found when it landed, the companions it left untouched, and whether a fix or revert followed; summed per person and per finding kind. Ask when looking back at a month of changes, not for one change.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        root: ROOT,
+        branch: { type: "string", default: "HEAD", description: "the branch whose first-parent line is read" },
+        days: { type: "integer", minimum: 1, default: 30, description: "how far back" },
+        window: { type: "integer", minimum: 1, default: 30, description: "days after a change in which a fix to its files counts as its outcome" },
+      },
+    },
+    invocation: (input) => `Asking Tessri what landed in the last ${input.days || 30} days`,
+  },
+  {
     name: "tessri_scan",
     toolReferenceName: "tessriScan",
     displayName: "Tessri: scan",

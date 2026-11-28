@@ -26,8 +26,9 @@ or untracked with their sizes and modification times, and the configuration file
 run of questions about one checkout costs one analysis, and across analyses and server runs what the analyzers read
 from each file is [kept on disk](configuration.md#the-cache), so a fresh analysis after an edit parses only what changed
 (`tessri mcp --no-cache` reads everything every time). `meta.generated_at` is when that analysis was made.
-`tessri_triage`, `tessri_check` and `tessri_brief` compare a change and always read afresh; a checkout that is
-not a git repository is analysed on every call.
+`tessri_triage`, `tessri_check` and `tessri_brief` compare a change and always read afresh; `tessri_landed` keeps
+each change's record in the cache and evaluates only what landed since; a checkout that is not a git repository is
+analysed on every call.
 
 ## The tools
 
@@ -47,6 +48,7 @@ describes them.
 | `tessri_triage` | `root`, `since` | `kind: "triage"` (`change`, `summary`, `files`, `areas`, `ripple`, `tests`, `companions`, `reviewers`, `regulars`, `nobody_else_can_look`, `notes`) | which files of a change deserve a person first, what usually changes with them but did not, who can look |
 | `tessri_check` | `root`, `since` | `kind: "change-check"` (`change`, `summary`, `changed_files`, `findings`, `orphans`, `dangling_imports`, `dangling_references`, `cycles`, `dependencies`, `unowned`, `modules_touched`, `notes`) | what a change did to the structure |
 | `tessri_brief` | `root`, `since`, `ran`, `report`, `coverage` | `kind: "brief"` (`change`, `attention`, `consequences`, `validation`, `people`, `open`, and the whole `triage` and `check` objects) | one page to hand the change over to a person |
+| `tessri_landed` | `root`, `branch`, `days`, `window` | `kind: "landed"` (`settings`, `range`, `summary`, `people`, `foretold`, `changes`, `notes`) | what landed on the branch, change by change, who brought it, what it asked of a reviewer and what followed |
 
 Arguments, with the command-line option each one is:
 

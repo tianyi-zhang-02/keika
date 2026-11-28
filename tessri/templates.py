@@ -64,11 +64,12 @@ Pick the query by the task, and do not start every task with a full scan:
 - preparing or doing a review: `tessri triage --since <base>` for which changed files deserve a person first
 - finishing a change: `tessri check --since <base>` for what it did to the structure
 - handing a change to a person: `tessri brief --since <base> --ran "<check: result>"` for one page with both
+- looking back at a month of changes: `tessri landed --days 30` for every change on the branch, who brought it, what it asked of a reviewer and what followed
 - checking a claim about one file: `tessri why <path>` (`--format json` gives the same facts as data, with each definition and the reaching tests whose code names it)
 - getting to know a repository, or planning a cleanup: `tessri scan` and `tessri graph`
 
 When Tessri is connected as an MCP server (`tessri mcp`), the same questions are the tools `tessri_scan`,
-`tessri_why`, `tessri_impact`, `tessri_graph`, `tessri_triage`, `tessri_check` and `tessri_brief`; each returns the command's
+`tessri_why`, `tessri_impact`, `tessri_graph`, `tessri_triage`, `tessri_check`, `tessri_brief` and `tessri_landed`; each returns the command's
 JSON as structured content and its text as content, and `tessri_repos` lists the checkouts the server reads.
 
 When the hooks are installed (the Tessri plugin brings them; `tessri integration install --agent claude-hooks`

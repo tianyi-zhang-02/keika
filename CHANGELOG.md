@@ -4,6 +4,19 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- `tessri landed` reads the branch backwards, one change at a time: every commit on the first-parent line of the
+  last N days (a merge counts as the whole pull request, `#N` and the title read from the subject GitHub writes),
+  who brought it, what it touched, what `check` would have found when it landed (the tree at the commit against its
+  first parent, with history read up to that parent), the companions it left untouched, the definitions it touched,
+  and what followed: a fix or revert commit touching its code files within the window (30 days), a revert naming it,
+  the companions touched after. The page sums it per person (changes, lines, areas, findings, no test touched, code
+  outside the areas the author had maintained; never a leaderboard, and a bot stays a bot) and per finding kind
+  (changes carrying it against changes without it, followed by a fix or not, `(few)` under five), so the evaluation
+  shows what it foretold on this repository, as counts. Each change's record apart from its outcome is kept in the
+  cache, so a daily run evaluates only what landed since; 55 changes of this repository took 28 s once and 0.1 s
+  after. The MCP tool is `tessri_landed`; the guide has [a page](docs/guide/landed.md). `analyze` reads the history
+  of one checkout for a tree written elsewhere (`history`), `gitlog.diff` compares two commits, and `symbols` reads
+  the new side of a change from a commit.
 - `triage` and the brief name the files that usually change with the changed files and are not in this change: for
   each changed code file, the commits that touched it in the last 365 days up to the base (the latest 50, under the
   name each file has now; merges, bulk commits and ignored authors apart), and the other files in at least half of
@@ -17,7 +30,7 @@ Dates are the day a version was tagged.
   rule, and the notes say so. `gitlog.co_changes` reads the history in two `git log` calls.
 - The repository is an installable plugin for Claude Code and for Codex: `claude plugin marketplace add
   tianyi-zhang-02/tessri` and `claude plugin install tessri@tessri`, or `codex plugin marketplace add
-  tianyi-zhang-02/tessri` and `codex plugin add tessri@tessri`, bring the skill, the eight tools and the two hooks to
+  tianyi-zhang-02/tessri` and `codex plugin add tessri@tessri`, bring the skill, the nine tools and the two hooks to
   every project, with nothing written into any of them. (Since 0.3.0 the root had a bare Claude Code manifest with
   the skill alone and no marketplace to install it from.) `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` are Claude
   Code's; `plugin.json`, `mcp.json` and `.agents/plugins/marketplace.json` are Codex's, in the Agent Plugins format;

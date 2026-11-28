@@ -1,4 +1,4 @@
-"""Command line entry point: `tessri scan | why | graph | impact | triage | check | brief | hook | integration | mcp`."""
+"""Command line entry point: `tessri scan | why | graph | impact | triage | check | brief | landed | hook | integration | mcp`."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, brief, briefhtml, cache, config, graphview, hook, htmlreport, integration, modules, runs, sarifview, since, sinceview
+from . import __version__, brief, briefhtml, cache, config, graphview, hook, htmlreport, integration, landed, modules, runs, sarifview, since, sinceview
 from .analyze import analyze
 from .explain import TargetError, explain, why_json
 from .render import markdown
@@ -184,6 +184,19 @@ def _cmd_brief(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_landed(args: argparse.Namespace) -> int:
+    root = _root(_root_given(args))
+    cfg = _config_for(root, args)
+    log = (lambda m: print(f"tessri: {m}", file=sys.stderr, flush=True)) if sys.stderr.isatty() else None
+    try:
+        result = landed.compute(root, cfg, branch=args.branch, days=args.days, window=args.window, log=log)
+    except landed.LandedError as exc:
+        print(f"tessri: {exc}", file=sys.stderr)
+        return 2
+    _emit(json.dumps(result, indent=2) + "\n" if args.format == "json" else landed.markdown(result, args.limit), args.out)
+    return 0
+
+
 def _cmd_impact(args: argparse.Namespace) -> int:
     root = _root(_root_given(args))
     analysis = analyze(root, _config_for(root, args))
@@ -300,6 +313,17 @@ def build_parser() -> argparse.ArgumentParser:
     briefp.add_argument("--out", metavar="FILE", help="write the brief to FILE instead of stdout")
     _add_analysis_options(briefp)
     briefp.set_defaults(func=_cmd_brief)
+
+    landedp = sub.add_parser("landed", help="what landed on the branch in the last N days, change by change: who brought each, what it touched, what check would have found when it landed, and whether a fix followed; per person and per finding kind")
+    landedp.add_argument("--branch", metavar="REF", default="HEAD", help="the branch whose first-parent line is read (default: HEAD)")
+    landedp.add_argument("--days", type=_positive, default=landed.DAYS, metavar="N", help=f"how far back (default {landed.DAYS})")
+    landedp.add_argument("--window", type=_positive, default=landed.WINDOW_DAYS, metavar="N", help=f"days after a change in which a fix to its files counts as its outcome (default {landed.WINDOW_DAYS})")
+    _add_root(landedp)
+    landedp.add_argument("--format", choices=("md", "json"), default="md")
+    landedp.add_argument("--limit", type=int, default=landed.LISTED, metavar="N", help=f"md: changes listed (default {landed.LISTED}); the JSON always carries them all")
+    landedp.add_argument("--out", metavar="FILE", help="write the result to FILE instead of stdout")
+    _add_analysis_options(landedp)
+    landedp.set_defaults(func=_cmd_landed)
 
     hookp = sub.add_parser("hook", help="answer a coding agent's lifecycle hook: the host's event on stdin, the host's JSON on stdout, nothing when there is nothing to add; after an edit, what the edited file can reach; when the agent stops, what the uncommitted work did to the structure (installed by `integration install --agent claude-hooks` or `codex-hooks`)")
     _add_root(hookp)

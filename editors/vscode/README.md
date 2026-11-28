@@ -28,7 +28,7 @@ into the repository.
   as Markdown preview).
 
 - **Tools for the chat agent**: `#tessriImpact`, `#tessriWhy`, `#tessriTriage`, `#tessriCheck`, `#tessriBrief`,
-  `#tessriScan` and `#tessriGraph`. Agent mode picks them up by itself; a prompt can name one. Each returns the
+  `#tessriLanded`, `#tessriScan` and `#tessriGraph`. Agent mode picks them up by itself; a prompt can name one. Each returns the
   command's text, the same the terminal prints.
 
 Every number comes from `tessri why <file>` and `tessri impact <file>`, every problem from `tessri check`; the

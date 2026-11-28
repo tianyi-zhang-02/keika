@@ -337,6 +337,41 @@
         }
       },
       {
+        "name": "tessri_landed",
+        "toolReferenceName": "tessriLanded",
+        "displayName": "Tessri: landed",
+        "userDescription": "What landed on the branch lately, who brought it, and what followed",
+        "modelDescription": "What landed on the branch in the last N days, change by change: who brought each one, what it touched, what check would have found when it landed, the companions it left untouched, and whether a fix or revert followed; summed per person and per finding kind. Ask when looking back at a month of changes, not for one change.",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(type-hierarchy)",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "root": {
+              "type": "string",
+              "description": "the workspace folder's name, when the window has several; optional otherwise"
+            },
+            "branch": {
+              "type": "string",
+              "default": "HEAD",
+              "description": "the branch whose first-parent line is read"
+            },
+            "days": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 30,
+              "description": "how far back"
+            },
+            "window": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 30,
+              "description": "days after a change in which a fix to its files counts as its outcome"
+            }
+          }
+        }
+      },
+      {
         "name": "tessri_scan",
         "toolReferenceName": "tessriScan",
         "displayName": "Tessri: scan",

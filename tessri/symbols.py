@@ -26,14 +26,15 @@ HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 READ = "Python, JavaScript and TypeScript"  # the languages with a reader, as the reason names them
 
 
-def hunks(root: Path, base: str) -> dict[str, tuple[set[int], set[int]]]:
+def hunks(root: Path, base: str, head: str | None = None) -> dict[str, tuple[set[int], set[int]]]:
     """Path as it is now -> (lines the change added or changed in the working tree, lines it removed from the base),
-    from one diff of the working tree against `base`; a moved file is under its new name with only the edits made
-    on the way. A file git does not know is not here: it is new in full."""
+    from one diff of the working tree (or of the commit `head`) against `base`; a moved file is under its new name
+    with only the edits made on the way. A file git does not know is not here: it is new in full."""
     out: dict[str, tuple[set[int], set[int]]] = {}
     current: tuple[set[int], set[int]] | None = None
     header = False
-    for line in since_mod._git(root, "diff", "--relative", "--no-prefix", "-U0", "-M", base).splitlines():
+    revs = (base,) if head is None else (base, head)
+    for line in since_mod._git(root, "diff", "--relative", "--no-prefix", "-U0", "-M", *revs).splitlines():
         if line.startswith("diff --git "):
             header, current = True, None
         elif header and line.startswith("+++ "):
@@ -95,16 +96,16 @@ def _holders(lines: Iterable[int], defs: Sequence[tuple[str, int, int]]) -> tupl
     return names, outside
 
 
-def _base_text(root: Path, base: str, path: str) -> str | None:
-    text = since_mod._git(root, "show", f"{base}:{path}", check=False, binary=True)
+def _text_at(root: Path, rev: str, path: str) -> str | None:
+    text = since_mod._git(root, "show", f"{rev}:{path}", check=False, binary=True)
     return text.decode("utf-8", "replace") if text else None
 
 
-def compute(root: Path, base: str, files: Sequence[tuple[str, str, str | None, str | None]]) -> dict[str, dict]:
+def compute(root: Path, base: str, files: Sequence[tuple[str, str, str | None, str | None]], head: str | None = None) -> dict[str, dict]:
     """Path -> what the change did to the definitions of each file in `files`, given as (path, state, path at the
     base when moved, language): `available` with `changed`, `added`, `removed` and `module_level`, or `available`
-    false with the reason."""
-    found = hunks(root, base) if files else {}
+    false with the reason. The change is the working tree against `base`, or the commit `head` against it."""
+    found = hunks(root, base, head) if files else {}
     out: dict[str, dict] = {}
     for path, state, origin, language in files:
         reader = READERS.get((language or "").lower())
@@ -112,8 +113,8 @@ def compute(root: Path, base: str, files: Sequence[tuple[str, str, str | None, s
             out[path] = {"available": False, "reason": f"definitions are read for {READ}, not {language or 'this kind of file'}"}
             continue
         read, failure = reader
-        old_text = None if state == "added" else _base_text(root, base, origin or path)
-        new_text = None if state == "deleted" else inventory.read_text(Path(root, path))
+        old_text = None if state == "added" else _text_at(root, base, origin or path)
+        new_text = None if state == "deleted" else _text_at(root, head, path) if head is not None else inventory.read_text(Path(root, path))
         old_defs = read(old_text) if old_text is not None else []
         new_defs = read(new_text) if new_text is not None else []
         if old_defs is None or new_defs is None:

@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- `#tessriLanded` for the chat agent: what landed on the branch in the last N days, change by change, who brought
+  it and what followed (a Tessri newer than 0.4.0).
 - A code lens over each Python, JavaScript and TypeScript file: dependents, candidate tests, maintainers and the
   last commit, from `tessri impact` and `tessri why`.
 - A hover over each definition: which reaching tests name it, or that none does, or that its name was not

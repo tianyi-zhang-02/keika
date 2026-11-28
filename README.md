@@ -44,6 +44,7 @@ a candidate test names and which none does; a report is not verified against the
 | Take over a change | [Review brief](docs/guide/brief.md): what to read, why, and what still needs a person |
 | Follow what it reaches | [Impact](docs/guide/impact.md): dependents and candidate tests, with evidence types |
 | Check the consequences | [Check](docs/guide/check.md): introduced structural findings and an optional CI exit code |
+| Look back at a month of changes | [Landed](docs/guide/landed.md): every change judged as it landed, who brought it, and what each finding kind foretold |
 
 [Understand the modules](docs/guide/graph.md), [find what nothing reaches](docs/guide/scan.md), or
 [see who maintains it](docs/guide/ownership.md). What static analysis cannot see stays explicit in
@@ -66,7 +67,7 @@ The same questions, where the agent and the reviewer already are. Each line inst
 
 | Where | Install | What it gives |
 |---|---|---|
-| Any MCP host | `tessri integration install --agent mcp`; `cursor`, `gemini`, `junie`, `roo`, `kiro`, `warp`, `factory` or `vscode` for the file that host reads | the questions as tools (`tessri_impact`, `tessri_triage`, `tessri_check`, `tessri_brief`, `tessri_why`, `tessri_scan`, `tessri_graph`), served by `tessri mcp`; see [MCP](docs/guide/mcp.md) |
+| Any MCP host | `tessri integration install --agent mcp`; `cursor`, `gemini`, `junie`, `roo`, `kiro`, `warp`, `factory` or `vscode` for the file that host reads | the questions as tools (`tessri_impact`, `tessri_triage`, `tessri_check`, `tessri_brief`, `tessri_landed`, `tessri_why`, `tessri_scan`, `tessri_graph`), served by `tessri mcp`; see [MCP](docs/guide/mcp.md) |
 | Claude Code, Codex | `--agent claude-hooks`, `--agent codex-hooks` | after each edit, what the edited file reaches; when the agent stops, what the uncommitted work did to the structure; see [hooks](docs/guide/hooks.md) |
 | Claude Code, Codex, for every project | the Tessri plugin: `claude plugin marketplace add tianyi-zhang-02/tessri` then `claude plugin install tessri@tessri`; `codex plugin marketplace add tianyi-zhang-02/tessri` then `codex plugin add tessri@tessri` | the skill, the tools and the hooks in one install, with their own copy of Tessri and nothing written into the project; see [plugins](docs/guide/plugins.md) |
 | Skills and instructions | `--agent claude`, `codex`, `agents`, `copilot` | when to ask which question, as the agent's own instructions |
@@ -166,6 +167,7 @@ the question; without `--since`, a branch is judged against the default branch.
 | Which of the changed files deserve a person first, and what usually changes with them but did not? | `tessri triage --since <base>` | [triage](docs/guide/triage.md) |
 | What did the change do to the structure? | `tessri check --since <base>` | [check](docs/guide/check.md) |
 | Hand the change over, on one page | `tessri brief --since <base>` | [brief](docs/guide/brief.md) |
+| What landed this month, who brought it, what asked for a reviewer's attention, and what followed? | `tessri landed --days 30` | [landed](docs/guide/landed.md) |
 | What is the evidence behind what it said about this file? | `tessri why <path>` | [scan](docs/guide/scan.md) |
 | How do the modules depend on each other? | `tessri graph .` | [graph](docs/guide/graph.md) |
 | What does nothing reach, and what does nobody maintain? | `tessri scan .` | [scan](docs/guide/scan.md), [ownership](docs/guide/ownership.md) |

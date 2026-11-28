@@ -26,6 +26,10 @@ definitions reader) and `advice`; `git`, `owners` and `graph` are `null` when th
 prints `kind: "brief"`: its own sections (`change` with the full base and head, the commits on the way and the
 uncommitted files in scope; `attention`, with `companions`; `consequences`, with `not_analysed`; `validation`, with `candidates`,
 `ran`, `report` and `coverage`; `people`; `open`) and, whole, the `triage` and `check` objects it was composed from.
+`tessri landed --format json` prints `kind: "landed"`: `settings`, `range`, `summary`, `people`, `foretold` and
+`changes`, each change with its `files`, `changed_files`, `outside`, `eval` (what `check` would have found when it
+landed, with `companions` and `definitions`) and `outcome`; the [landed page](landed.md) lists the keys, and
+`meta.analysis` says how many changes this run evaluated and how many it read from the cache.
 
 The [MCP server](mcp.md) returns these same objects as each tool's `structuredContent`, unchanged.
 

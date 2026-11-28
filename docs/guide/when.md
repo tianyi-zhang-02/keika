@@ -15,6 +15,7 @@ and its text from one analysis.
 | Reviewing a change | `tessri triage --since <base>` | `tessri_triage` | the first rows and why they are first, then who can look |
 | When a change is done | `tessri check --since <base>` | `tessri_check` | the findings by severity; `--fail-on` turns a severity into an exit code |
 | Handing a change to a person | `tessri brief --since <base> --ran "<check: result>"` | `tessri_brief` | the scope line, then the look-first table, then what is open for a person |
+| Looking back at a month of changes | `tessri landed --days 30` | `tessri_landed` | who brought them and what asked for attention, then what each finding kind foretold ([landed](landed.md)) |
 | On every pull request | `tessri integration install --agent review` | | the comment on the pull request, updated on every push |
 | Weekly | `tessri integration install --agent report` | | the run's summary; the JSON and the HTML page are its artifact |
 | Giving it to an agent | `tessri integration install --agent claude` (or `codex`, `agents`, `copilot`, `mcp`, `vscode`) | | `tessri integration status`, which says per host what it has and what is left |
