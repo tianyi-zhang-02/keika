@@ -44,7 +44,7 @@ a candidate test names and which none does; a report is not verified against the
 | Take over a change | [Review brief](docs/guide/brief.md): what to read, why, and what still needs a person |
 | Follow what it reaches | [Impact](docs/guide/impact.md): dependents and candidate tests, with evidence types |
 | Check the consequences | [Check](docs/guide/check.md): introduced structural findings and an optional CI exit code |
-| Look back at a month of changes | [Landed](docs/guide/landed.md): every change judged as it landed, who brought it, and what each finding kind foretold |
+| Look back at a month of changes | [Landed](docs/guide/landed.md): every change judged as it landed, who brought it, and what each finding kind foretold; `--format html` for one page with the figures |
 
 [Understand the modules](docs/guide/graph.md), [find what nothing reaches](docs/guide/scan.md), or
 [see who maintains it](docs/guide/ownership.md). What static analysis cannot see stays explicit in

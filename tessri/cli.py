@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, brief, briefhtml, cache, config, graphview, hook, htmlreport, integration, landed, modules, runs, sarifview, since, sinceview
+from . import __version__, brief, briefhtml, cache, config, graphview, hook, htmlreport, integration, landed, landedhtml, modules, runs, sarifview, since, sinceview
 from .analyze import analyze
 from .explain import TargetError, explain, why_json
 from .render import markdown
@@ -193,7 +193,13 @@ def _cmd_landed(args: argparse.Namespace) -> int:
     except landed.LandedError as exc:
         print(f"tessri: {exc}", file=sys.stderr)
         return 2
-    _emit(json.dumps(result, indent=2) + "\n" if args.format == "json" else landed.markdown(result, args.limit), args.out)
+    if args.format == "json":
+        text = json.dumps(result, indent=2) + "\n"
+    elif args.format == "html":
+        text = landedhtml.render(result, args.limit)
+    else:
+        text = landed.markdown(result, args.limit)
+    _emit(text, args.out)
     return 0
 
 
@@ -319,8 +325,8 @@ def build_parser() -> argparse.ArgumentParser:
     landedp.add_argument("--days", type=_positive, default=landed.DAYS, metavar="N", help=f"how far back (default {landed.DAYS})")
     landedp.add_argument("--window", type=_positive, default=landed.WINDOW_DAYS, metavar="N", help=f"days after a change in which a fix to its files counts as its outcome (default {landed.WINDOW_DAYS})")
     _add_root(landedp)
-    landedp.add_argument("--format", choices=("md", "json"), default="md")
-    landedp.add_argument("--limit", type=int, default=landed.LISTED, metavar="N", help=f"md: changes listed (default {landed.LISTED}); the JSON always carries them all")
+    landedp.add_argument("--format", choices=("md", "json", "html"), default="md", help="json: the whole record; html: one offline page with the figures, the tables and the JSON")
+    landedp.add_argument("--limit", type=int, default=landed.LISTED, metavar="N", help=f"md, html: changes listed before the rest fold away (default {landed.LISTED}); the JSON always carries them all")
     landedp.add_argument("--out", metavar="FILE", help="write the result to FILE instead of stdout")
     _add_analysis_options(landedp)
     landedp.set_defaults(func=_cmd_landed)
