@@ -34,7 +34,7 @@ from typing import Any, Callable, Sequence, TextIO
 from urllib.parse import unquote, urlparse
 from urllib.request import url2pathname
 
-from . import __version__, brief, cache, config, gitlog, graphview, modules, runs, since, sinceview
+from . import __version__, brief, cache, config, gitlog, graphview, landed, modules, runs, since, sinceview
 from .analyze import Analysis, analyze
 from .explain import TargetError, explain, why_json
 from .gitlog import _git_line as git_line  # one-line probes, as the history reader runs them
@@ -214,6 +214,15 @@ def _brief(server: Server, args: dict) -> tuple[str, dict]:
     return brief.markdown(result), result
 
 
+def _landed(server: Server, args: dict) -> tuple[str, dict]:
+    root, cfg = server.configured(args)
+    try:
+        result = landed.compute(root, cfg, branch=args.get("branch") or "HEAD", days=args.get("days") or landed.DAYS, window=args.get("window") or landed.WINDOW_DAYS)
+    except landed.LandedError as exc:
+        raise Mistake(str(exc)) from exc
+    return landed.markdown(result), result
+
+
 _REPORT = {"type": "array", "items": {"type": "string"}, "default": [], "description": "test reports the host wrote, as JUnit XML (pytest --junitxml, jest-junit and the like), paths relative to the root: the candidate tests are held against what ran"}
 _COVERAGE = {"type": "array", "items": {"type": "string"}, "default": [], "description": "coverage reports the host wrote (Cobertura or Clover XML, lcov, or coverage.py's JSON), paths relative to the root: the lines the change adds or changes are held against the statements that ran"}
 _SINCE = {"type": "string", "description": "a commit, branch or tag; the change is where it and HEAD part, plus uncommitted work. Absent: the default branch (origin/HEAD, else origin/main, origin/master, main or master; HEAD when none exists). HEAD: only uncommitted work"}
@@ -285,6 +294,19 @@ TOOLS: tuple[Tool, ...] = (
         },
         (),
         _brief,
+    ),
+    Tool(
+        "tessri_landed",
+        "Landed",
+        "What landed on the branch in the last N days, change by change: who brought each one, what it touched, what check would have found when it landed, the companions it left untouched, and whether a fix or revert followed; summed per person and per finding kind.",
+        {
+            "root": ROOT,
+            "branch": {"type": "string", "default": "HEAD", "description": "the branch whose first-parent line is read"},
+            "days": {"type": "integer", "minimum": 1, "default": landed.DAYS, "description": "how far back"},
+            "window": {"type": "integer", "minimum": 1, "default": landed.WINDOW_DAYS, "description": "days after a change in which a fix to its files counts as its outcome"},
+        },
+        (),
+        _landed,
     ),
 )
 BY_NAME = {t.name: t for t in TOOLS}

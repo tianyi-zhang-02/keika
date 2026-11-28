@@ -195,13 +195,15 @@ def renames(root: Path, rev: str = "HEAD") -> dict[str, str]:
     return {old: new for status, new, old in _entries(text.split("\0")) if old is not None and status.startswith("R")}
 
 
-def diff(root: Path, rev: str) -> dict[str, FileChange] | None:
+def diff(root: Path, rev: str, head: str | None = None) -> dict[str, FileChange] | None:
     """Path -> what changed between `rev` and the working tree, untracked files included as additions of their line
-    count. A file git sees as moved is one entry under its new name with `origin`, and its lines are the edits made on
-    the way, so a pure move has none. None when git cannot read the diff."""
-    names = _git_text(root, "diff", "--relative", "--name-status", "-M", "-z", rev)
-    stats = _git_text(root, "diff", "--relative", "--numstat", "-M", "-z", rev)
-    others = _git_text(root, "ls-files", "--others", "--exclude-standard", "-z")
+    count; or, with `head`, between the two commits, which is how a change that already landed is read. A file git
+    sees as moved is one entry under its new name with `origin`, and its lines are the edits made on the way, so a
+    pure move has none. None when git cannot read the diff."""
+    revs = (rev,) if head is None else (rev, head)
+    names = _git_text(root, "diff", "--relative", "--name-status", "-M", "-z", *revs)
+    stats = _git_text(root, "diff", "--relative", "--numstat", "-M", "-z", *revs)
+    others = _git_text(root, "ls-files", "--others", "--exclude-standard", "-z") if head is None else ""
     if names is None or stats is None or others is None:
         return None
     out: dict[str, FileChange] = {}

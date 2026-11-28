@@ -14,12 +14,14 @@ faster than anyone can read it. One page per question, each with real output and
 - [Check what a change did to the structure](check.md): findings, the exit code for CI, and SARIF.
 - [Hand a change over: the review brief](brief.md): triage and check on one page, from one analysis, with the
   state the evidence describes and what the host ran kept apart from candidate tests.
+- [What landed](landed.md): the changes of the last month, each judged as it landed, with who brought it and what
+  followed; per person, and per finding kind what the evaluation foretold.
 - [The HTML report](html-report.md): one offline page with the explorer.
 - [Integration: skills, AGENTS.md, MCP, hooks, configuration, CI](integration.md): every profile installed with a
   receipt, and taken out again.
 - [Hooks: Tessri while the agent works](hooks.md): what the agent hears after an edit and what you hear when it
   stops, once each, and how the hosts guard it.
-- [MCP: Tessri as tools](mcp.md): `tessri mcp`, the eight tools, their arguments and errors, and the profiles that
+- [MCP: Tessri as tools](mcp.md): `tessri mcp`, the nine tools, their arguments and errors, and the profiles that
   point each agent at the server.
 - [In the editor: the VS Code extension](vscode.md): a line over each file, a hover over each definition, the
   commands, and the questions as tools for the chat agent, from one `tessri mcp` per workspace folder.

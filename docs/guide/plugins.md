@@ -39,7 +39,7 @@ arrives when a release does, not with every commit.
 | the tools, one `tessri mcp` server | started as `python3 <plugin>/bin/tessri mcp --root <project>` | started as `./bin/tessri mcp` in the plugin's directory; the server takes the project from the workspace Codex names in each call ([how](mcp.md)) |
 | the hooks, `hooks/hooks.json` | run with the plugin: after `Edit` and `Write`, and at `Stop` | listed under `/hooks`, where you trust them; a plugin's hooks are not trusted by being installed |
 
-The eight tools, their arguments and what each returns are on the [MCP page](mcp.md); what the hooks say, once
+The nine tools, their arguments and what each returns are on the [MCP page](mcp.md); what the hooks say, once
 each per session, is on the [hooks page](hooks.md). `tessri_repos` tells you which checkout the server is reading.
 
 ## Alongside the project integration

@@ -22,7 +22,7 @@ test("the client speaks to the server: tools, a call, a mistake, a protocol erro
   const tools = await client.tools();
   assert.deepEqual(
     tools.map((x) => x.name),
-    ["tessri_repos", "tessri_scan", "tessri_why", "tessri_impact", "tessri_graph", "tessri_triage", "tessri_check", "tessri_brief"],
+    ["tessri_repos", "tessri_scan", "tessri_why", "tessri_impact", "tessri_graph", "tessri_triage", "tessri_check", "tessri_brief", "tessri_landed"],
   );
   assert.equal(client.serverInfo.name, "tessri");
 

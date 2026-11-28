@@ -78,7 +78,7 @@ class Repo(TempRepo):
     def cli(self, *argv):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-            code = main([*argv, "--repo", str(self.root)] if argv[0] in ("why", "impact", "triage", "check", "brief") else [argv[0], str(self.root), *argv[1:]])
+            code = main([*argv, "--repo", str(self.root)] if argv[0] in ("why", "impact", "triage", "check", "brief", "landed") else [argv[0], str(self.root), *argv[1:]])
         self.assertEqual(code, 0, out.getvalue())
         return out.getvalue()
 
@@ -95,7 +95,7 @@ class LegacyProtocolTest(Repo):
         self.assertIsNone(self.server.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}))
         self.assertEqual(self.server.handle(request(2, "ping"))["result"], {})
         listed = self.server.handle(request(3, "tools/list"))["result"]["tools"]
-        self.assertEqual([t["name"] for t in listed], ["tessri_repos", "tessri_scan", "tessri_why", "tessri_impact", "tessri_graph", "tessri_triage", "tessri_check", "tessri_brief"])
+        self.assertEqual([t["name"] for t in listed], ["tessri_repos", "tessri_scan", "tessri_why", "tessri_impact", "tessri_graph", "tessri_triage", "tessri_check", "tessri_brief", "tessri_landed"])
         answer = call(self.server, "tessri_why", {"path": "pkg/core.py"}, rid=4)["result"]
         self.assertFalse(answer["isError"])
         self.assertNotIn("resultType", answer)
@@ -175,7 +175,7 @@ class ToolsTest(Repo):
         self.assertIn("nowhere.json", answer["content"][0]["text"])
 
     def test_every_object_says_what_it_is(self):
-        for name, arguments in (("tessri_scan", {}), ("tessri_why", {"path": "pkg/core.py"}), ("tessri_impact", {"target": "pkg"}), ("tessri_graph", {}), ("tessri_triage", {}), ("tessri_check", {}), ("tessri_brief", {}), ("tessri_repos", {})):
+        for name, arguments in (("tessri_scan", {}), ("tessri_why", {"path": "pkg/core.py"}), ("tessri_impact", {"target": "pkg"}), ("tessri_graph", {}), ("tessri_triage", {}), ("tessri_check", {}), ("tessri_brief", {}), ("tessri_landed", {}), ("tessri_repos", {})):
             with self.subTest(name):
                 doc = call(self.server, name, arguments)["result"]["structuredContent"]
                 self.assertEqual(doc["schema_version"], 1)

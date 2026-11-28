@@ -136,8 +136,12 @@ def _scans(store: cache.Store | None, text: str, how: str) -> list[textrefs.Text
     return found
 
 
-def analyze(root: Path, cfg: Config, now: float | None = None, analyzers: list[Analyzer] | None = None, rev: str = "HEAD") -> Analysis:
+def analyze(root: Path, cfg: Config, now: float | None = None, analyzers: list[Analyzer] | None = None, rev: str = "HEAD", history: Path | None = None) -> Analysis:
+    """The files under `root` read and judged, with history up to `rev` read from `history` (the root itself when
+    None): a tree written out of git objects into a scratch directory, as `landed` does for a change that already
+    landed, is read with the history of the repository it came from."""
     root = Path(root).resolve()
+    history = root if history is None else Path(history).resolve()
     now = time.time() if now is None else now
 
     paths, used_git = inventory.discover(root, [*inventory.DEFAULT_EXCLUDES, *cfg.exclude])
@@ -198,9 +202,9 @@ def analyze(root: Path, cfg: Config, now: float | None = None, analyzers: list[A
     g = graph.build(results, analyzed, scans, cfg.keep, cfg.entry)
     # History is read whether or not git supplied the file list: a repository whose commits hold no files yet still
     # has history, and when there is none `describe` below says why.
-    activity = gitlog.load(root, now, cfg.active_days, cfg.ignore_authors, rev)
+    activity = gitlog.load(history, now, cfg.active_days, cfg.ignore_authors, rev)
 
-    changes = gitlog.changes(root, now, cfg.review_days, cfg.ignore_authors) if activity is not None and cfg.review_days > 0 else None
+    changes = gitlog.changes(history, now, cfg.review_days, cfg.ignore_authors) if activity is not None and cfg.review_days > 0 else None
 
     extra_comments: dict[str, set[int]] = {}
     for res in results:
@@ -242,5 +246,5 @@ def analyze(root: Path, cfg: Config, now: float | None = None, analyzers: list[A
         unparsed=sorted(unparsed),
         ownership=owners,
         changes=changes,
-        git=gitlog.describe(root, rev, activity),
+        git=gitlog.describe(history, rev, activity),
     )
