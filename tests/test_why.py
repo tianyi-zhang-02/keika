@@ -1,4 +1,4 @@
-"""`tessri why` as data: `facts` holds everything the text says, the text is rendered from it, and
+"""`landed why` as data: `facts` holds everything the text says, the text is rendered from it, and
 `--format json` prints it with the metadata block."""
 
 import contextlib
@@ -9,10 +9,10 @@ import unittest
 
 from helpers import TempRepo, git, write_tree
 
-from tessri import config
-from tessri.analyze import analyze
-from tessri.cli import main
-from tessri.explain import ORPHAN_ADVICE, TargetError, _definitions_text, explain, facts, render, why_json
+from landed import config
+from landed.analyze import analyze
+from landed.cli import main
+from landed.explain import ORPHAN_ADVICE, TargetError, _definitions_text, explain, facts, render, why_json
 
 ALICE = ("Alice", "alice@example.com")
 BOB = ("Bob", "bob@example.com")
@@ -27,7 +27,7 @@ TREE = {
     "tests/test_core.py": "import pkg.core\n",
     "docs/guide.md": "See pkg/core.py.\n",
     "CODEOWNERS": "pkg/ @alice\n",
-    ".tessri.toml": 'entry = ["scripts/run.py"]\n',
+    ".landed.toml": 'entry = ["scripts/run.py"]\n',
 }
 
 
@@ -163,7 +163,7 @@ class DefinitionsTest(TempRepo):
         self.a = analyze(self.root, config.load(self.root))
 
     def test_each_definition_names_the_reaching_tests_whose_code_uses_its_name(self):
-        from tessri import modules
+        from landed import modules
 
         d = facts(self.a, "pkg/shapes.py")["definitions"]
         self.assertEqual({k: v for k, v in d.items() if k != "items"}, {"available": True, "tests": 2, "unread": [], "named": 3, "unnamed": 1, "unsearched": 1})

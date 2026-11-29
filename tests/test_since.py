@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 
 from helpers import TempRepo, git, write_tree
-from tessri import config, since as sincemod, sinceview
-from tessri.since import CheckError
+from landed import config, since as sincemod, sinceview
+from landed.since import CheckError
 from test_modules import run_cli
 
 ALICE = ("Alice Adams", "alice@example.com")

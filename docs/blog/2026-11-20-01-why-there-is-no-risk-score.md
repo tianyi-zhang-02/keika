@@ -1,8 +1,8 @@
 # Why there is no risk score
 
-Tessri orders the files of a change by two things, how many commits touched each in the last 90 days and how much the change touches it, and shows everything else as context. We did not start there. We started with a risk score, and it lost its own backtest. This is the story of that score, of the test that replaced it, of what the test found on three repositories, and of the one claim that came out stronger than we expected.
+Landed orders the files of a change by two things, how many commits touched each in the last 90 days and how much the change touches it, and shows everything else as context. We did not start there. We started with a risk score, and it lost its own backtest. This is the story of that score, of the test that replaced it, of what the test found on three repositories, and of the one claim that came out stronger than we expected.
 
-![How well each order predicts a fix within 30 days, as AUC over twelve months of three repositories' history, where 0.5 is random: Tessri's order against the size of the change, 0.79 against 0.52, 0.64 against 0.54, 0.66 against 0.57.](figures/backtest.svg)
+![How well each order predicts a fix within 30 days, as AUC over twelve months of three repositories' history, where 0.5 is random: Landed's order against the size of the change, 0.79 against 0.52, 0.64 against 0.54, 0.66 against 0.57.](figures/backtest.svg)
 
 ## A score that reads well
 
@@ -23,7 +23,7 @@ The script walks the first-parent history month by month. For each month it take
 This is the output on the large repository, read on 9 November 2026:
 
 ```text
-Tessri backtest of nemo-rl at bf33dd52e (history 2025-03-18 to 2026-08-26, 1,370 changes on the first-parent line)
+Landed backtest of nemo-rl at bf33dd52e (history 2025-03-18 to 2026-08-26, 1,370 changes on the first-parent line)
 
 Rows: 3,981 code files touched by 895 changes in 12 months (2025-08 to 2026-07); the outcome, a fix or revert
 commit touching the file within 30 days, holds for 32% of them.
@@ -52,11 +52,11 @@ The small repository explains its own margin: only 11% of its rows had no commit
 
 ## What came out stronger
 
-The test was built to check an order. It also checked the one structural claim the tool makes everywhere: that the files one import away from a change are the ones to look at. For every month, the script takes every pair of code files in the tree and asks whether one change of the month touched both. On the large repository, 16% of the pairs one import apart co-changed in a month, against 7.5% two imports apart, 1.9% for pairs that share a directory without an import, and 0.9% for unrelated pairs. On the small repository the rates are 4.6%, 0.8%, 0.15% and 0.06%; on the TypeScript monorepo 0.69%, 0.14%, 0.00% and 0.02%. The multipliers do not travel between repositories, since the unrelated rate they divide by is tiny on a small tree, but the first class is far ahead on all three, and a directory is not a relationship. That is why `tessri impact` treats the direct dependents as the review set, and why the triage page looks one or two imports out and no further.
+The test was built to check an order. It also checked the one structural claim the tool makes everywhere: that the files one import away from a change are the ones to look at. For every month, the script takes every pair of code files in the tree and asks whether one change of the month touched both. On the large repository, 16% of the pairs one import apart co-changed in a month, against 7.5% two imports apart, 1.9% for pairs that share a directory without an import, and 0.9% for unrelated pairs. On the small repository the rates are 4.6%, 0.8%, 0.15% and 0.06%; on the TypeScript monorepo 0.69%, 0.14%, 0.00% and 0.02%. The multipliers do not travel between repositories, since the unrelated rate they divide by is tiny on a small tree, but the first class is far ahead on all three, and a directory is not a relationship. That is why `landed impact` treats the direct dependents as the review set, and why the triage page looks one or two imports out and no further.
 
 ## What the page does with all this
 
-`tessri triage` orders by commits in the last 90 days, breaks ties by the lines of the change, and prints the rest where a reader can weigh it: the fixes and reverts of the last 90 days, the dependents within two imports, the people who maintain the file, and the functions and classes the change touched. There is no score, and the page says so in its last section: the order says where trouble tends to land, not that this change is wrong.
+`landed triage` orders by commits in the last 90 days, breaks ties by the lines of the change, and prints the rest where a reader can weigh it: the fixes and reverts of the last 90 days, the dependents within two imports, the people who maintain the file, and the functions and classes the change touched. There is no score, and the page says so in its last section: the order says where trouble tends to land, not that this change is wrong.
 
 ## What the test does not measure
 

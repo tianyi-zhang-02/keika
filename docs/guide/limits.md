@@ -27,7 +27,7 @@ What the analysis cannot see, it says it cannot see. This is the list.
 - A string that names `a.b.c` also depends on the `a/__init__.py` and `a/b/__init__.py` Python runs on the way, marked
   `string` like the module itself, where an import statement marks them `package`; `impact --edges imports` leaves
   both out, and `check` knows that a name which names a module only runs its packages on the way.
-- `landed` reads the first-parent line, so a branch that fast-forwards its pull requests shows every commit as its own
+- `after` reads the first-parent line, so a branch that fast-forwards its pull requests shows every commit as its own
   change, and credits a merge to the person with most commits in it. Its outcome is a fix or revert commit by the
   subject rule `triage` uses, within a window, by commit date: a repository that labels fixes otherwise is read as
   having fewer, and a fix that touched the file under a later name is missed. It never knows who reviewed.

@@ -1,13 +1,13 @@
 {
-  "name": "tessri",
+  "name": "landed",
   "version": "0.4.0",
   "description": "Keep code understandable while the agent works: what a change can reach, who can review it and what nobody maintains, with the evidence for every claim. The questions as tools, a skill for when to ask them, and hooks that answer after each edit and when the agent stops. Zero dependencies.",
   "author": {
     "name": "Tianyi Zhang",
     "url": "https://github.com/tianyi-zhang-02"
   },
-  "homepage": "https://github.com/tianyi-zhang-02/tessri",
-  "repository": "https://github.com/tianyi-zhang-02/tessri",
+  "homepage": "https://github.com/tianyi-zhang-02/landed",
+  "repository": "https://github.com/tianyi-zhang-02/landed",
   "license": "MIT",
   "keywords": [
     "maintainability",
@@ -20,9 +20,9 @@
     "hooks"
   ],
   "mcpServers": {
-    "tessri": {
+    "landed": {
       "command": "python3",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/tessri", "mcp", "--root", "${CLAUDE_PROJECT_DIR}"]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/landed", "mcp", "--root", "${CLAUDE_PROJECT_DIR}"]
     }
   }
 }

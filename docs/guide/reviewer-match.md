@@ -1,6 +1,6 @@
 # The reviewer match: how "who can look" was tested
 
-`tessri triage` and `tessri brief` end their first section with a sentence: *Who can look, other than the authors:*
+`landed triage` and `landed brief` end their first section with a sentence: *Who can look, other than the authors:*
 and up to three names, the active people who committed to the changed files in the last year, most commits first, then
 those who hold a share of the files' history. That is a claim about people, so it is tested against people: on a
 repository's own pull requests, do the names match who actually reviewed? The test was run first on the list as it was,
@@ -44,7 +44,7 @@ offered; hit@1 whether the first name reviewed; any hit whether at least one off
 The public `nemo-rl` repository, its newest 300 merged pull requests, read on 2026-11-13:
 
 ```text
-Tessri reviewer match on NVIDIA-NeMo/RL (300 merged pull requests, 2026-09-23 to 2026-11-14)
+Landed reviewer match on NVIDIA-NeMo/RL (300 merged pull requests, 2026-09-23 to 2026-11-14)
 
 300 scored; 253 had a reviewer other than the authors (bots and service accounts apart), 1.13 per pull
 request; 54 changed no code file and are left out, so 213 are judged. A method offers up to 3 people, the
@@ -96,7 +96,7 @@ were merged in the twelve months before, 12 are older ones that were touched aga
 why 134 changed no code file.
 
 ```text
-Tessri reviewer match on pytest-dev/pytest (300 merged pull requests, 2022-03-21 to 2026-11-15)
+Landed reviewer match on pytest-dev/pytest (300 merged pull requests, 2022-03-21 to 2026-11-15)
 
 300 scored; 277 had a reviewer other than the authors (bots and service accounts apart), 1.2 per pull request;
 134 changed no code file and are left out, so 157 are judged. A method offers up to 3 people, the authors
@@ -159,7 +159,7 @@ This is the same test on the list as it ships. The small repository's pull reque
 are close to, not the same as, the first run's.
 
 ```text
-Tessri reviewer match on pytest-dev/pytest (300 merged pull requests, 2022-03-21 to 2026-11-15)
+Landed reviewer match on pytest-dev/pytest (300 merged pull requests, 2022-03-21 to 2026-11-15)
 
 300 scored; 277 had a reviewer other than the authors (bots and service accounts apart), 1.2 per pull request;
 134 changed no code file and are left out, so 157 are judged. A method offers up to 3 people, the authors
@@ -189,7 +189,7 @@ Of triage's offers, 63 (22 distinct names) matched no login and were dropped; th
 ```
 
 ```text
-Tessri reviewer match on NVIDIA-NeMo/RL (300 merged pull requests, 2026-09-23 to 2026-11-18)
+Landed reviewer match on NVIDIA-NeMo/RL (300 merged pull requests, 2026-09-23 to 2026-11-18)
 
 300 scored; 254 had a reviewer other than the authors (bots and service accounts apart), 1.12 per pull
 request; 53 changed no code file and are left out, so 214 are judged. A method offers up to 3 people, the
@@ -235,8 +235,8 @@ Read it this way:
   baseline draws from twelve. Two things had to change to get there. Merges count: without them the regulars scored
   0.26, 0.52, 0.34 and 0.64 on the small repository, because in a merge-commit workflow the person who merged is
   often the one who reviewed. And a service account that commits to the large repository under a name ending in
-  `-ci`, which the baseline's bot filter dropped and Tessri's did not, took the first slot on 158 of its 214 pull
-  requests (hit@1 0.03); a name or address ending in `-ci` or `-bot` now counts as automation wherever Tessri reads
+  `-ci`, which the baseline's bot filter dropped and Landed's did not, took the first slot on 158 of its 214 pull
+  requests (hit@1 0.03); a name or address ending in `-ci` or `-bot` now counts as automation wherever Landed reads
   history, so such an account owns nothing and is offered to nobody.
 - **The role is unchanged.** The two most frequent reviewers took 30% and 24% of the slots on both repositories, the
   past reviewers hit on 80% and 87%, and on the large repository the gap between the best git-only offer (0.47) and

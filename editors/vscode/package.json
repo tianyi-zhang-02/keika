@@ -1,19 +1,19 @@
 {
-  "name": "tessri",
-  "displayName": "Tessri",
+  "name": "landed",
+  "displayName": "Landed",
   "description": "Who maintains this file, what a change to it can reach and which tests get there, from the code and the git history: a line over each file, a hover over each definition, and the same questions as tools for the chat agent.",
   "version": "0.1.0",
-  "publisher": "tessri",
+  "publisher": "landed",
   "license": "MIT",
   "icon": "icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/tianyi-zhang-02/tessri.git",
+    "url": "https://github.com/tianyi-zhang-02/landed.git",
     "directory": "editors/vscode"
   },
-  "homepage": "https://github.com/tianyi-zhang-02/tessri/tree/main/editors/vscode#readme",
+  "homepage": "https://github.com/tianyi-zhang-02/landed/tree/main/editors/vscode#readme",
   "bugs": {
-    "url": "https://github.com/tianyi-zhang-02/tessri/issues"
+    "url": "https://github.com/tianyi-zhang-02/landed/issues"
   },
   "engines": {
     "vscode": "^1.95.0"
@@ -44,136 +44,136 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,
-      "description": "Tessri runs the `tessri` command on the workspace's repository."
+      "description": "Landed runs the `landed` command on the workspace's repository."
     },
     "virtualWorkspaces": {
       "supported": false,
-      "description": "Tessri reads the repository and its git history from disk."
+      "description": "Landed reads the repository and its git history from disk."
     }
   },
   "contributes": {
     "commands": [
       {
-        "command": "tessri.why",
-        "category": "Tessri",
+        "command": "landed.why",
+        "category": "Landed",
         "title": "Why this file"
       },
       {
-        "command": "tessri.impact",
-        "category": "Tessri",
+        "command": "landed.impact",
+        "category": "Landed",
         "title": "What a change here can reach"
       },
       {
-        "command": "tessri.triage",
-        "category": "Tessri",
+        "command": "landed.triage",
+        "category": "Landed",
         "title": "Triage the change"
       },
       {
-        "command": "tessri.check",
-        "category": "Tessri",
+        "command": "landed.check",
+        "category": "Landed",
         "title": "What the change did to the structure"
       },
       {
-        "command": "tessri.brief",
-        "category": "Tessri",
+        "command": "landed.brief",
+        "category": "Landed",
         "title": "Review brief"
       },
       {
-        "command": "tessri.restart",
-        "category": "Tessri",
+        "command": "landed.restart",
+        "category": "Landed",
         "title": "Restart the server"
       },
       {
-        "command": "tessri.showLog",
-        "category": "Tessri",
+        "command": "landed.showLog",
+        "category": "Landed",
         "title": "Show the log"
       }
     ],
     "submenus": [
       {
-        "id": "tessri.menu",
-        "label": "Tessri"
+        "id": "landed.menu",
+        "label": "Landed"
       }
     ],
     "menus": {
       "editor/context": [
         {
-          "submenu": "tessri.menu",
+          "submenu": "landed.menu",
           "group": "navigation@9",
           "when": "resourceScheme == file"
         }
       ],
       "explorer/context": [
         {
-          "submenu": "tessri.menu",
+          "submenu": "landed.menu",
           "group": "7_modification@9",
           "when": "resourceScheme == file"
         }
       ],
-      "tessri.menu": [
+      "landed.menu": [
         {
-          "command": "tessri.why",
+          "command": "landed.why",
           "group": "1_file@1",
           "when": "!explorerResourceIsFolder"
         },
         {
-          "command": "tessri.impact",
+          "command": "landed.impact",
           "group": "1_file@2"
         },
         {
-          "command": "tessri.triage",
+          "command": "landed.triage",
           "group": "2_change@1"
         },
         {
-          "command": "tessri.check",
+          "command": "landed.check",
           "group": "2_change@2"
         },
         {
-          "command": "tessri.brief",
+          "command": "landed.brief",
           "group": "2_change@3"
         }
       ]
     },
     "configuration": {
-      "title": "Tessri",
+      "title": "Landed",
       "properties": {
-        "tessri.command": {
+        "landed.command": {
           "type": "array",
           "items": {
             "type": "string"
           },
           "default": [
-            "tessri"
+            "landed"
           ],
-          "markdownDescription": "The command that runs Tessri, as a list: `[\"tessri\"]`, `[\"python3\", \"-m\", \"tessri\"]` or `[\"uvx\", \"tessri\"]`. It is started as `<command> mcp --root <folder>`, once per workspace folder, and stopped with the window."
+          "markdownDescription": "The command that runs Landed, as a list: `[\"landed\"]`, `[\"python3\", \"-m\", \"landed\"]` or `[\"uvx\", \"landed\"]`. It is started as `<command> mcp --root <folder>`, once per workspace folder, and stopped with the window."
         },
-        "tessri.codeLens": {
+        "landed.codeLens": {
           "type": "boolean",
           "default": true,
           "description": "A line over each Python, JavaScript and TypeScript file: dependents, candidate tests, maintainers and the last commit."
         },
-        "tessri.hover": {
+        "landed.hover": {
           "type": "boolean",
           "default": true,
           "description": "Over the name of a function, class or method: the same facts for its file, with links to the evidence."
         },
-        "tessri.problems": {
+        "landed.problems": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "What the uncommitted work did to the structure, as problems on the files concerned: a deleted file still imported, a new file nothing reaches, a new cycle, changed code nobody active maintains. From `tessri check` since `#tessri.since#`, checked again after each save; the status bar counts them."
+          "markdownDescription": "What the uncommitted work did to the structure, as problems on the files concerned: a deleted file still imported, a new file nothing reaches, a new cycle, changed code nobody active maintains. From `landed check` since `#landed.since#`, checked again after each save; the status bar counts them."
         },
-        "tessri.since": {
+        "landed.since": {
           "type": "string",
           "default": "",
-          "markdownDescription": "The base the change commands (triage, check, brief) compare HEAD and the uncommitted work with: a commit, branch or tag. Empty: the default branch, as `tessri` itself picks it."
+          "markdownDescription": "The base the change commands (triage, check, brief) compare HEAD and the uncommitted work with: a commit, branch or tag. Empty: the default branch, as `landed` itself picks it."
         }
       }
     },
     "languageModelTools": [
       {
-        "name": "tessri_impact",
-        "toolReferenceName": "tessriImpact",
-        "displayName": "Tessri: impact",
+        "name": "landed_impact",
+        "toolReferenceName": "landedImpact",
+        "displayName": "Landed: impact",
         "userDescription": "What a change to a file or directory can reach: dependents, candidate tests, maintainers",
         "modelDescription": "What a change to one file or directory can reach: dependents by distance, the tests that reach it, the owners of the affected code, and the kinds of evidence followed. Ask before changing a file.",
         "canBeReferencedInPrompt": true,
@@ -222,9 +222,9 @@
         }
       },
       {
-        "name": "tessri_why",
-        "toolReferenceName": "tessriWhy",
-        "displayName": "Tessri: why",
+        "name": "landed_why",
+        "toolReferenceName": "landedWhy",
+        "displayName": "Landed: why",
         "userDescription": "The evidence behind one file: reachability, history, owners, dependents",
         "modelDescription": "The evidence behind one file's verdict: reachability and entry points, history, owners, dependents and dependencies with the kind of evidence behind each edge. Ask to verify a claim about a file before acting on it.",
         "canBeReferencedInPrompt": true,
@@ -247,9 +247,9 @@
         }
       },
       {
-        "name": "tessri_triage",
-        "toolReferenceName": "tessriTriage",
-        "displayName": "Tessri: triage",
+        "name": "landed_triage",
+        "toolReferenceName": "landedTriage",
+        "displayName": "Landed: triage",
         "userDescription": "Which files of a change deserve a person first, and who can look",
         "modelDescription": "Which files of a change deserve a person first, what the change can ripple into, and who can look. Ask when reviewing a change.",
         "canBeReferencedInPrompt": true,
@@ -269,9 +269,9 @@
         }
       },
       {
-        "name": "tessri_check",
-        "toolReferenceName": "tessriCheck",
-        "displayName": "Tessri: check",
+        "name": "landed_check",
+        "toolReferenceName": "landedCheck",
+        "displayName": "Landed: check",
         "userDescription": "What a change did to the structure: new orphans, cycles, imports of deleted files",
         "modelDescription": "What a change did to the structure: new orphans and cycles, imports of deleted files, changed code nobody maintains, with a finding for each. Ask when a change is done.",
         "canBeReferencedInPrompt": true,
@@ -291,9 +291,9 @@
         }
       },
       {
-        "name": "tessri_brief",
-        "toolReferenceName": "tessriBrief",
-        "displayName": "Tessri: brief",
+        "name": "landed_brief",
+        "toolReferenceName": "landedBrief",
+        "displayName": "Landed: brief",
         "userDescription": "One page to hand a change over for review",
         "modelDescription": "One page to hand a change over for review: triage and check from one analysis, the commits and uncommitted files the evidence covers, the files to look at first, the findings, candidate tests apart from the checks the host ran, who can look and what needs a person. Pass the checks you actually ran in `ran`.",
         "canBeReferencedInPrompt": true,
@@ -337,9 +337,9 @@
         }
       },
       {
-        "name": "tessri_landed",
-        "toolReferenceName": "tessriLanded",
-        "displayName": "Tessri: landed",
+        "name": "landed_after",
+        "toolReferenceName": "landedAfter",
+        "displayName": "Landed: what landed",
         "userDescription": "What landed on the branch lately, who brought it, and what followed",
         "modelDescription": "What landed on the branch in the last N days, change by change: who brought each one, what it touched, what check would have found when it landed, the companions it left untouched, and whether a fix or revert followed; summed per person and per finding kind. Ask when looking back at a month of changes, not for one change.",
         "canBeReferencedInPrompt": true,
@@ -372,9 +372,9 @@
         }
       },
       {
-        "name": "tessri_scan",
-        "toolReferenceName": "tessriScan",
-        "displayName": "Tessri: scan",
+        "name": "landed_scan",
+        "toolReferenceName": "landedScan",
+        "displayName": "Landed: scan",
         "userDescription": "How the codebase fits together and what nobody maintains",
         "modelDescription": "How the codebase fits together and what nobody maintains: every file's status, volume, hotspots, ownership, review load, cleanup candidates and the caveats of the analysis. Ask to get to know a repository; not for every task.",
         "canBeReferencedInPrompt": true,
@@ -395,9 +395,9 @@
         }
       },
       {
-        "name": "tessri_graph",
-        "toolReferenceName": "tessriGraph",
-        "displayName": "Tessri: graph",
+        "name": "landed_graph",
+        "toolReferenceName": "landedGraph",
+        "displayName": "Landed: graph",
         "userDescription": "Who imports whom: modules, cycles and the few dependencies to cut",
         "modelDescription": "Who imports whom: the modules, the dependencies between them, the cycles and the few dependencies to cut, with owners; or every import as a pair at the file level.",
         "canBeReferencedInPrompt": true,

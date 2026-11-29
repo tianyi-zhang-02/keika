@@ -1,4 +1,4 @@
-"""`tessri brief`: triage and check from one pair of analyses, composed into one page for the person a change is
+"""`landed brief`: triage and check from one pair of analyses, composed into one page for the person a change is
 handed to, with the state the evidence describes, what the host ran kept apart from candidate tests, and what the
 analysis could not see said rather than left out."""
 
@@ -12,8 +12,8 @@ from pathlib import Path
 from unittest import mock
 
 from helpers import TempRepo, git, write_tree
-from tessri import brief, config, since, triage
-from tessri.cli import main
+from landed import brief, config, since, triage
+from landed.cli import main
 
 ALICE = ("Alice Adams", "alice@example.com")
 BOB = ("Bob Brown", "bob@example.com")
@@ -165,7 +165,7 @@ class CompositionTest(Repo):
             self.assertEqual(json.loads(out)["validation"]["report"]["ran"], {"tests/test_engine.py": "passed"})
             code, out, err = run_cli("brief", "--since", "main", "--repo", str(self.root), "--report", str(Path(tmp, "missing.xml")))
             self.assertEqual((code, out), (2, ""))
-            self.assertTrue(err.startswith("tessri: ") and "missing.xml" in err, err)
+            self.assertTrue(err.startswith("landed: ") and "missing.xml" in err, err)
 
     def test_a_coverage_report_the_host_wrote_is_held_against_the_changed_lines(self):
         # The change: core/engine.py gains `def carol()` (lines 12-13), util/helpers.py changes line 2, app/main.py changes
@@ -195,7 +195,7 @@ class CompositionTest(Repo):
             self.assertEqual(json.loads(out)["validation"]["coverage"]["not_measured"], {"core/extra.py": 1})
             code, out, err = run_cli("brief", "--since", "main", "--repo", str(self.root), "--coverage", str(Path(tmp, "missing.xml")))
             self.assertEqual((code, out), (2, ""))
-            self.assertTrue(err.startswith("tessri: ") and "missing.xml" in err, err)
+            self.assertTrue(err.startswith("landed: ") and "missing.xml" in err, err)
 
     def test_findings_and_people_flow_into_what_needs_a_person(self):
         b = self.brief()
@@ -293,7 +293,7 @@ class CliTest(Repo):
 
     def test_a_bad_base_exits_2_with_nothing_on_stdout(self):
         code, out, err = run_cli("brief", "--since", "nope", "--repo", str(self.root))
-        self.assertEqual((code, out, err), (2, "", "tessri: `nope` is not a commit, branch or tag in this repository\n"))
+        self.assertEqual((code, out, err), (2, "", "landed: `nope` is not a commit, branch or tag in this repository\n"))
 
     def test_out_writes_the_page(self):
         with tempfile.TemporaryDirectory() as tmp:  # outside the repository, where the written file would be uncommitted work

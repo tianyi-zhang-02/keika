@@ -1,9 +1,9 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
-    "tessri": {
+    "landed": {
       "type": "stdio",
-      "command": "./bin/tessri",
+      "command": "./bin/landed",
       "args": ["mcp"]
     }
   }

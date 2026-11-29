@@ -1,6 +1,6 @@
 # One pass, one picture: how the code is put together
 
-Tessri is about eleven thousand lines of standard-library Python in 38 files, and one idea holds them together: a repository is read once into one picture, and every command is a view of it. This post is the map for whoever wants to change the tool: what the pass reads, what the picture holds, how the views select from it, what an analyzer has to provide to add a language, and what a change is expected to bring with it.
+Landed is about eleven thousand lines of standard-library Python in 38 files, and one idea holds them together: a repository is read once into one picture, and every command is a view of it. This post is the map for whoever wants to change the tool: what the pass reads, what the picture holds, how the views select from it, what an analyzer has to provide to add a language, and what a change is expected to bring with it.
 
 ![One pass over the files and the history: inventory, textrefs and the analyzers feed the graph and the analysis; gitlog and ownership join it; every command is a view of the one Analysis, and the cache sits beside the analyzers.](figures/pipeline.svg)
 
@@ -18,7 +18,7 @@ The analyzers keep what they read from each file in the user's cache directory, 
 
 ## The front doors
 
-The same views reach the reader through several doors, and the doors share everything but the framing. `tessri/cli.py` is the terminal, with Markdown, JSON, HTML and SARIF as formats; every JSON object carries a `meta` block that says which HEAD, which base and which history the analysis describes. `tessri mcp` serves the same questions as tools over newline-delimited JSON on stdin and stdout, to any host that speaks the protocol. `tessri hook` answers a coding agent's lifecycle events, after an edit and when the agent stops, with the host's own JSON. `tessri integration` writes the files that point a host at all of this, with a receipt that lets it take them out again.
+The same views reach the reader through several doors, and the doors share everything but the framing. `landed/cli.py` is the terminal, with Markdown, JSON, HTML and SARIF as formats; every JSON object carries a `meta` block that says which HEAD, which base and which history the analysis describes. `landed mcp` serves the same questions as tools over newline-delimited JSON on stdin and stdout, to any host that speaks the protocol. `landed hook` answers a coding agent's lifecycle events, after an edit and when the agent stops, with the host's own JSON. `landed integration` writes the files that point a host at all of this, with a receipt that lets it take them out again.
 
 ## Adding a language
 
@@ -46,7 +46,7 @@ class LanguageResult:
     ambiguous: dict[str, int]               # a name that fits several files, and how many
 ```
 
-`repo` gives the analyzer the set of paths, a reader for file text that returns `None` for a binary or oversized file, and the cache store, which an analyzer may use to keep what it read under a digest of the text; one that ignores it is only slower. Analyzers register under the `tessri.analyzers` entry point, so a third-party package can add one without a change here. The Python analyzer is about 250 lines and is the one to read first; the JavaScript one is larger because the module systems are.
+`repo` gives the analyzer the set of paths, a reader for file text that returns `None` for a binary or oversized file, and the cache store, which an analyzer may use to keep what it read under a digest of the text; one that ignores it is only slower. Analyzers register under the `landed.analyzers` entry point, so a third-party package can add one without a change here. The Python analyzer is about 250 lines and is the one to read first; the JavaScript one is larger because the module systems are.
 
 ## What a change brings with it
 
@@ -62,4 +62,4 @@ A number that can be traced: every line a page prints comes from something the r
 
 The drawings on this site, this one included, come from one module too: `tools/figures.py` holds each as a viewBox, a label and a body, writes them inline for the pages and as standalone files for the README, and a test keeps the files current.
 
-[Architecture](../guide/architecture.html) has the module table and the one cycle the tool reports about itself; [Contributing](https://github.com/tianyi-zhang-02/tessri/blob/main/CONTRIBUTING.md) has the rest.
+[Architecture](../guide/architecture.html) has the module table and the one cycle the tool reports about itself; [Contributing](https://github.com/tianyi-zhang-02/landed/blob/main/CONTRIBUTING.md) has the rest.

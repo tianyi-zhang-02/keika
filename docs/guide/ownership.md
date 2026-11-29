@@ -10,7 +10,7 @@ repository. A file or directory with no active person holding at least 20% of th
 **no active owner**.
 
 ```text
-$ tessri why legacy/old.py
+$ landed why legacy/old.py
 legacy/old.py  (Python, 2 code lines)
 status:        DORMANT
 reachability:  reachable from a production entry point

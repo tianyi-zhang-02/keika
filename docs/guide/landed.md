@@ -1,16 +1,16 @@
 # What landed: the changes of the last month, judged as they landed
 
-`tessri landed` reads the branch backwards, one change at a time: who brought each change, what it touched, what
+`landed after` reads the branch backwards, one change at a time: who brought each change, what it touched, what
 `check` would have found when it landed, which files it usually comes with and left alone, and what happened to its
 files afterwards. Summed per person it is how much review work each one brought and how much of it asked for
 attention; summed per finding kind it is how often the changes carrying that kind were followed by a fix, against
 the changes that did not: the record of what the evaluation foretold on this repository.
 
 ```bash
-tessri landed                      # the last 30 days of the current branch
-tessri landed --branch origin/main --days 90 --window 14
-tessri landed --format json --out landed.json
-tessri landed --format html --out landed.html   # one offline page, the figures first
+landed after                      # the last 30 days of the current branch
+landed after --branch origin/main --days 90 --window 14
+landed after --format json --out landed.json
+landed after --format html --out landed.html   # one offline page, the figures first
 ```
 
 A change is one commit on the first-parent line: where pull requests are squashed or rebased that is every commit,
@@ -32,7 +32,7 @@ merged it and reverted it; a bot bumped the CHANGELOG; Alice's #14 added `greet.
 2026-11-28 (the dates and commit ids are the fixture's that day):
 
 ```text
-$ tessri landed --days 60
+$ landed after --days 60
 # What landed on HEAD in the last 60 days
 
 - **6** changes landed between 2026-10-14 and 2026-11-25: 3 pull requests and 3 other commits, 22 lines in 10 code files, by 3 people and 1 bot
@@ -107,7 +107,7 @@ Two trees are written out of git objects and analysed per change, as `check` doe
 for the companions and one diff for the definitions; what the analyzers read from each file is shared through the
 [cache](configuration.md#the-cache), and each change's record apart from its outcome is kept there too, keyed by the
 commit, its base, the version and the settings that shape the analysis, so a daily run evaluates only what landed
-since the last one. On Tessri's own repository on 2026-11-28, `tessri landed --days 30` on `main` at `179609d`
+since the last one. On Landed's own repository on 2026-11-28, `landed after --days 30` on `main` at `179609d`
 evaluated 53 changes in 28 s (two were already kept) and read them all back in 0.1 s; the page counted 55 changes,
 46 of them pull requests, 30,457 lines in 410 code files, none carrying a finding when it landed, 4 touching no
 test, and none old enough for an outcome. On a 13-commit repository read with `--days 400` the same day, 10 changes
@@ -123,7 +123,7 @@ severity, `no_tests`, `outside` with `available`, `areas`), `foretold` (`known_c
 `reviewers`, `files`, `changed_files`, `outside`, `eval` with `structure`, `findings`, `summary`, `modules`,
 `companions` and `definitions`, and `outcome` with `known`, `fixed`, `fixed_files`, `fixes`, `reverted_by`,
 `companions_untouched` and `companions_touched`) and `notes`. `meta.analysis` says how many changes were evaluated
-in this run and how many came from the cache. The MCP tool is `tessri_landed` (`root`, `branch`, `days`, `window`).
+in this run and how many came from the cache. The MCP tool is `landed_after` (`root`, `branch`, `days`, `window`).
 
 ## What it is not
 

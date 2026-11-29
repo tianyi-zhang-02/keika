@@ -1,11 +1,11 @@
-"""`tessri/symbols.py`: which functions and classes a change touched, from the diff's hunks and the parser, and how
+"""`landed/symbols.py`: which functions and classes a change touched, from the diff's hunks and the parser, and how
 `triage` and the brief carry them."""
 
 import time
 import unittest
 
 from helpers import TempRepo, git, write_tree
-from tessri import brief, config, symbols, triage
+from landed import brief, config, symbols, triage
 
 ALICE = ("Alice Adams", "alice@example.com")
 CAROL = ("Carol Chen", "carol@example.com")

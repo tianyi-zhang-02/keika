@@ -1,4 +1,4 @@
-"""`tessri/landedhtml.py`: the landed result as one offline page, the figures first."""
+"""`landed/landedhtml.py`: the landed result as one offline page, the figures first."""
 
 import contextlib
 import io
@@ -7,8 +7,8 @@ from datetime import date
 from html.parser import HTMLParser
 
 from test_landed import Branch
-from tessri import landed, landedhtml
-from tessri.cli import main
+from landed import landed, landedhtml
+from landed.cli import main
 
 
 class Nesting(HTMLParser):
@@ -150,7 +150,7 @@ class CommandTest(Branch):
         out = self.root.parent / (self.root.name + "-landed.html")
         self.addCleanup(lambda: out.unlink(missing_ok=True))
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            code = main(["landed", "--repo", str(self.root), "--days", "60", "--format", "html", "--limit", "1", "--out", str(out)])
+            code = main(["after", "--repo", str(self.root), "--days", "60", "--format", "html", "--limit", "1", "--out", str(out)])
         self.assertEqual(code, 0)
         page = out.read_text(encoding="utf-8")
         self.assertTrue(page.startswith("<!doctype html>"))

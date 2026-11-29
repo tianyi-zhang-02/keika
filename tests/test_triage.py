@@ -8,10 +8,10 @@ import time
 import unittest
 
 from helpers import TempRepo, git, write_tree
-from tessri import config, gitlog, triage
-from tessri.analyze import analyze
-from tessri.cli import main
-from tessri.report import build_report
+from landed import config, gitlog, triage
+from landed.analyze import analyze
+from landed.cli import main
+from landed.report import build_report
 
 ALICE = ("Alice Adams", "alice@example.com")
 BOB = ("Bob Brown", "bob@example.com")

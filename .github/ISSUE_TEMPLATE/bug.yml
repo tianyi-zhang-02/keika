@@ -27,7 +27,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: "`tessri --version`, the Python version, and the operating system."
+      description: "`landed --version`, the Python version, and the operating system."
     validations:
       required: true
   - type: textarea

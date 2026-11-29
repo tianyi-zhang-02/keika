@@ -1,4 +1,4 @@
-// One `tessri mcp` child per workspace folder, spoken to over standard input and output as newline-delimited
+// One `landed mcp` child per workspace folder, spoken to over standard input and output as newline-delimited
 // JSON-RPC: the Model Context Protocol's stdio transport, which the server already serves to agents. The editor
 // is just another client of it, so every number the editor shows is one the agent would get from the same tool.
 //
@@ -24,7 +24,7 @@ class ServerError extends Error {
 
 class Client {
   /**
-   * @param {string[]} command the executable and its leading arguments, for example ["tessri"] or ["python3", "-m", "tessri"]
+   * @param {string[]} command the executable and its leading arguments, for example ["landed"] or ["python3", "-m", "landed"]
    * @param {string} root the checkout the child serves
    * @param {{log?: (line: string) => void}} [options]
    */
@@ -71,7 +71,7 @@ class Client {
       this._failAll(new ServerError(`\`${this.commandLine}\` exited${code !== null ? ` with code ${code}` : signal ? ` on ${signal}` : ""}`, "EXIT"));
     });
     this.log(`starting ${this.commandLine}`);
-    this.ready = this._request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "tessri-vscode", version: "0.1.0" } }, INITIALIZE_TIMEOUT).then((result) => {
+    this.ready = this._request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "landed-vscode", version: "0.1.0" } }, INITIALIZE_TIMEOUT).then((result) => {
       this.serverInfo = result && result.serverInfo ? result.serverInfo : null;
       this._send({ jsonrpc: "2.0", method: "notifications/initialized" });
       return result;
@@ -101,7 +101,7 @@ class Client {
     const child = this.child;
     this.child = null;
     this.ready = null;
-    this._failAll(new ServerError("the Tessri server was stopped", "EXIT"));
+    this._failAll(new ServerError("the Landed server was stopped", "EXIT"));
     if (child) {
       try {
         child.stdin.end();
@@ -121,7 +121,7 @@ class Client {
 
   _gone(err) {
     const notFound = err && err.code === "ENOENT";
-    const message = notFound ? `\`${this.command[0]}\` was not found: install Tessri (\`pip install tessri\`) or set \`tessri.command\`` : `\`${this.commandLine}\` could not be started: ${err && err.message ? err.message : err}`;
+    const message = notFound ? `\`${this.command[0]}\` was not found: install Landed (\`pip install landed\`) or set \`landed.command\`` : `\`${this.commandLine}\` could not be started: ${err && err.message ? err.message : err}`;
     const failure = new ServerError(message, notFound ? "ENOENT" : "SPAWN");
     this.log(message);
     if (notFound) this.missing = failure;

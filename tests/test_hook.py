@@ -1,4 +1,4 @@
-"""`tessri hook`: what a host's lifecycle hook gets back after an edit and when the agent stops."""
+"""`landed hook`: what a host's lifecycle hook gets back after an edit and when the agent stops."""
 
 import contextlib
 import io
@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from helpers import TempRepo, git, write_tree
-from tessri import cli, hook
+from landed import cli, hook
 
 PROJECT = {
     "pkg/__init__.py": "",
@@ -48,9 +48,9 @@ class AfterEditTest(HookRepo):
         answer = hook.respond(self.edit("pkg/core.py"))
         self.assertEqual(answer["hookSpecificOutput"]["hookEventName"], "PostToolUse")
         text = answer["hookSpecificOutput"]["additionalContext"]
-        self.assertTrue(text.startswith("Tessri, on `pkg/core.py`: 2 code files depend on it, 2 directly (`pkg/app.py`, `pkg/cli.py`); 1 test file reaches it (`tests/test_core.py`), candidates to run, not runs."), text)
+        self.assertTrue(text.startswith("Landed, on `pkg/core.py`: 2 code files depend on it, 2 directly (`pkg/app.py`, `pkg/cli.py`); 1 test file reaches it (`tests/test_core.py`), candidates to run, not runs."), text)
         self.assertIn("maintained by Alice 100%.", text)
-        self.assertTrue(text.endswith("`tessri impact pkg/core.py`."), text)
+        self.assertTrue(text.endswith("`landed impact pkg/core.py`."), text)
         self.assertNotIn("alice@", text)
         self.assertEqual(set(answer), {"hookSpecificOutput"})  # no decision, nothing blocks
 
@@ -77,7 +77,7 @@ class AfterEditTest(HookRepo):
         patch = "*** Begin Patch\n*** Update File: pkg/core.py\n@@\n-    return 1\n+    return 2\n*** Add File: pkg/alone.py\n+X = 1\n*** End Patch\n"
         event = {"hook_event_name": "PostToolUse", "session_id": "codex", "cwd": str(self.root), "tool_name": "apply_patch", "tool_input": {"command": patch}}
         text = hook.respond(event)["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("Tessri, on `pkg/core.py`:", text)
+        self.assertIn("Landed, on `pkg/core.py`:", text)
         self.assertNotIn("pkg/alone.py", text)  # touched too, but nothing depends on it
 
     def test_a_file_outside_the_project_or_gone_or_unknown_is_ignored(self):
@@ -111,13 +111,13 @@ class AtStopTest(HookRepo):
         answer = hook.respond(self.stop())
         self.assertEqual(set(answer), {"systemMessage"})
         text = answer["systemMessage"]
-        self.assertTrue(text.startswith("Tessri, on the uncommitted work: `pkg/core.py` was deleted but is still imported (`pkg/app.py`, `pkg/cli.py`, `tests/test_core.py`)"), text)
-        self.assertTrue(text.endswith("The evidence: `tessri check --since HEAD`; the page to hand over: `tessri brief --since HEAD`."), text)
+        self.assertTrue(text.startswith("Landed, on the uncommitted work: `pkg/core.py` was deleted but is still imported (`pkg/app.py`, `pkg/cli.py`, `tests/test_core.py`)"), text)
+        self.assertTrue(text.endswith("The evidence: `landed check --since HEAD`; the page to hand over: `landed brief --since HEAD`."), text)
         self.assertIsNone(hook.respond(self.stop()))
         self.assertIsNotNone(hook.respond(self.stop(session="s2")))
 
     def test_stop_hook_block_hands_the_findings_to_the_agent_first(self):
-        write_tree(self.root, {".tessri.toml": 'stop_hook = "block"\n'})
+        write_tree(self.root, {".landed.toml": 'stop_hook = "block"\n'})
         (self.root / "pkg/core.py").unlink()
         first = hook.respond(self.stop())
         self.assertEqual(first["decision"], "block")
@@ -135,7 +135,7 @@ class AtStopTest(HookRepo):
             self.assertIsNone(hook.respond({"hook_event_name": "Stop", "session_id": "s", "cwd": str(plain)}))
             spoken = hook.respond({"hook_event_name": "PostToolUse", "session_id": "s", "cwd": str(plain), "tool_input": {"file_path": str(plain / "b.py")}})
             text = spoken["hookSpecificOutput"]["additionalContext"]  # impact needs no history, so an edit still speaks
-            self.assertTrue(text.startswith("Tessri, on `b.py`: 1 code file depends on it, 1 directly (`a.py`); no test file reaches it."), text)
+            self.assertTrue(text.startswith("Landed, on `b.py`: 1 code file depends on it, 1 directly (`a.py`); no test file reaches it."), text)
             self.assertNotIn("maintained by", text)
 
 
@@ -156,8 +156,8 @@ class RunTest(HookRepo):
     def test_bad_input_or_a_bad_configuration_is_one_line_and_exit_1(self):
         code, out, err = self.run_hook("not json\n")
         self.assertEqual((code, out), (1, ""))
-        self.assertEqual(err, "tessri hook: stdin is not a JSON object (the host's event)\n")
-        write_tree(self.root, {".tessri.toml": 'stop_hook = "maybe"\n'})
+        self.assertEqual(err, "landed hook: stdin is not a JSON object (the host's event)\n")
+        write_tree(self.root, {".landed.toml": 'stop_hook = "maybe"\n'})
         code, out, err = self.run_hook(json.dumps(self.stop()), "--repo", str(self.root))
         self.assertEqual((code, out), (1, ""))
         self.assertIn("`stop_hook` must be one of 'inform', 'block'", err)

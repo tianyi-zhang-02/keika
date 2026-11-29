@@ -1,7 +1,7 @@
-# Tessri guide
+# Landed guide
 
-Tessri reads a codebase and its git history and answers the questions a maintainer asks of a system that grows
-faster than anyone can read it. One page per question, each with real output and with what the analysis cannot see. Not sure where to start: `tessri` alone picks by the state of the repository; the
+Landed reads a codebase and its git history and answers the questions a maintainer asks of a system that grows
+faster than anyone can read it. One page per question, each with real output and with what the analysis cannot see. Not sure where to start: `landed` alone picks by the state of the repository; the
 page *Which command, when* says how.
 
 ## Start
@@ -34,15 +34,15 @@ page *Which command, when* says how.
 
 - [Integration: skills, AGENTS.md, MCP, hooks, configuration, CI](integration.md): every profile installed with a
   receipt, and taken out again.
-- [Hooks: Tessri while the agent works](hooks.md): what the agent hears after an edit and what you hear when it
+- [Hooks: Landed while the agent works](hooks.md): what the agent hears after an edit and what you hear when it
   stops, once each, and how the hosts guard it.
-- [MCP: Tessri as tools](mcp.md): `tessri mcp`, the nine tools, their arguments and errors, and the profiles that
+- [MCP: Landed as tools](mcp.md): `landed mcp`, the nine tools, their arguments and errors, and the profiles that
   point each agent at the server.
 - [In the editor: the VS Code extension](vscode.md): a line over each file, a hover over each definition, the
-  commands, and the questions as tools for the chat agent, from one `tessri mcp` per workspace folder.
-- [Plugins: Tessri in Claude Code and Codex](plugins.md): one install for every project, from the repository
-  itself: the skill, the tools and the hooks, with their own copy of Tessri.
-- [Configuration](configuration.md): `.tessri.toml` and `[tool.tessri]`.
+  commands, and the questions as tools for the chat agent, from one `landed mcp` per workspace folder.
+- [Plugins: Landed in Claude Code and Codex](plugins.md): one install for every project, from the repository
+  itself: the skill, the tools and the hooks, with their own copy of Landed.
+- [Configuration](configuration.md): `.landed.toml` and `[tool.landed]`.
 - [JSON output](json.md): the objects, `schema_version` and the `meta` block.
 
 ## Reference
@@ -53,7 +53,7 @@ page *Which command, when* says how.
 - [The reviewer match](reviewer-match.md): how *who can look* was tested against who actually reviewed, on two
   repositories' pull requests, what that says about the list, and why a third gave the test nothing to judge.
 - [Limits](limits.md): what is static, what is invisible, and what to read with care.
-- [Formerly repolife](formerly-repolife.md): what to rename when upgrading from the old name.
+- [Formerly tessri, and repolife](formerly.md): what to rename when upgrading from an old name.
 
 Design contracts and acceptance records are in [docs/design](../design/); copyable CI and agent recipes are in
 [workflow-recipes.md](../workflow-recipes.md); the examples of a review brief are in [docs/examples](../examples/).

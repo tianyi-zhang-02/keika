@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tessri</title>
-<meta name="description" content="Keep code understandable. Tessri follows code beyond the diff: the relationships to check, the people who know the files, and the questions still open. Offline, zero dependencies.">
+<title>Landed</title>
+<meta name="description" content="Keep code understandable. Landed follows code beyond the diff: the relationships to check, the people who know the files, and the questions still open. Offline, zero dependencies.">
 {{social}}
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="tessri.css">
+<link rel="stylesheet" href="landed.css">
 {{notices}}
 {{theme_boot}}
 </head>
 <body class="home review-home">
 <a class="skip" href="#main">Skip to content</a>
 <header class="wrap top">
-  <a class="wordmark" href="./" aria-label="Tessri home">{{mark}}<span>tessri<span class="dot">.</span></span></a>
+  <a class="wordmark" href="./" aria-label="Landed home">{{mark}}<span>landed<span class="dot">.</span></span></a>
   <nav aria-label="Site">
     <a href="#questions">How it works</a><a href="guide/">Guide</a><a href="blog/">Blog</a>
     <a class="repo" href="{{repo}}">GitHub</a>
@@ -26,13 +26,13 @@
   <section class="hero">
     <div><p class="label">Keep code understandable.</p><h1>See what your<br>change reaches.</h1></div>
     <div class="pitch">
-      <p class="lede">Tessri follows code beyond the diff. Find the relationships to check, the people who know the files, and the questions still open.</p>
+      <p class="lede">Landed follows code beyond the diff. Find the relationships to check, the people who know the files, and the questions still open.</p>
       <div class="actions"><a class="button cta" href="#review">Follow one change</a><a class="home-quiet" href="guide/getting-started.html">Use it on your code</a></div>
     </div>
   </section>
   {{review_diagram}}
   <div class="home-command">
-    <div class="install"><code><span class="prompt">$ </span>uvx tessri brief --since main</code>{{copy:uvx tessri brief --since main}}<span class="home-python">Python 3.11+</span></div>
+    <div class="install"><code><span class="prompt">$ </span>uvx landed brief --since main</code>{{copy:uvx landed brief --since main}}<span class="home-python">Python 3.11+</span></div>
     <ul class="home-principles" aria-label="In short"><li>Offline</li><li>Zero dependencies</li><li>Evidence you can inspect</li></ul>
   </div>
   <section class="band" id="questions">
@@ -66,9 +66,9 @@
   </section>
   <section class="band home-more" id="example">
     <details>
-      <summary>See the analysis on Tessri itself</summary>
+      <summary>See the analysis on Landed itself</summary>
       <p class="intro">Real output on this repository, also in the README.</p>
-      <div class="example grid{{drawing_class}}"><div class="panel">{{example}}</div>{{drawing}}<p class="after"><code>tessri why tessri/graph.py</code> shows the evidence behind the result.</p></div>
+      <div class="example grid{{drawing_class}}"><div class="panel">{{example}}</div>{{drawing}}<p class="after"><code>landed why landed/graph.py</code> shows the evidence behind the result.</p></div>
       {{live_review}}
     </details>
   </section>
@@ -76,8 +76,8 @@
     <h2>The same evidence, where you work.</h2>
     <p class="intro"><a href="guide/brief.html">An offline HTML brief</a>, <a href="guide/integration.html">a pull request comment</a>, or <a href="guide/mcp.html">an agent's tools</a>. Start with the question you need answered.</p>
     <ul class="steps">
-      <li><code>tessri brief --since main --format html --out brief.html</code><span>One offline page with expandable evidence and complete JSON.</span></li>
-      <li><code>tessri integration install --agent review</code><span>A Markdown brief on each pull request, updated in place.</span></li>
+      <li><code>landed brief --since main --format html --out brief.html</code><span>One offline page with expandable evidence and complete JSON.</span></li>
+      <li><code>landed integration install --agent review</code><span>A Markdown brief on each pull request, updated in place.</span></li>
     </ul>
     <p class="limit">Static analysis cannot see runtime wiring or consumers outside the repository. Missing evidence stays unavailable; candidate tests stay separate from recorded results. <a href="guide/limits.html">The limits</a>.</p>
   </section>

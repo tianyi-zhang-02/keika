@@ -1,11 +1,11 @@
-"""`tessri.runs`: a JUnit report the host wrote, read into the repository's test files and their outcomes, and the
+"""`landed.runs`: a JUnit report the host wrote, read into the repository's test files and their outcomes, and the
 candidate tests held against it."""
 
 import tempfile
 import unittest
 from pathlib import Path
 
-from tessri import runs
+from landed import runs
 
 FILES = {"tests/test_engine.py", "tests/sub/__init__.py", "tests/sub/test_deep.py", "src/app.test.ts", "core/engine.py"}
 

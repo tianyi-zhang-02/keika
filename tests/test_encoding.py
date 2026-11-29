@@ -6,7 +6,7 @@ import io
 import unittest
 
 from helpers import TempRepo, write_tree
-from tessri.cli import main
+from landed.cli import main
 
 
 class Utf8Test(TempRepo):

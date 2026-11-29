@@ -1,4 +1,4 @@
-"""`tessri/landed.py`: what landed on a branch, change by change, judged as it would have been when it landed, with
+"""`landed/landed.py`: what landed on a branch, change by change, judged as it would have been when it landed, with
 what happened afterwards; per person and per finding kind; cached per change."""
 
 import contextlib
@@ -10,8 +10,8 @@ from pathlib import Path
 from unittest import mock
 
 from helpers import TempRepo, git, write_tree
-from tessri import cache, config, gitlog, landed
-from tessri.cli import main
+from landed import cache, config, gitlog, landed
+from landed.cli import main
 
 ALICE = ("Alice Adams", "alice@example.com")
 BOB = ("Bob Brown", "bob@example.com")
@@ -205,7 +205,7 @@ class CommandTest(Branch):
     def run_cli(self, *argv):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = main(["landed", "--repo", str(self.root), *argv])
+            code = main(["after", "--repo", str(self.root), *argv])
         return code, out.getvalue(), err.getvalue()
 
     def test_markdown_and_json(self):

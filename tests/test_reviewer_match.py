@@ -33,21 +33,21 @@ class MatchTest(unittest.TestCase):
 
 class MetricsTest(unittest.TestCase):
     rows = [
-        {"files": 3, "actual": ["a", "b"], "requested": [], "authors": ["x"], "tessri": ["a", "c", "d"], "recent": ["c"]},
-        {"files": 1, "actual": ["a"], "requested": ["a"], "authors": ["y"], "tessri": [], "recent": ["b", "a"]},
-        {"files": 0, "actual": ["a"], "requested": [], "authors": ["z"], "tessri": ["a"], "recent": ["a"]},  # no code file: not judged
-        {"files": 2, "actual": [], "requested": [], "authors": ["x"], "tessri": ["a"], "recent": ["a"]},  # nobody reviewed: not judged
+        {"files": 3, "actual": ["a", "b"], "requested": [], "authors": ["x"], "landed": ["a", "c", "d"], "recent": ["c"]},
+        {"files": 1, "actual": ["a"], "requested": ["a"], "authors": ["y"], "landed": [], "recent": ["b", "a"]},
+        {"files": 0, "actual": ["a"], "requested": [], "authors": ["z"], "landed": ["a"], "recent": ["a"]},  # no code file: not judged
+        {"files": 2, "actual": [], "requested": [], "authors": ["x"], "landed": ["a"], "recent": ["a"]},  # nobody reviewed: not judged
     ]
 
     def test_precision_recall_hit_at_1_and_any_hit_over_the_judged_pull_requests(self):
-        m = rm.metrics(self.rows, "tessri")
+        m = rm.metrics(self.rows, "landed")
         self.assertEqual((m["judged"], m["offered"]), (2, 1))
         self.assertEqual((m["precision"], m["recall"], m["hit_at_1"], m["any_hit"]), (round(1 / 3, 3), 0.5, 1.0, 1.0))
         m = rm.metrics(self.rows, "recent")
         self.assertEqual((m["judged"], m["offered"]), (2, 2))
         self.assertEqual((m["precision"], m["recall"], m["hit_at_1"], m["any_hit"]), (0.25, 0.5, 0.0, 0.5))
-        self.assertEqual(rm.metrics(self.rows, "tessri", "requested")["offered"], 0)
-        self.assertIsNone(rm.metrics(self.rows, "tessri", "requested")["precision"])
+        self.assertEqual(rm.metrics(self.rows, "landed", "requested")["offered"], 0)
+        self.assertIsNone(rm.metrics(self.rows, "landed", "requested")["precision"])
 
     def test_the_gatekeepers_are_the_frequent_past_reviewers_once_there_is_a_past(self):
         rows = [{"actual": ["a"], "authors": ["q"]}] + [{"actual": ["a", "b"], "authors": ["a"]} for _ in range(12)]  # newest first
@@ -132,16 +132,16 @@ class ScoreTest(Pulls):
         self.assertEqual(result["pulls"], dict(result["pulls"], count=2, scored=2, errors=[], reviewed=2, no_code=1, judged=1))
         one = next(r for r in result["rows"] if r["number"] == 1)
         self.assertEqual((one["files"], one["actual"], one["authors"]), (1, ["alice"], ["bbrown"]))  # the service account is not a reviewer
-        self.assertEqual((one["tessri_names"], one["tessri"], one["unmatched"]), (["Alice Adams"], ["alice"], []))
+        self.assertEqual((one["landed_names"], one["landed"], one["unmatched"]), (["Alice Adams"], ["alice"], []))
         self.assertEqual((one["recent"], one["usual"], one["regulars"], one["gatekeepers"]), (["alice"], ["alice"], ["alice"], []))  # too little review history for gatekeepers
         by = {m["method"]: m for m in result["methods"]}
-        self.assertEqual((by["tessri"]["offered"], by["tessri"]["precision"], by["tessri"]["recall"], by["tessri"]["hit_at_1"], by["tessri"]["any_hit"]), (1, 1.0, 1.0, 1.0, 1.0))
+        self.assertEqual((by["landed"]["offered"], by["landed"]["precision"], by["landed"]["recall"], by["landed"]["hit_at_1"], by["landed"]["any_hit"]), (1, 1.0, 1.0, 1.0, 1.0))
         self.assertEqual(by["gatekeepers"]["offered"], 0)
         self.assertEqual(result["reviewers"], {"distinct": 1, "top": [{"login": "alice", "share": 1.0}], "only_top3_share": 1.0})
-        self.assertEqual(result["overlap"], {"both": 1, "tessri_only": 0, "recent_only": 0, "neither": 0})
+        self.assertEqual(result["overlap"], {"both": 1, "landed_only": 0, "recent_only": 0, "neither": 0})
         self.assertEqual(subprocess.run(["git", "worktree", "list"], cwd=self.root, capture_output=True, text=True).stdout.count("\n"), 1)  # the scoring worktree is gone
         rendered = rm.text(result)
-        self.assertIn("Tessri reviewer match on o/r (2 merged pull requests, 2026-04-01 to 2026-04-05)", rendered)
+        self.assertIn("Landed reviewer match on o/r (2 merged pull requests, 2026-04-01 to 2026-04-05)", rendered)
         self.assertIn("triage: who can look", rendered)
         self.assertIn("triage: the repository's regulars", rendered)
         self.assertIn("1 of 1", rendered)

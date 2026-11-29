@@ -1,11 +1,11 @@
 {
-  "name": "tessri",
+  "name": "landed",
   "interface": {
-    "displayName": "Tessri"
+    "displayName": "Landed"
   },
   "plugins": [
     {
-      "name": "tessri",
+      "name": "landed",
       "source": {
         "source": "local",
         "path": "./"

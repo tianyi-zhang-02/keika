@@ -1,4 +1,4 @@
-"""Build the Tessri site: the landing page from `site/index.html` and the guide from `docs/guide/*.md`.
+"""Build the Landed site: the landing page from `site/index.html` and the guide from `docs/guide/*.md`.
 
 Zero dependencies, like the tool. The landing page's example is lifted from the README so the two cannot drift; every
 guide page is Markdown rendered by the small converter below (headings, paragraphs, fenced code, tables, lists,
@@ -37,13 +37,13 @@ SITE = ROOT / "site"
 GUIDE = ROOT / "docs" / "guide"
 FIGURES = GUIDE / "figures"  # the standalone SVG files, for Markdown viewers; the site inlines the same drawings
 BLOG = ROOT / "docs" / "blog"  # posts as `YYYY-MM-DD-slug.md` (or `YYYY-MM-DD-NN-slug.md` to order a day's posts): a level-one heading, a first paragraph that is the summary, figures as image lines
-REPO = "https://github.com/tianyi-zhang-02/tessri"
-SITE_URL = "https://tianyi-zhang-02.github.io/tessri/"  # where the site is served; link previews and the sitemap need absolute addresses
+REPO = "https://github.com/tianyi-zhang-02/landed"
+SITE_URL = "https://tianyi-zhang-02.github.io/landed/"  # where the site is served; link previews and the sitemap need absolute addresses
 DEFAULT_BRANCH = "main"  # the branch the deployed site builds from; any other checkout is a preview and says so
 BLOB = f"{REPO}/blob/main/"
 TREE = f"{REPO}/tree/main/"
-MARKER = ".tessri-site"
-ASSETS = ("tessri.css", "favicon.svg", "og.png")  # og.png is the card a link to the site shows elsewhere
+MARKER = ".landed-site"
+ASSETS = ("landed.css", "favicon.svg", "og.png")  # og.png is the card a link to the site shows elsewhere
 FONTS = SITE / "fonts"  # the type, served next to its notices
 ICONS = SITE / "icons"  # the icon set, inlined where a page uses one; its notice ships at icons/LICENSE
 NOTICES = "<!-- Type: Inter, Newsreader and Commit Mono, SIL Open Font License, the notices in fonts/. Icons: Lucide, ISC licence, icons/LICENSE. -->"
@@ -56,7 +56,7 @@ GROUPS = [
     ('What landed', ['landed', 'review-load', 'ownership']),
     ('The system', ['scan', 'graph', 'html-report']),
     ('Set up', ['integration', 'hooks', 'mcp', 'vscode', 'plugins', 'configuration', 'json']),
-    ('Reference', ['architecture', 'backtest', 'reviewer-match', 'limits', 'formerly-repolife']),
+    ('Reference', ['architecture', 'backtest', 'reviewer-match', 'limits', 'formerly']),
 ]
 
 MARK = (
@@ -76,7 +76,7 @@ SCRIPTS = r"""<script>
       if (motion) { root.classList.add("switching"); setTimeout(function () { root.classList.remove("switching"); }, 300); }
       root.setAttribute("data-look", look.value);
       looks.forEach(function (other) { other.value = look.value; });
-      try { localStorage.setItem("tessri-look", look.value); } catch (e) {}
+      try { localStorage.setItem("landed-look", look.value); } catch (e) {}
     });
   });
   var button = document.querySelector(".theme");
@@ -87,7 +87,7 @@ SCRIPTS = r"""<script>
       var next = dark ? "light" : "dark";
       if (motion) { root.classList.add("switching"); setTimeout(function () { root.classList.remove("switching"); }, 300); }
       root.setAttribute("data-theme", next);
-      try { localStorage.setItem("tessri-theme", next); } catch (e) {}
+      try { localStorage.setItem("landed-theme", next); } catch (e) {}
     });
   }
   Array.prototype.forEach.call(document.querySelectorAll(".copy"), function (b) {
@@ -293,8 +293,8 @@ SCRIPTS = r"""<script>
 
 LOOKS = (("editorial", "Editorial"), ("panel", "Panel"), ("swiss", "Swiss"))  # the visitor's pick; the first is the default
 THEME_BOOT = (
-    '<script>(function(r){try{var t=localStorage.getItem("tessri-theme");if(t)r.setAttribute("data-theme",t);'
-    'var l=localStorage.getItem("tessri-look");r.setAttribute("data-look",l==="panel"||l==="swiss"?l:"editorial")}'
+    '<script>(function(r){try{var t=localStorage.getItem("landed-theme");if(t)r.setAttribute("data-theme",t);'
+    'var l=localStorage.getItem("landed-look");r.setAttribute("data-look",l==="panel"||l==="swiss"?l:"editorial")}'
     'catch(e){r.setAttribute("data-look","editorial")}})(document.documentElement)</script>'
 )
 
@@ -574,7 +574,7 @@ def render_markdown(text: str) -> tuple[str, str]:
 
 # --- The reach of one file, drawn -------------------------------------------------------------------------------------
 
-EXAMPLE_TARGET = re.compile(r"tessri impact (\S+)")
+EXAMPLE_TARGET = re.compile(r"landed impact (\S+)")
 
 
 def reach(g, target: str) -> dict:
@@ -683,11 +683,11 @@ def social(title: str, description: str, path: str) -> str:
     text = html.escape(description, quote=True)
     return (
         f'<link rel="canonical" href="{where}">\n'
-        f'<meta property="og:type" content="website">\n<meta property="og:site_name" content="Tessri">\n'
+        f'<meta property="og:type" content="website">\n<meta property="og:site_name" content="Landed">\n'
         f'<meta property="og:title" content="{html.escape(title, quote=True)}">\n<meta property="og:description" content="{text}">\n'
         f'<meta property="og:url" content="{where}">\n<meta property="og:image" content="{SITE_URL}og.png">\n'
         '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
-        '<meta property="og:image:alt" content="tessri. Keep code understandable.">\n'
+        '<meta property="og:image:alt" content="landed. Keep code understandable.">\n'
         '<meta name="twitter:card" content="summary_large_image">\n'
     )
 
@@ -706,7 +706,7 @@ def head(title: str, description: str, depth: int, path: str = "", base: bool = 
         + f"<title>{html.escape(title)}</title>\n"
         f'<meta name="description" content="{html.escape(description, quote=True)}">\n'
         + social(title, description, path)
-        + f'<link rel="icon" href="{up}favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="{up}tessri.css">\n'
+        + f'<link rel="icon" href="{up}favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="{up}landed.css">\n'
         f"{NOTICES}\n{THEME_BOOT}\n</head>\n"
     )
 
@@ -718,7 +718,7 @@ def top(depth: int, current: str | None, demo: bool = False) -> str:
 
     demo_link = f'<a href="{up}demo/"{mark("demo")}>Demo</a>' if demo else ""
     return (
-        f'<div class="sky">\n<header class="wrap top">\n  <a class="wordmark" href="{up or "./"}" aria-label="Tessri home">{MARK}<span>tessri<span class="dot">.</span></span></a>\n'
+        f'<div class="sky">\n<header class="wrap top">\n  <a class="wordmark" href="{up or "./"}" aria-label="Landed home">{MARK}<span>landed<span class="dot">.</span></span></a>\n'
         f'  <nav aria-label="Site"><a href="{up}guide/"{mark("guide")}>Guide</a><a href="{up}blog/"{mark("blog")}>Blog</a>{demo_link}<a class="repo" href="{REPO}">GitHub {icon("arrow-up-right")}</a>{search_button()}{look_control()}{theme_button()}</nav>\n</header>\n</div>\n'
     )
 
@@ -745,10 +745,10 @@ def foot(depth: int, board: bool = False) -> str:
     up = "../" * depth
     demo_links = f'<a href="{up}demo/">Demo</a><a href="{up}board/">Board</a>' if board else ""
     return (
-        f'<footer class="wrap foot">\n  <span class="brand">{MARK}<span>tessri<span class="dot">.</span></span></span>\n  <nav aria-label="Footer">'
+        f'<footer class="wrap foot">\n  <span class="brand">{MARK}<span>landed<span class="dot">.</span></span></span>\n  <nav aria-label="Footer">'
         f'<a href="{up}guide/">Guide</a><a href="{up}blog/">Blog</a>{demo_links}<a href="{up}guide/integration.html">Integration</a><a href="{up}guide/json.html">JSON</a>'
         f'<a href="{up}guide/limits.html">Limits</a><a href="{BLOB}CHANGELOG.md">Changelog</a><a href="{REPO}">GitHub</a></nav>\n'
-        f'  <span class="foot-end">{look_control()}<span>MIT. <a href="{up}guide/formerly-repolife.html">Formerly repolife</a>, until 0.2.x.</span></span>\n</footer>\n'
+        f'  <span class="foot-end">{look_control()}<span>MIT. <a href="{up}guide/formerly.html">Formerly tessri</a>, and repolife before that.</span></span>\n</footer>\n'
         + search_dialog(depth)
     )
 
@@ -825,7 +825,7 @@ def guide_page(name: str, title: str, body: str, pages: list[tuple[str, str]], d
         f'<a href="{REPO}/edit/main/{source}">Edit it on GitHub</a>.</p>\n{pager(pages, current)}</article>'
     )
     return (
-        head(f"{title} · Tessri guide", description[:300], 1, "guide/" if current == "index" else f"guide/{name}.html")
+        head(f"{title} · Landed guide", description[:300], 1, "guide/" if current == "index" else f"guide/{name}.html")
         + "<body>\n"
         + skip()
         + top(1, "guide", demo)
@@ -874,7 +874,7 @@ def example_panel() -> str:
 
 
 LANDING_DESCRIPTION = (
-    "Keep code understandable. Tessri follows code beyond the diff: "
+    "Keep code understandable. Landed follows code beyond the diff: "
     "where to look first, who can look, what a change did to the structure, and what nobody maintains. Offline, zero dependencies."
 )
 
@@ -923,9 +923,9 @@ def landing(demo: dict | None, worked: dict) -> str:
         .replace("{{theme_boot}}", THEME_BOOT)
         .replace("{{theme_button}}", theme_button())
         .replace("{{search_button}}", search_button())
-        .replace("{{social}}", social("Tessri", LANDING_DESCRIPTION, ""))
+        .replace("{{social}}", social("Landed", LANDING_DESCRIPTION, ""))
         .replace("{{review_diagram}}", review_diagram(worked))
-        .replace("{{live_review}}", '<section class="band" id="live-review"><span class="label">Tessri on itself</span><h2>The latest change, with its evidence.</h2>' + handoff(demo) + '</section>' if demo else "")
+        .replace("{{live_review}}", '<section class="band" id="live-review"><span class="label">Landed on itself</span><h2>The latest change, with its evidence.</h2>' + handoff(demo) + '</section>' if demo else "")
         .replace("{{field_notes}}", '<ul class="review-notes">' + ''.join(f'<li><time datetime="{p["date"]}">{_day(p["date"])}</time><h3><a href="blog/{p["slug"]}.html">{html.escape(p["title"])}</a></h3><p>{html.escape(p["summary"].split(". ", 1)[0])}.</p></li>' for p in posts()[:2]) + '</ul>')
         .replace("{{example}}", example)
         .replace("{{drawing}}", drawing(demo["reach"]) if demo else "")
@@ -1011,7 +1011,7 @@ def handoff(demo: dict) -> str:
         )
     return (
         '  <div class="handoff" id="brief" tabindex="-1">\n'
-        f'{cmdline("tessri brief --since " + demo["base"])}\n'
+        f'{cmdline("landed brief --since " + demo["base"])}\n'
         '<div class="body">\n'
         f"{scope_html}\n"
         f'<div class="steps-bar" role="tablist" aria-label="The brief, step by step">{"".join(tabs)}</div>\n'
@@ -1023,7 +1023,7 @@ def handoff(demo: dict) -> str:
     )
 
 
-# --- The blog: notes from building Tessri, illustrated -----------------------------------------------------------------
+# --- The blog: notes from building Landed, illustrated -----------------------------------------------------------------
 
 POST_NAME = re.compile(r"^(\d{4}-\d{2}-\d{2})-(?:(\d{2})-)?([a-z][a-z0-9-]*)\.md$")  # an optional two-digit ordinal orders posts of one day
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
@@ -1067,12 +1067,12 @@ def blog_index(all_posts: list[dict], demo: bool = False) -> str:
             f'<h2><a href="{post["slug"]}.html">{html.escape(post["title"])}</a></h2><p>{html.escape(post["summary"])}</p></div></article>'
         )
     body = (
-        '<div class="wrap blog" id="main">\n<header class="blog-head"><span class="label">Blog</span><h1>Notes from building Tessri</h1>'
-        "<p>How the numbers were tested, what the pages are for and how the code is put together, with the drawings: for the people who read Tessri's output, and for the ones who might change its code.</p></header>\n"
+        '<div class="wrap blog" id="main">\n<header class="blog-head"><span class="label">Blog</span><h1>Notes from building Landed</h1>'
+        "<p>How the numbers were tested, what the pages are for and how the code is put together, with the drawings: for the people who read Landed's output, and for the ones who might change its code.</p></header>\n"
         + ('<div class="posts">\n' + "\n".join(cards) + "\n</div>" if cards else "<p>No posts yet.</p>")
         + "\n</div>\n"
     )
-    return head("Blog · Tessri", "Notes from building Tessri: how the numbers were tested, what the pages are for, how the code is put together.", 1, "blog/") + "<body>\n" + skip() + top(1, "blog", demo) + body + foot(1, demo) + SCRIPTS + "\n</body>\n</html>\n"
+    return head("Blog · Landed", "Notes from building Landed: how the numbers were tested, what the pages are for, how the code is put together.", 1, "blog/") + "<body>\n" + skip() + top(1, "blog", demo) + body + foot(1, demo) + SCRIPTS + "\n</body>\n</html>\n"
 
 
 def post_page(post: dict, all_posts: list[dict], demo: bool = False) -> str:
@@ -1092,22 +1092,22 @@ def post_page(post: dict, all_posts: list[dict], demo: bool = False) -> str:
         + "</article>"
     )
     return (
-        head(f"{post['title']} · Tessri blog", post["summary"][:300] or post["title"], 1, f"blog/{post['slug']}.html")
+        head(f"{post['title']} · Landed blog", post["summary"][:300] or post["title"], 1, f"blog/{post['slug']}.html")
         + "<body>\n" + skip() + top(1, "blog", demo)
         + f'<div class="wrap blog">\n{article}\n</div>\n'
         + foot(1, demo) + SCRIPTS + "\n</body>\n</html>\n"
     )
 
 
-# --- The board: Tessri on its own history, for fun ---------------------------------------------------------------------
+# --- The board: Landed on its own history, for fun ---------------------------------------------------------------------
 
 BOARD_ROWS = 12
 
 
 def board_content(analysis, now: float | None = None) -> dict:
     """Who committed in the last 90 days, who maintains what and who has been quiet, from this checkout's history as
-    Tessri reads it: bots and ignored authors apart, names as git has them, never an address."""
-    from tessri import gitlog  # noqa: E402  (the package in this checkout)
+    Landed reads it: bots and ignored authors apart, names as git has them, never an address."""
+    from landed import gitlog  # noqa: E402  (the package in this checkout)
 
     now = time.time() if now is None else now
     act = analysis.activity
@@ -1148,19 +1148,19 @@ def board_page(board: dict) -> str:
             f'<span class="num">{r["total"]:,}</span><span class="num">{r["maintains"]}</span></li>'
         )
     body = (
-        '<div class="wrap blog board" id="main">\n<header class="blog-head"><span class="label">The board</span><h1>Who keeps Tessri understandable</h1>'
-        f"<p>Tessri on its own history, for fun. {board['people']} {'person has' if board['people'] == 1 else 'people have'} committed to this repository, {board['commits']:,} commits in all, {board['code_files']} code files. "
-        "Commits in the last 90 days first, then all time, then the code files each person maintains most, as <code>tessri scan</code> credits them: a recent commit weighs more than an old one, a year halves it, and a bot owns nothing. "
+        '<div class="wrap blog board" id="main">\n<header class="blog-head"><span class="label">The board</span><h1>Who keeps Landed understandable</h1>'
+        f"<p>Landed on its own history, for fun. {board['people']} {'person has' if board['people'] == 1 else 'people have'} committed to this repository, {board['commits']:,} commits in all, {board['code_files']} code files. "
+        "Commits in the last 90 days first, then all time, then the code files each person maintains most, as <code>landed scan</code> credits them: a recent commit weighs more than an old one, a year halves it, and a bot owns nothing. "
         f"Built from the checkout on {_day(board['built'])}; the names are git author names.</p></header>\n"
         '<ol class="standings"><li class="head"><span class="rank">#</span><span class="who">Who</span><span class="bar">Commits, 90 days</span><span class="num">All time</span><span class="num">Files maintained</span></li>\n'
         + "\n".join(lines)
         + "\n</ol>\n"
         f'<p class="join">Want on it? <a href="{BLOB}CONTRIBUTING.md">CONTRIBUTING.md</a> says what the code keeps and where things live; a page of the guide that reads badly is a way in, and so is a number you can show to be wrong.</p>\n</div>\n'
     )
-    return head("The board · Tessri", "Tessri on its own history, for fun: who committed lately, who maintains what, who has been quiet.", 1, "board/") + "<body>\n" + skip() + top(1, "board", True) + body + foot(1, True) + SCRIPTS + "\n</body>\n</html>\n"
+    return head("The board · Landed", "Landed on its own history, for fun: who committed lately, who maintains what, who has been quiet.", 1, "board/") + "<body>\n" + skip() + top(1, "board", True) + body + foot(1, True) + SCRIPTS + "\n</body>\n</html>\n"
 
 
-# --- The demo: Tessri on this checkout --------------------------------------------------------------------------
+# --- The demo: Landed on this checkout --------------------------------------------------------------------------
 
 
 def _git(*args: str) -> str:
@@ -1187,16 +1187,16 @@ def latest_change() -> dict:
 
 
 def demo_content() -> dict:
-    """Tessri on this checkout, from the package in it: the HTML report, the brief of the latest commit against its
+    """Landed on this checkout, from the package in it: the HTML report, the brief of the latest commit against its
     first parent (`base`), and what that commit is. Nothing of the site has been written when this runs, so the brief
     cannot see the site's own output as a change."""
     base = _git("rev-parse", "--short=9", "HEAD^1")
     if not base:
         raise BuildError("the demo needs a commit with a parent in a full checkout (not a shallow one)")
     sys.path.insert(0, str(ROOT))
-    from tessri import brief, config, htmlreport  # noqa: E402  (the package in this checkout)
-    from tessri.analyze import analyze  # noqa: E402
-    from tessri.report import build_report  # noqa: E402
+    from landed import brief, config, htmlreport  # noqa: E402  (the package in this checkout)
+    from landed.analyze import analyze  # noqa: E402
+    from landed.report import build_report  # noqa: E402
 
     cfg = config.load(ROOT)
     analysis = analyze(ROOT, cfg)
@@ -1206,7 +1206,7 @@ def demo_content() -> dict:
         raise BuildError(f"the demo brief: {exc}") from exc
     found = EXAMPLE_TARGET.search(readme_example().partition("\n")[0])
     if not found:
-        raise BuildError("the README example should be a `tessri impact <path>` command, for the drawing beside it")
+        raise BuildError("the README example should be a `landed impact <path>` command, for the drawing beside it")
     return {"report": htmlreport.build_html(analysis, build_report(analysis)), "brief": page, "change": latest_change(), "base": base, "reach": reach(analysis.graph, found.group(1)), "board": board_content(analysis)}
 
 
@@ -1227,7 +1227,7 @@ def _analysed(demo: dict) -> str:
     anywhere else names its branch (or a detached checkout) and commit, so a preview never passes for the deployed site."""
     change = demo["change"]
     if change["branch"] == DEFAULT_BRANCH:
-        return f"The latest change on Tessri's own <code>{DEFAULT_BRANCH}</code> is {_what(change)}"
+        return f"The latest change on Landed's own <code>{DEFAULT_BRANCH}</code> is {_what(change)}"
     where = "a detached checkout" if change["branch"] == "HEAD" else f'<code>{html.escape(change["branch"])}</code>'
     return (
         f'This build analysed {where} at <code>{change["sha"][:9]}</code>, \u201c{html.escape(change["title"])}\u201d, against its parent <code>{html.escape(demo["base"])}</code>; '
@@ -1244,16 +1244,16 @@ def demo_page(demo: dict) -> str:
     else:
         built = f"the change compared with its parent (<code>{base}</code>), built from that checkout as a preview. "
     intro = (
-        '<h1 id="tessri-on-itself">Tessri on itself</h1>\n'
-        f'<p>{_analysed(demo)}. Below is the page <code>tessri brief --since {base}</code> hands a person for it: {built}'
-        '<a href="report.html">The HTML report of the repository</a>, with the module graph and the impact explorer, is what <code>tessri scan . --format html</code> writes, built the same way.</p>\n'
+        '<h1 id="landed-on-itself">Landed on itself</h1>\n'
+        f'<p>{_analysed(demo)}. Below is the page <code>landed brief --since {base}</code> hands a person for it: {built}'
+        '<a href="report.html">The HTML report of the repository</a>, with the module graph and the impact explorer, is what <code>landed scan . --format html</code> writes, built the same way.</p>\n'
     )
     article = (
         f'<article class="prose" id="main">\n{intro}{_demote(body)}\n'
         f'<p class="source">Built from this checkout by <a href="{BLOB}tools/build_site.py">tools/build_site.py</a> with <code>--demo</code>; the <a href="../guide/brief.html">brief guide</a> explains every section, and the <a href="../guide/html-report.html">report guide</a> the explorer.</p>\n</article>'
     )
     return (
-        head("Tessri on itself · demo", "The brief of the latest change on Tessri's own repository, and the HTML report of the repository, rebuilt on every push.", 1, "demo/")
+        head("Landed on itself · demo", "The brief of the latest change on Landed's own repository, and the HTML report of the repository, rebuilt on every push.", 1, "demo/")
         + "<body>\n"
         + skip()
         + top(1, "demo", True)
@@ -1286,12 +1286,12 @@ def not_found(demo: bool) -> str:
     """`404.html`, which GitHub Pages serves for any address the site does not have. Every link on it is pinned to
     the site's root, since the page appears at the address that was asked for."""
     return (
-        head("Not found · Tessri", "There is no page at this address.", 0, "404.html", base=True)
+        head("Not found · Landed", "There is no page at this address.", 0, "404.html", base=True)
         + "<body>\n"
         + skip()
         + top(0, None, demo)
         + '<main class="wrap notfound" id="main">\n<h1 id="not-found">No page here.</h1>\n'
-        '<p>The address may be from an older version of the site, or mistyped. <a href="guide/">The guide</a> lists every page Tessri has, '
+        '<p>The address may be from an older version of the site, or mistyped. <a href="guide/">The guide</a> lists every page Landed has, '
         'and <kbd>/</kbd> searches it from any page.</p>\n'
         f'<p class="actions"><a class="button cta" href="./">Home {icon("arrow-right")}</a><a class="button quiet" href="guide/">The guide</a></p>\n</main>\n'
         + foot(0, demo)
@@ -1306,7 +1306,7 @@ def sitemap(paths: list[str]) -> str:
 
 
 def build(out: Path, demo: bool = False) -> list[Path]:
-    """Write the site into `out` and return the files written. With `demo`, the pages that run Tessri on this checkout."""
+    """Write the site into `out` and return the files written. With `demo`, the pages that run Landed on this checkout."""
     content = demo_content() if demo else None  # before anything is written
     worked = review_example.generate()
     out = out.resolve()
@@ -1333,7 +1333,7 @@ def build(out: Path, demo: bool = False) -> list[Path]:
     write("index.html", landing(content, worked))
     (out / "example").mkdir()
     example_html = review_example.briefhtml.render(worked, example=True)
-    example_html = example_html.replace("</head>", social("A worked review · Tessri", "Two passing billing tests and an unchanged importer of a deleted file. A reproducible teaching review.", "example/") + "</head>")
+    example_html = example_html.replace("</head>", social("A worked review · Landed", "Two passing billing tests and an unchanged importer of a deleted file. A reproducible teaching review.", "example/") + "</head>")
     write("example/index.html", example_html)
     write("example/brief.json", json.dumps(worked, ensure_ascii=False, indent=2) + "\n")
     write("example/brief.md", review_example.brief.markdown(worked))
@@ -1382,9 +1382,9 @@ def build(out: Path, demo: bool = False) -> list[Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build the Tessri site from site/ and docs/guide/.")
+    parser = argparse.ArgumentParser(description="Build the Landed site from site/ and docs/guide/.")
     parser.add_argument("--out", default="_site", help="output directory (default: _site)")
-    parser.add_argument("--demo", action="store_true", help="also run Tessri on this checkout: demo/report.html and the brief of the latest commit at demo/")
+    parser.add_argument("--demo", action="store_true", help="also run Landed on this checkout: demo/report.html and the brief of the latest commit at demo/")
     args = parser.parse_args(argv)
     try:
         written = build(Path(args.out), demo=args.demo)

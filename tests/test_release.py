@@ -33,9 +33,9 @@ CHANGELOG = """# Changelog
 class ReleaseNotesTest(unittest.TestCase):
     def tree(self, version: str, changelog: str = CHANGELOG) -> Path:
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        (root / "tessri").mkdir()
-        (root / "tessri" / "__init__.py").write_text(f'"""Doc."""\n\n__version__ = "{version}"\n', encoding="utf-8")
-        (root / "pyproject.toml").write_text(f'[project]\nname = "tessri"\nversion = "{version}"\n', encoding="utf-8")
+        (root / "landed").mkdir()
+        (root / "landed" / "__init__.py").write_text(f'"""Doc."""\n\n__version__ = "{version}"\n', encoding="utf-8")
+        (root / "pyproject.toml").write_text(f'[project]\nname = "landed"\nversion = "{version}"\n', encoding="utf-8")
         (root / "CHANGELOG.md").write_text(changelog, encoding="utf-8")
         return root
 
@@ -49,7 +49,7 @@ class ReleaseNotesTest(unittest.TestCase):
         root = self.tree("0.3.0")
         code, out, err = self.run_main("0.3.0", "--root", str(root))
         self.assertEqual((code, err), (0, ""))
-        self.assertEqual(out, "- the first thing\n- the second thing, with `code`\n\n```\npip install tessri==0.3.0\n```\n")
+        self.assertEqual(out, "- the first thing\n- the second thing, with `code`\n\n```\npip install landed==0.3.0\n```\n")
         code, out, _ = self.run_main("0.3.0", "--root", str(root), "--out", str(root / "notes.md"))
         self.assertEqual((code, out), (0, ""))
         self.assertIn("the first thing", (root / "notes.md").read_text(encoding="utf-8"))
@@ -58,7 +58,7 @@ class ReleaseNotesTest(unittest.TestCase):
         root = self.tree("0.3.0")
         code, out, err = self.run_main("0.4.0", "--root", str(root))
         self.assertEqual((code, out), (2, ""))
-        self.assertIn("the tag says 0.4.0 but tessri/__init__.py says 0.3.0, pyproject.toml says 0.3.0", err)
+        self.assertIn("the tag says 0.4.0 but landed/__init__.py says 0.3.0, pyproject.toml says 0.3.0", err)
 
     def test_a_version_without_a_dated_changelog_section_is_refused(self):
         root = self.tree("0.4.0", CHANGELOG.replace("## Unreleased", "## 0.4.0"))  # the heading without the day does not count

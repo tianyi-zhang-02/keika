@@ -1,6 +1,6 @@
-// Tessri in the editor: a code lens over each code file, a hover over each definition, what the uncommitted work
+// Landed in the editor: a code lens over each code file, a hover over each definition, what the uncommitted work
 // did to the structure as problems on the files concerned, the questions as commands and as tools for the chat
-// agent. Everything shown comes from one `tessri mcp` child per workspace folder, the same server an agent would
+// agent. Everything shown comes from one `landed mcp` child per workspace folder, the same server an agent would
 // talk to, so the editor and the agent see the same numbers. The extension never edits code and never writes into
 // the repository.
 
@@ -14,19 +14,19 @@ const problems = require("./lib/problems");
 const { TOOLS } = require("./lib/tools");
 
 const LANGUAGES = ["python", "javascript", "javascriptreact", "typescript", "typescriptreact"];
-const SCHEME = "tessri"; // the pages a command opens: read-only documents the editor can preview as Markdown
+const SCHEME = "landed"; // the pages a command opens: read-only documents the editor can preview as Markdown
 const MEMO_MS = 60_000; // a file's facts are asked again after this, or at once after a save in its folder
 const PROBLEMS_DELAY_MS = 1500; // how long after a save (or activation) the structure of the change is checked again
 const SEVERITY = { block: "Error", warn: "Warning", info: "Information" }; // the check's words, the editor's levels
-const INSTALL = "https://github.com/tianyi-zhang-02/tessri#install";
+const INSTALL = "https://github.com/tianyi-zhang-02/landed#install";
 
 function settings() {
-  return vscode.workspace.getConfiguration("tessri");
+  return vscode.workspace.getConfiguration("landed");
 }
 
 function commandLine() {
   const given = settings().get("command");
-  return Array.isArray(given) && given.length && given.every((s) => typeof s === "string" && s) ? given : ["tessri"];
+  return Array.isArray(given) && given.length && given.every((s) => typeof s === "string" && s) ? given : ["landed"];
 }
 
 function relative(uri) {
@@ -72,8 +72,8 @@ class Servers {
   warnMissing(err) {
     if (this.warned) return;
     this.warned = true;
-    vscode.window.showWarningMessage(`Tessri: ${err.message}`, "Open settings", "How to install").then((choice) => {
-      if (choice === "Open settings") vscode.commands.executeCommand("workbench.action.openSettings", "tessri.command");
+    vscode.window.showWarningMessage(`Landed: ${err.message}`, "Open settings", "How to install").then((choice) => {
+      if (choice === "Open settings") vscode.commands.executeCommand("workbench.action.openSettings", "landed.command");
       else if (choice === "How to install") vscode.env.openExternal(vscode.Uri.parse(INSTALL));
     });
   }
@@ -134,7 +134,7 @@ class FileFacts {
   }
 
   async _fetch(folder, rel) {
-    const [why, impact] = await Promise.all([this.servers.call(folder, "tessri_why", { path: rel }), this.servers.call(folder, "tessri_impact", { target: rel })]);
+    const [why, impact] = await Promise.all([this.servers.call(folder, "landed_why", { path: rel }), this.servers.call(folder, "landed_impact", { target: rel })]);
     if (why.isError && impact.isError) return null;
     return { why: why.isError ? null : why.structuredContent, impact: impact.isError ? null : impact.structuredContent };
   }
@@ -150,10 +150,10 @@ class Problems {
   constructor(servers, output) {
     this.servers = servers;
     this.output = output;
-    this.collection = vscode.languages.createDiagnosticCollection("tessri");
+    this.collection = vscode.languages.createDiagnosticCollection("landed");
     this.status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
-    this.status.name = "Tessri";
-    this.status.command = "tessri.check";
+    this.status.name = "Landed";
+    this.status.command = "landed.check";
     this.timers = new Map(); // folder key -> timeout
     this.running = new Map(); // folder key -> promise of the refresh under way
     this.shown = new Map(); // folder key -> {uris, items, since}
@@ -196,7 +196,7 @@ class Problems {
     }
     let result;
     try {
-      result = await this.servers.call(folder, "tessri_check", sinceArgs());
+      result = await this.servers.call(folder, "landed_check", sinceArgs());
     } catch (_) {
       this.clear(folder); // the server is not there; the warning was shown once
       return;
@@ -228,7 +228,7 @@ class Problems {
         const line = problems.lineOf(text, item.needles);
         const range = new vscode.Range(line, 0, line, (lines[line] || "").length);
         const diagnostic = new vscode.Diagnostic(range, item.message, vscode.DiagnosticSeverity[SEVERITY[item.severity]]);
-        diagnostic.source = "Tessri";
+        diagnostic.source = "Landed";
         diagnostic.code = item.kind;
         return diagnostic;
       });
@@ -257,7 +257,7 @@ class Problems {
     }
     const items = all.flatMap((s) => s.items);
     const bases = [...new Set(all.map((s) => s.since).filter(Boolean))];
-    this.status.text = `Tessri: ${problems.summary(items)}`;
+    this.status.text = `Landed: ${problems.summary(items)}`;
     this.status.tooltip = `What the uncommitted work did to the structure${bases.length ? `, since ${bases.join(", ")}` : ""}: ${problems.summary(items)}. Click for the page.`;
     this.status.show();
   }
@@ -270,7 +270,7 @@ class Problems {
   }
 }
 
-/** The pages commands open: text kept in memory under `tessri:` URIs, replaced in place when asked again. */
+/** The pages commands open: text kept in memory under `landed:` URIs, replaced in place when asked again. */
 class Pages {
   constructor() {
     this.texts = new Map();
@@ -338,10 +338,10 @@ class HoverProvider {
     }
     if (!found || token.isCancellationRequested) return undefined;
     const item = facts.definitionFor(found.why, definition.name, position.line + 1);
-    const text = facts.hover(definition.name, relative(document.uri), found.why, found.impact, { why: commandUri("tessri.why", document.uri), impact: commandUri("tessri.impact", document.uri) }, item);
+    const text = facts.hover(definition.name, relative(document.uri), found.why, found.impact, { why: commandUri("landed.why", document.uri), impact: commandUri("landed.impact", document.uri) }, item);
     if (!text) return undefined;
     const markdown = new vscode.MarkdownString(text);
-    markdown.isTrusted = { enabledCommands: ["tessri.why", "tessri.impact"] };
+    markdown.isTrusted = { enabledCommands: ["landed.why", "landed.impact"] };
     return new vscode.Hover(markdown, definition.range);
   }
 }
@@ -368,7 +368,7 @@ class LensProvider {
     }
     const title = known ? facts.lens(known.why, known.impact) : null;
     if (!title) return [];
-    return [new vscode.CodeLens(new vscode.Range(0, 0, 0, 0), { title, tooltip: "Open the evidence behind this line", command: "tessri.why", arguments: [document.uri] })];
+    return [new vscode.CodeLens(new vscode.Range(0, 0, 0, 0), { title, tooltip: "Open the evidence behind this line", command: "landed.why", arguments: [document.uri] })];
   }
 
   refresh() {
@@ -380,12 +380,12 @@ class LensProvider {
 function target(arg) {
   const uri = arg instanceof vscode.Uri ? arg : typeof arg === "string" ? vscode.Uri.parse(arg) : vscode.window.activeTextEditor ? vscode.window.activeTextEditor.document.uri : null;
   if (!uri || uri.scheme !== "file") {
-    vscode.window.showInformationMessage("Tessri: open a file of the repository first.");
+    vscode.window.showInformationMessage("Landed: open a file of the repository first.");
     return null;
   }
   const folder = vscode.workspace.getWorkspaceFolder(uri);
   if (!folder) {
-    vscode.window.showInformationMessage("Tessri: the file is outside the workspace folders.");
+    vscode.window.showInformationMessage("Landed: the file is outside the workspace folders.");
     return null;
   }
   return { folder, uri, rel: relative(uri) };
@@ -407,7 +407,7 @@ function folderFor(rootName) {
 }
 
 function activate(context) {
-  const output = vscode.window.createOutputChannel("Tessri", { log: true });
+  const output = vscode.window.createOutputChannel("Landed", { log: true });
   const servers = new Servers(output);
   const fileFacts = new FileFacts(servers);
   const pages = new Pages();
@@ -419,13 +419,13 @@ function activate(context) {
   async function page(folder, name, args, title, ext) {
     let result;
     try {
-      result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Tessri: ${title}` }, () => servers.call(folder, name, args));
+      result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Landed: ${title}` }, () => servers.call(folder, name, args));
     } catch (err) {
-      if (!(err instanceof ServerError && err.code === "ENOENT")) vscode.window.showErrorMessage(`Tessri: ${err.message}`);
+      if (!(err instanceof ServerError && err.code === "ENOENT")) vscode.window.showErrorMessage(`Landed: ${err.message}`);
       return;
     }
     const text = result.content.map((c) => c.text).join("\n");
-    const uri = pages.put(`${folder.name}/${title}.${result.isError ? "txt" : ext}`, result.isError ? `Tessri could not answer: ${text}` : text);
+    const uri = pages.put(`${folder.name}/${title}.${result.isError ? "txt" : ext}`, result.isError ? `Landed could not answer: ${text}` : text);
     const document = await vscode.workspace.openTextDocument(uri);
     if (ext === "md" && !result.isError) {
       try {
@@ -439,33 +439,33 @@ function activate(context) {
   }
 
   const commands = {
-    "tessri.why": async (arg) => {
+    "landed.why": async (arg) => {
       const t = target(arg);
-      if (t) await page(t.folder, "tessri_why", { path: t.rel }, `why/${t.rel}`, "txt");
+      if (t) await page(t.folder, "landed_why", { path: t.rel }, `why/${t.rel}`, "txt");
     },
-    "tessri.impact": async (arg) => {
+    "landed.impact": async (arg) => {
       const t = target(arg);
-      if (t) await page(t.folder, "tessri_impact", { target: t.rel }, `impact/${t.rel}`, "md");
+      if (t) await page(t.folder, "landed_impact", { target: t.rel }, `impact/${t.rel}`, "md");
     },
-    "tessri.triage": async (arg) => {
+    "landed.triage": async (arg) => {
       const t = target(arg);
-      if (t) await page(t.folder, "tessri_triage", sinceArgs(), "triage", "md");
+      if (t) await page(t.folder, "landed_triage", sinceArgs(), "triage", "md");
     },
-    "tessri.check": async (arg) => {
+    "landed.check": async (arg) => {
       const t = target(arg);
-      if (t) await page(t.folder, "tessri_check", sinceArgs(), "check", "md");
+      if (t) await page(t.folder, "landed_check", sinceArgs(), "check", "md");
     },
-    "tessri.brief": async (arg) => {
+    "landed.brief": async (arg) => {
       const t = target(arg);
-      if (t) await page(t.folder, "tessri_brief", sinceArgs(), "brief", "md");
+      if (t) await page(t.folder, "landed_brief", sinceArgs(), "brief", "md");
     },
-    "tessri.restart": () => {
+    "landed.restart": () => {
       servers.restart();
       fileFacts.forget(null);
       lenses.refresh();
       structure.scheduleAll(0);
     },
-    "tessri.showLog": () => output.show(true),
+    "landed.showLog": () => output.show(true),
   };
 
   context.subscriptions.push(
@@ -491,10 +491,10 @@ function activate(context) {
       for (const folder of event.added) structure.schedule(folder);
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("tessri.command")) commands["tessri.restart"]();
-      else if (event.affectsConfiguration("tessri")) {
+      if (event.affectsConfiguration("landed.command")) commands["landed.restart"]();
+      else if (event.affectsConfiguration("landed")) {
         lenses.refresh();
-        if (event.affectsConfiguration("tessri.since") || event.affectsConfiguration("tessri.problems")) structure.scheduleAll(0);
+        if (event.affectsConfiguration("landed.since") || event.affectsConfiguration("landed.problems")) structure.scheduleAll(0);
       }
     }),
   );
@@ -515,9 +515,9 @@ function activate(context) {
             try {
               const result = await servers.call(folderFor(rootName), tool.name, input);
               text = result.content.map((c) => c.text).join("\n");
-              if (result.isError) text = `Tessri could not answer: ${text}`;
+              if (result.isError) text = `Landed could not answer: ${text}`;
             } catch (err) {
-              text = `Tessri could not answer: ${err.message}`;
+              text = `Landed could not answer: ${err.message}`;
             }
             return new vscode.LanguageModelToolResult([new vscode.LanguageModelTextPart(text)]);
           },

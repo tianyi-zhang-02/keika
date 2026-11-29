@@ -15,8 +15,8 @@ const fakevscode = require("./fakevscode");
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const FOLDER = path.basename(ROOT); // the workspace folder's name: whatever the checkout is called
-const COMMAND = process.env.TESSRI_TEST_COMMAND ? process.env.TESSRI_TEST_COMMAND.split(/\s+/) : ["python3", path.join(ROOT, "bin", "tessri")]; // the checkout's Tessri, from any folder
-process.env.TESSRI_CACHE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "tessri-vscode-test-"));
+const COMMAND = process.env.LANDED_TEST_COMMAND ? process.env.LANDED_TEST_COMMAND.split(/\s+/) : ["python3", path.join(ROOT, "bin", "landed")]; // the checkout's Landed, from any folder
+process.env.LANDED_CACHE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "landed-vscode-test-"));
 
 const vscode = fakevscode.install(fakevscode.make(ROOT));
 vscode.config.command = COMMAND;
@@ -48,13 +48,13 @@ function symbol(name, kind, line, column, endLine, children = []) {
   return { name, kind, range: new Range(line, 0, endLine, 0), selectionRange: new Range(line, column, line, column + name.length), children };
 }
 
-const triage = document("tessri/triage.py", ["import x", "", "def compute(root, cfg, base):", "    return 1", "", "class Row:", "    def markdown(self):", "        return compute"]);
+const triage = document("landed/triage.py", ["import x", "", "def compute(root, cfg, base):", "    return 1", "", "class Row:", "    def markdown(self):", "        return compute"]);
 vscode.symbols = [symbol("compute", SymbolKind.Function, 2, 4, 3), symbol("Row", SymbolKind.Class, 5, 6, 7, [symbol("markdown", SymbolKind.Method, 6, 8, 7)])];
 
 // The real file, with its real line numbers, for the hover's definition paragraph: the server reports where each
 // definition is, and the fake symbol provider has to agree.
-const realLines = fs.readFileSync(path.join(ROOT, "tessri", "triage.py"), "utf8").split("\n");
-const real = document("tessri/triage.py", realLines);
+const realLines = fs.readFileSync(path.join(ROOT, "landed", "triage.py"), "utf8").split("\n");
+const real = document("landed/triage.py", realLines);
 const lineOf = (prefix) => realLines.findIndex((l) => l.startsWith(prefix));
 const realSymbols = [symbol("compute", SymbolKind.Function, lineOf("def compute("), 4, realLines.length - 1), symbol("_reach", SymbolKind.Function, lineOf("def _reach("), 4, lineOf("def _reach(") + 12)];
 
@@ -67,14 +67,14 @@ test.after(() => {
 
 /** A repository with one commit and an uncommitted change that `check` has four things to say about. */
 function changedRepository() {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "tessri-vscode-change-")));
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "landed-vscode-change-")));
   const write = (rel, text) => {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     fs.writeFileSync(path.join(root, rel), text);
   };
   const git = (...args) => execFileSync("git", ["-C", root, "-c", "user.name=T", "-c", "user.email=t@example.com", ...args], { stdio: "pipe" });
   write("main.py", "import pkg.a\nimport svc.x\n");
-  write(".tessri.toml", 'entry = ["main.py"]\n');
+  write(".landed.toml", 'entry = ["main.py"]\n');
   write("pkg/__init__.py", "");
   write("pkg/a.py", "import pkg.b\n\n\ndef a():\n    return pkg.b.b()\n");
   write("pkg/b.py", "def b():\n    return 1\n");
@@ -92,11 +92,11 @@ function changedRepository() {
 }
 
 test("activation registers the commands, the two providers for the five languages, the page scheme and the tools", () => {
-  assert.deepEqual(Object.keys(vscode.registered.commands).sort(), ["tessri.brief", "tessri.check", "tessri.impact", "tessri.restart", "tessri.showLog", "tessri.triage", "tessri.why"]);
+  assert.deepEqual(Object.keys(vscode.registered.commands).sort(), ["landed.brief", "landed.check", "landed.impact", "landed.restart", "landed.showLog", "landed.triage", "landed.why"]);
   assert.deepEqual(vscode.registered.hovers[0].selector.map((s) => s.language), extension.LANGUAGES);
   assert.deepEqual(vscode.registered.lenses[0].selector.map((s) => s.language), extension.LANGUAGES);
   assert.ok(vscode.registered.content[extension.SCHEME]);
-  assert.deepEqual(Object.keys(vscode.registered.tools), ["tessri_impact", "tessri_why", "tessri_triage", "tessri_check", "tessri_brief", "tessri_landed", "tessri_scan", "tessri_graph"]);
+  assert.deepEqual(Object.keys(vscode.registered.tools), ["landed_impact", "landed_why", "landed_triage", "landed_check", "landed_brief", "landed_after", "landed_scan", "landed_graph"]);
   assert.ok(context.subscriptions.length >= 15);
 });
 
@@ -105,7 +105,7 @@ test("package.json declares what the code registers: commands, activation langua
   assert.deepEqual(pkg.contributes.languageModelTools, declarations());
   assert.deepEqual(pkg.contributes.commands.map((c) => c.command).sort(), Object.keys(vscode.registered.commands).sort());
   assert.deepEqual(pkg.activationEvents, extension.LANGUAGES.map((l) => `onLanguage:${l}`));
-  for (const key of Object.keys(vscode.config)) assert.ok(pkg.contributes.configuration.properties[`tessri.${key}`], `tessri.${key} is a setting`);
+  for (const key of Object.keys(vscode.config)) assert.ok(pkg.contributes.configuration.properties[`landed.${key}`], `landed.${key} is a setting`);
   for (const t of pkg.contributes.languageModelTools) assert.ok(!("root" in (t.inputSchema.required || [])), "root is never required");
   assert.equal(pkg.main, "./extension.js");
   assert.deepEqual(pkg.dependencies, undefined);
@@ -129,12 +129,12 @@ test("the hover over a definition carries the file's facts from the server, with
   const hover = await api.hover.provideHover(triage, new Position(2, 6), token);
   assert.ok(hover, "a hover");
   const paragraphs = hover.contents.value.split("\n\n");
-  assert.equal(paragraphs[0], "**`compute`** · `tessri/triage.py`");
+  assert.equal(paragraphs[0], "**`compute`** · `landed/triage.py`");
   assert.equal(paragraphs[1], "ACTIVE: reachable from a production entry point");
   assert.match(paragraphs[2], /^Maintained by .+ · last commit \d{4}-\d{2}-\d{2}, \d+ commits? by \d+ authors? in a year$/);
   assert.match(paragraphs[3], /^\d+ code files? depends? on it, \d+ directly · \d+ candidate tests? reach(es)? it, \d+ directly$/);
-  assert.match(paragraphs[paragraphs.length - 1], /^\[Why this file\]\(command:tessri\.why\?%5B%22file.+\) · \[What a change here can reach\]\(command:tessri\.impact\?/);
-  assert.deepEqual(hover.contents.isTrusted, { enabledCommands: ["tessri.why", "tessri.impact"] });
+  assert.match(paragraphs[paragraphs.length - 1], /^\[Why this file\]\(command:landed\.why\?%5B%22file.+\) · \[What a change here can reach\]\(command:landed\.impact\?/);
+  assert.deepEqual(hover.contents.isTrusted, { enabledCommands: ["landed.why", "landed.impact"] });
   assert.equal(paragraphs.length, 6); // the fake lines do not match the real definitions: no definition paragraph
   vscode.symbols = realSymbols;
   const onCompute = (await api.hover.provideHover(real, new Position(lineOf("def compute("), 6), token)).contents.value.split("\n\n");
@@ -150,52 +150,52 @@ test("the hover over a definition carries the file's facts from the server, with
 });
 
 test("the lens appears once the facts are in, says the same numbers, and opens `why`", async () => {
-  const other = document("tessri/mentions.py", ["x"]);
+  const other = document("landed/mentions.py", ["x"]);
   assert.deepEqual(api.lenses.provideCodeLenses(other), []); // not yet known: asked in the background
-  await api.fileFacts.get(vscode.folder, "tessri/mentions.py");
+  await api.fileFacts.get(vscode.folder, "landed/mentions.py");
   const [lens] = api.lenses.provideCodeLenses(other);
-  assert.match(lens.command.title, /^Tessri: \d+ dependents? \(\d+ direct\) · \d+ candidate tests? · maintained by .+ · last commit \d{4}-\d{2}-\d{2}$/);
-  assert.equal(lens.command.command, "tessri.why");
+  assert.match(lens.command.title, /^Landed: \d+ dependents? \(\d+ direct\) · \d+ candidate tests? · maintained by .+ · last commit \d{4}-\d{2}-\d{2}$/);
+  assert.equal(lens.command.command, "landed.why");
   assert.equal(lens.command.arguments[0], other.uri);
   assert.deepEqual([lens.range.start.line, lens.range.end.line], [0, 0]);
-  const outside = document("tessri/nope.py", ["x = 1"]);
+  const outside = document("landed/nope.py", ["x = 1"]);
   assert.deepEqual(api.lenses.provideCodeLenses(outside), []);
-  assert.equal(await api.fileFacts.get(vscode.folder, "tessri/nope.py"), null);
+  assert.equal(await api.fileFacts.get(vscode.folder, "landed/nope.py"), null);
   assert.deepEqual(api.lenses.provideCodeLenses(outside), []); // outside the analysed set: no lens, no noise
-  const styled = document("site/tessri.css", ["body {}"]); // in the inventory with history, but no code: `why` answers, `impact` does not
-  await api.fileFacts.get(vscode.folder, "site/tessri.css");
-  assert.match(api.lenses.provideCodeLenses(styled)[0].command.title, /^Tessri: maintained by .+ · last commit \d{4}-\d{2}-\d{2}$/);
+  const styled = document("site/landed.css", ["body {}"]); // in the inventory with history, but no code: `why` answers, `impact` does not
+  await api.fileFacts.get(vscode.folder, "site/landed.css");
+  assert.match(api.lenses.provideCodeLenses(styled)[0].command.title, /^Landed: maintained by .+ · last commit \d{4}-\d{2}-\d{2}$/);
   vscode.config.codeLens = false;
   assert.deepEqual(api.lenses.provideCodeLenses(other), []);
   vscode.config.codeLens = true;
 });
 
 test("a chat tool answers with the command's text, names the folder's problem, and never throws", async () => {
-  const why = vscode.registered.tools.tessri_why;
-  assert.equal(why.prepareInvocation({ input: { path: "tessri/cli.py" } }).invocationMessage, "Asking Tessri about tessri/cli.py");
-  const result = await why.invoke({ input: { path: "tessri/cli.py" } }, token);
-  assert.match(result.parts[0].value, /^tessri\/cli\.py {2}\(Python/);
-  const wrong = await why.invoke({ input: { path: "tessri/cli.py", root: "elsewhere" } }, token);
-  assert.equal(wrong.parts[0].value, `Tessri could not answer: \`elsewhere\` is not a workspace folder; the folders are ${FOLDER}`);
+  const why = vscode.registered.tools.landed_why;
+  assert.equal(why.prepareInvocation({ input: { path: "landed/cli.py" } }).invocationMessage, "Asking Landed about landed/cli.py");
+  const result = await why.invoke({ input: { path: "landed/cli.py" } }, token);
+  assert.match(result.parts[0].value, /^landed\/cli\.py {2}\(Python/);
+  const wrong = await why.invoke({ input: { path: "landed/cli.py", root: "elsewhere" } }, token);
+  assert.equal(wrong.parts[0].value, `Landed could not answer: \`elsewhere\` is not a workspace folder; the folders are ${FOLDER}`);
   const missing = await why.invoke({ input: { path: "nope/none.py", root: FOLDER } }, token);
-  assert.match(missing.parts[0].value, /^Tessri could not answer: `nope\/none\.py` is not a file/);
-  const impact = await vscode.registered.tools.tessri_impact.invoke({ input: { target: "tessri/triage.py", edges: "imports" } }, token);
-  assert.match(impact.parts[0].value, /^Changing tessri\/triage\.py/);
+  assert.match(missing.parts[0].value, /^Landed could not answer: `nope\/none\.py` is not a file/);
+  const impact = await vscode.registered.tools.landed_impact.invoke({ input: { target: "landed/triage.py", edges: "imports" } }, token);
+  assert.match(impact.parts[0].value, /^Changing landed\/triage\.py/);
 });
 
-test("a command opens a page under the tessri scheme and asks for the Markdown preview", async () => {
-  await vscode.registered.commands["tessri.impact"](triage.uri);
+test("a command opens a page under the landed scheme and asks for the Markdown preview", async () => {
+  await vscode.registered.commands["landed.impact"](triage.uri);
   const preview = vscode.calls.find((c) => c.id === "markdown.showPreviewToSide");
   assert.ok(preview, "the preview was asked for");
-  assert.equal(preview.args[0].toString(), `tessri:///${FOLDER}/impact/tessri/triage.py.md`);
-  assert.match(api.pages.provideTextDocumentContent(preview.args[0]), /^Changing tessri\/triage\.py/);
-  await vscode.registered.commands["tessri.why"](triage.uri.toString()); // a hover link passes the URI as a string
+  assert.equal(preview.args[0].toString(), `landed:///${FOLDER}/impact/landed/triage.py.md`);
+  assert.match(api.pages.provideTextDocumentContent(preview.args[0]), /^Changing landed\/triage\.py/);
+  await vscode.registered.commands["landed.why"](triage.uri.toString()); // a hover link passes the URI as a string
   const shown = vscode.shown[vscode.shown.length - 1];
-  assert.equal(shown.document.uri.toString(), `tessri:///${FOLDER}/why/tessri/triage.py.txt`);
-  assert.match(shown.document.getText(), /^tessri\/triage\.py {2}\(Python/);
+  assert.equal(shown.document.uri.toString(), `landed:///${FOLDER}/why/landed/triage.py.txt`);
+  assert.match(shown.document.getText(), /^landed\/triage\.py {2}\(Python/);
   vscode.window.activeTextEditor = undefined;
-  await vscode.registered.commands["tessri.brief"]();
-  assert.equal(vscode.messages.info[vscode.messages.info.length - 1], "Tessri: open a file of the repository first.");
+  await vscode.registered.commands["landed.brief"]();
+  assert.equal(vscode.messages.info[vscode.messages.info.length - 1], "Landed: open a file of the repository first.");
 });
 
 test("the structure of the change appears as problems on the files concerned, at the line that names what is gone", async () => {
@@ -212,7 +212,7 @@ test("the structure of the change appears as problems on the files concerned, at
     const [dangling] = at("pkg/a.py");
     assert.equal(dangling.severity, DiagnosticSeverity.Error);
     assert.equal(dangling.code, "dangling-import");
-    assert.equal(dangling.source, "Tessri");
+    assert.equal(dangling.source, "Landed");
     assert.deepEqual([dangling.range.start.line, dangling.range.end.character], [0, "import pkg.b".length]);
     assert.equal(dangling.message, "`pkg/b.py` was deleted, and this file still imports it. Restore the file, or update the import in the same change.");
     const [orphan] = at("pkg/orphan.py");
@@ -224,16 +224,16 @@ test("the structure of the change appears as problems on the files concerned, at
     assert.deepEqual([note.severity, note.code, note.range.start.line], [DiagnosticSeverity.Information, "dangling-reference", 2]);
     assert.match(note.message, /^`pkg\/b\.py` was deleted, and this document still names it/);
     assert.deepEqual(at("svc/x.py"), []); // untouched, and nothing about it changed
-    assert.equal(vscode.statusBar.text, "Tessri: 1 block · 2 warn · 1 info");
+    assert.equal(vscode.statusBar.text, "Landed: 1 block · 2 warn · 1 info");
     assert.ok(vscode.statusBar.visible);
-    assert.equal(vscode.statusBar.command, "tessri.check");
+    assert.equal(vscode.statusBar.command, "landed.check");
     assert.match(vscode.statusBar.tooltip, /^What the uncommitted work did to the structure, since HEAD: 1 block · 2 warn · 1 info\. Click for the page\.$/);
 
     fs.writeFileSync(path.join(changed.uri.fsPath, "pkg", "b.py"), "def b():\n    return 1\n"); // the file is back
     await api.structure.refresh(changed);
     assert.deepEqual(at("pkg/a.py"), []); // the problem went with its cause
     assert.deepEqual(at("docs/notes.md"), []);
-    assert.equal(vscode.statusBar.text, "Tessri: 2 warn");
+    assert.equal(vscode.statusBar.text, "Landed: 2 warn");
 
     vscode.config.problems = false;
     await api.structure.refresh(changed);
@@ -249,18 +249,18 @@ test("the structure of the change appears as problems on the files concerned, at
 });
 
 test("a command that is not installed is reported once, and the editor stays quiet", async () => {
-  vscode.config.command = ["tessri-is-not-installed-here-7f3a"];
-  api.commands["tessri.restart"]();
+  vscode.config.command = ["landed-is-not-installed-here-7f3a"];
+  api.commands["landed.restart"]();
   assert.equal(await api.hover.provideHover(triage, new Position(2, 6), token), undefined);
-  await api.fileFacts.get(vscode.folder, "tessri/triage.py").catch(() => {});
+  await api.fileFacts.get(vscode.folder, "landed/triage.py").catch(() => {});
   assert.deepEqual(api.lenses.provideCodeLenses(triage), []);
   await new Promise((r) => setTimeout(r, 50));
   assert.equal(vscode.messages.warning.length, 1);
-  assert.match(vscode.messages.warning[0].message, /^Tessri: `tessri-is-not-installed-here-7f3a` was not found: install Tessri/);
+  assert.match(vscode.messages.warning[0].message, /^Landed: `landed-is-not-installed-here-7f3a` was not found: install Landed/);
   assert.deepEqual(vscode.messages.warning[0].items, ["Open settings", "How to install"]);
-  const tool = await vscode.registered.tools.tessri_why.invoke({ input: { path: "tessri/cli.py" } }, token);
-  assert.match(tool.parts[0].value, /^Tessri could not answer: `tessri-is-not-installed-here-7f3a` was not found/);
+  const tool = await vscode.registered.tools.landed_why.invoke({ input: { path: "landed/cli.py" } }, token);
+  assert.match(tool.parts[0].value, /^Landed could not answer: `landed-is-not-installed-here-7f3a` was not found/);
   assert.equal(vscode.messages.warning.length, 1);
   vscode.config.command = COMMAND;
-  api.commands["tessri.restart"]();
+  api.commands["landed.restart"]();
 });

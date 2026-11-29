@@ -6,8 +6,8 @@ from __future__ import annotations
 import ast
 import unittest
 
-from tessri.analyzers import python as P
-from tessri.textrefs import DOTTED_FULL, PYPATH, is_filename
+from landed.analyzers import python as P
+from landed.textrefs import DOTTED_FULL, PYPATH, is_filename
 
 TRICKY = '''"""Module docstring: doc.module.Name and docs/module.py must not count."""
 import os, sys as system

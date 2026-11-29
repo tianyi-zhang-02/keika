@@ -4,17 +4,27 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
-- `tessri` with no command picks by the state of the repository: a change in hand (uncommitted work, or commits since
-  the default branch) gets the brief; a clean checkout on the default branch gets what landed. `tessri PATH` does the
+- **Landed is the new name of tessri.** The project, the Python package, the command, the configuration
+  (`.landed.toml`, `[tool.landed]`), the cache directory and `LANDED_CACHE_DIR`, the `landed.analyzers` entry-point
+  group, the integration receipt, the bundled skill and plugin, the MCP tools (`landed_scan` ... `landed_brief`),
+  the VS Code extension and the repository are all called `landed` now. Nothing was published under the old name, so
+  there is no compatibility layer: [formerly.md](docs/guide/formerly.md) lists what to rename. For readers of the
+  output, `tool.name` is `landed` (the schema version is unchanged), SARIF rule ids are `landed/<kind>` under the
+  driver `landed` with the base id `LANDED_ROOT`, the scan heading is `# Landed report`, and stderr lines start with
+  `landed:`. The `landed` subcommand is `after`, so that `landed after` reads as a sentence; its MCP tool is
+  `landed_after` and its chat tool `#landedAfter`. The page is still *What landed* and the JSON `kind` is still
+  `landed`.
+- `landed` with no command picks by the state of the repository: a change in hand (uncommitted work, or commits since
+  the default branch) gets the brief; a clean checkout on the default branch gets what landed. `landed PATH` does the
   same for another checkout, and `--format`, `--out` and `--limit` reach whichever it picked. The README opens with
   the three moments, and the guide's index and the site's navigation are grouped by them: a change in hand, what
   landed, the system.
-- `tessri landed --format html` renders the result as one offline page, the figures first: the headline numbers as
+- `landed after --format html` renders the result as one offline page, the figures first: the headline numbers as
   tiles, changes and lines of code per day as columns, the per-person table with a bar per count, a pair of bars per
   finding kind (the changes carrying it over the changes without it, the part followed by a fix in the darker step),
   the companions left untouched as a meter, and the changes with their evidence folded away. Every figure keeps its
   numbers in text and the whole JSON is at the end; no font, script or image is fetched.
-- `tessri landed` reads the branch backwards, one change at a time: every commit on the first-parent line of the
+- `landed after` reads the branch backwards, one change at a time: every commit on the first-parent line of the
   last N days (a merge counts as the whole pull request, `#N` and the title read from the subject GitHub writes),
   who brought it, what it touched, what `check` would have found when it landed (the tree at the commit against its
   first parent, with history read up to that parent), the companions it left untouched, the definitions it touched,
@@ -24,7 +34,7 @@ Dates are the day a version was tagged.
   (changes carrying it against changes without it, followed by a fix or not, `(few)` under five), so the evaluation
   shows what it foretold on this repository, as counts. Each change's record apart from its outcome is kept in the
   cache, so a daily run evaluates only what landed since; 55 changes of this repository took 28 s once and 0.1 s
-  after. The MCP tool is `tessri_landed`; the guide has [a page](docs/guide/landed.md). `analyze` reads the history
+  after. The MCP tool is `landed_after`; the guide has [a page](docs/guide/landed.md). `analyze` reads the history
   of one checkout for a tree written elsewhere (`history`), `gitlog.diff` compares two commits, and `symbols` reads
   the new side of a change from a commit.
 - `triage` and the brief name the files that usually change with the changed files and are not in this change: for
@@ -33,21 +43,21 @@ Dates are the day a version was tagged.
   them, three at least, that still exist and the change leaves untouched. Each row carries `companions` (`commits`,
   `window_days`, `usually_with` with `together`), the triage JSON a `companions` list grouped by companion
   (`with`: changed file, `together`, `of`) and `summary.companions`; the page prints one sentence ("Usually changed
-  together, not in this change: `docs/guide/brief.md` (with `tessri/brief.py` 9 of 10 commits) ..."), the brief
+  together, not in this change: `docs/guide/brief.md` (with `landed/brief.py` 9 of 10 commits) ..."), the brief
   repeats it under *Look first* and opens an item for a person (`companions-untouched`). On this repository the
   sentence named the guide pages, the skill and the README that an edit to `brief.py` and `triage.py` usually comes
   with; on a 13-commit repository it named the test files beside the code. A companion is a prompt to check, not a
   rule, and the notes say so. `gitlog.co_changes` reads the history in two `git log` calls.
 - The repository is an installable plugin for Claude Code and for Codex: `claude plugin marketplace add
-  tianyi-zhang-02/tessri` and `claude plugin install tessri@tessri`, or `codex plugin marketplace add
-  tianyi-zhang-02/tessri` and `codex plugin add tessri@tessri`, bring the skill, the nine tools and the two hooks to
+  tianyi-zhang-02/landed` and `claude plugin install landed@landed`, or `codex plugin marketplace add
+  tianyi-zhang-02/landed` and `codex plugin add landed@landed`, bring the skill, the nine tools and the two hooks to
   every project, with nothing written into any of them. (Since 0.3.0 the root had a bare Claude Code manifest with
   the skill alone and no marketplace to install it from.) `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` are Claude
   Code's; `plugin.json`, `mcp.json` and `.agents/plugins/marketplace.json` are Codex's, in the Agent Plugins format;
-  `hooks/hooks.json` is shared, and `bin/tessri` runs the Tessri of the checkout with `python3` (3.11 or newer), so
+  `hooks/hooks.json` is shared, and `bin/landed` runs the Landed of the checkout with `python3` (3.11 or newer), so
   the plugin needs no `pip install`. CI validates the Claude Code manifests; `tests/test_plugins.py` holds the
   files to what the hosts expect. The guide has [a page](docs/guide/plugins.md).
-- `tessri mcp` without `--root` takes the checkout from the host instead of assuming the current directory: a
+- `landed mcp` without `--root` takes the checkout from the host instead of assuming the current directory: a
   client whose `initialize` offers `roots` is asked `roots/list` once it is ready (and again on
   `notifications/roots/list_changed`), and its `file:` roots that are directories become the checkouts; a Codex call,
   which carries the turn's `workspaces` in its `_meta`, names them the same way; until a host has spoken the current
@@ -62,14 +72,14 @@ Dates are the day a version was tagged.
   reaching tests say about the definition under the cursor: named in which, named in none, or not searched.
 - A VS Code extension, `editors/vscode`, with no dependency of its own: a code lens over each Python, JavaScript
   and TypeScript file (dependents, candidate tests, maintainers, last commit) and a hover over each definition with
-  the file's status, reachability, maintainers, history, dependents and tests, both from `tessri why` and
-  `tessri impact`; `why`, `impact`, `triage`, `check` and `brief` as commands that open read-only pages; the seven
-  questions as tools for the chat agent (`#tessriImpact` and the rest); one `tessri mcp` server per workspace
+  the file's status, reachability, maintainers, history, dependents and tests, both from `landed why` and
+  `landed impact`; `why`, `impact`, `triage`, `check` and `brief` as commands that open read-only pages; the seven
+  questions as tools for the chat agent (`#landedImpact` and the rest); one `landed mcp` server per workspace
   folder, spoken to over the protocol's stdio transport, so the editor and the agent see the same numbers. What the
   uncommitted work did to the structure appears as problems on the files it concerns (a deleted file still imported,
   at the import; a new file nothing reaches; the import that closes a new cycle; a document or config still naming a
   deleted file; changed code nobody active maintains), with the check's severity and words, checked again after each
-  save; the status bar counts them and opens the check page, and `tessri.problems` turns it off. Its tests
+  save; the status bar counts them and opens the check page, and `landed.problems` turns it off. Its tests
   run with `node --test` against the real server on the checkout, and CI packages it. Publishing to the Marketplace
   and Open VSX (which Cursor, Windsurf and Kiro read) is a release step; the guide has [a page](docs/guide/vscode.md).
 - The brief and `triage` say which of the definitions a change touched are named by a test that reaches the file,
@@ -104,7 +114,7 @@ Dates are the day a version was tagged.
 - The site has three looks, and the visitor picks. A control in the top bar, beside the theme switch, chooses
   *Editorial*, *Panel* or *Swiss*; the choice is kept in the browser and read before the page paints. Editorial, the
   default, puts the violet band away, sets the headings in Newsreader, a serif served from `fonts/` beside its
-  notice, and keeps the violet for links and for Tessri in the drawings; Panel is the band, the glass panel and the
+  notice, and keeps the violet for links and for Landed in the drawings; Panel is the band, the glass panel and the
   cards as they were; Swiss keeps the sans, trades fills and radii for rules and draws the figures in ink. All three
   take their colours from the same light and dark values, and the looks are token overrides on one stylesheet. The
   landing page now restores the theme before it paints, as the other pages did. The README opens with the drawing
@@ -121,7 +131,7 @@ Dates are the day a version was tagged.
   first with the post's first drawing as its card, indexes them for the search and adds them to the sitemap. Four
   posts open it: why there is no risk score, who can look held against who reviewed, one page to hand a change over,
   and how the code is put together for whoever wants to change it. A sixth drawing, the reviewer match on two
-  repositories, joins the five. With `--demo`, the board at `board/` is Tessri on its own history, for fun: who
+  repositories, joins the five. With `--demo`, the board at `board/` is Landed on its own history, for fun: who
   committed in the last 90 days, all time, and the code files each person maintains most, from the same reading of
   the history the demo uses, names as git has them and never an address; the footer links it, and *Blog* sits in the
   top bar.
@@ -132,16 +142,16 @@ Dates are the day a version was tagged.
   parses only what changed: `check` shares it with the scratch copy of the base, worktrees share it with their
   repository, and the hooks and the server, which run at every edit and every call, run warm. On a repository of
   1,900 files (730 of them Python) `scan` went from 3.7 seconds to 2.6 cold and 0.6 warm; `impact` takes 2.5 and
-  0.6, `brief` 4.7 and 1.8. The output is the same with the cache, without it (`--no-cache`, `tessri mcp --no-cache`,
+  0.6, `brief` 4.7 and 1.8. The output is the same with the cache, without it (`--no-cache`, `landed mcp --no-cache`,
   `cache = false` in the configuration) and after the directory is deleted, and nothing is written into the
   repository. [Configuration](docs/guide/configuration.md) says where it lives.
 - The front doors do more. The site searches the guide: `/` or Ctrl K (⌘K) opens a search over every page and
   section, with the matching words marked and the keyboard moving through the places found. Guide pages carry the
   page before and after in reading order, an edit link to their Markdown, and a skip link to the content; every page
   has a canonical address and the card a link to it shows elsewhere; a wrong address gets a page that says so and
-  searches; a sitemap and robots.txt. The README leads with its badges, a table of where Tessri goes in an agent's
+  searches; a sitemap and robots.txt. The README leads with its badges, a table of where Landed goes in an agent's
   loop and a table of the questions and their commands; the repository gains a contributing guide, a security policy,
-  two issue forms (something broke; Tessri said something wrong, with the evidence it gave) and a pull request
+  two issue forms (something broke; Landed said something wrong, with the evidence it gave) and a pull request
   template.
 - The backtest and the reviewer match ran on a second repository: `pytest`, small, old, maintained by a few core
   developers and merged with merge commits, where `nemo-rl` is large, young and squashed. The order `triage` uses
@@ -167,7 +177,7 @@ Dates are the day a version was tagged.
   (`window_days`, `commits`, `committers`, `people` with `commits` and `share`); `tools/reviewer_match.py` scores
   both lists beside the baselines. On the way the service account that commits most to the large repository turned
   up first among its regulars, so a name or address ending in `-ci` or `-bot` now counts as automation, like `[bot]`,
-  dependabot, renovate, github-actions and pre-commit-ci, wherever Tessri reads history: such an account owns nothing
+  dependabot, renovate, github-actions and pre-commit-ci, wherever Landed reads history: such an account owns nothing
   and is offered to nobody. [The reviewer match](docs/guide/reviewer-match.md) has the numbers.
 - The backtest ran on a third repository, `vuejs/core`: TypeScript, a monorepo of 13 packages, squashed pull requests,
   a small core team. The order `triage` uses holds there too: 0.66 against 0.57 for the size of the change over
@@ -178,7 +188,7 @@ Dates are the day a version was tagged.
   15 of its 300 merged pull requests carry a review by someone other than the authors, so that page records the limit
   rather than a table. The notes in the brief and in `triage` now say three repositories.
   [The backtest](docs/guide/backtest.md) has the output.
-- The landing page says less and shows more. Each idea has one drawing and a caption: the layer Tessri is, between
+- The landing page says less and shows more. Each idea has one drawing and a caption: the layer Landed is, between
   whoever writes the code and whoever answers for it; the pipeline, one pass and one view per question; the backtest
   on three repositories as a chart; the six stations of a change and their commands. The five questions are one row
   of icon, question and command; the example shows the opening of the real output and folds the rest under a
@@ -203,7 +213,7 @@ Dates are the day a version was tagged.
   on Windows found two things in the code: an Astro file with CRLF line endings lost its frontmatter imports, and
   `integration install` noticed a file standing where a directory is needed only after writing, since Windows reports
   that path as missing rather than as not a directory; both are fixed, and the rest was the suite's own fixtures.
-- The server goes into more hosts' project files. `tessri integration install --agent cursor`, `gemini`, `junie`, `roo`,
+- The server goes into more hosts' project files. `landed integration install --agent cursor`, `gemini`, `junie`, `roo`,
   `kiro`, `warp` or `factory` puts the `.mcp.json` entry into the file that host reads for the project (`.cursor/mcp.json`,
   `.gemini/settings.json` beside whatever else the settings hold, `.junie/mcp/mcp.json`, `.roo/mcp.json`,
   `.kiro/settings/mcp.json`, `.warp/.mcp.json`, `.factory/mcp.json`), with the receipt and the removal the other profiles
@@ -212,9 +222,9 @@ Dates are the day a version was tagged.
 
 ## 0.4.0 (2026-11-14)
 
-- `tessri integration install --agent claude-hooks` (or `codex-hooks`) puts Tessri into the agent's own loop. Two
+- `landed integration install --agent claude-hooks` (or `codex-hooks`) puts Landed into the agent's own loop. Two
   hook groups go into `.claude/settings.json` or `.codex/hooks.json`, next to whatever is there, and run
-  `tessri hook`, a new command that reads the host's event on stdin and answers with the host's JSON or with
+  `landed hook`, a new command that reads the host's event on stdin and answers with the host's JSON or with
   nothing: after an edit, what the edited code file can reach (the files that depend on it, the tests that reach
   it, who maintains the code it reaches), once per file and session; when the agent stops, the warn and block
   findings of `check --since HEAD` on the uncommitted work, once each, to the person as a message or, with
@@ -260,16 +270,16 @@ Dates are the day a version was tagged.
   one repository's last year every name it reports is a real loose end; the three false alarms it exposed are the fixes
   above.
 - The site's landing page now leads with a brief: the command line, the scope and the three steps *Look first*, *What
-  changed* and *Validation* of `tessri brief` on the latest change on this repository's `main`, with the candidate
+  changed* and *Validation* of `landed brief` on the latest change on this repository's `main`, with the candidate
   tests labelled apart from the checks the host ran, and the drawing's key telling an import statement from a name
   found in a string, a config or a dynamic import. The demo pages, the brief and the HTML report of this repository,
   are rebuilt from it on every push to `main`. The guide's reference gains the backtest and the reviewer match.
 - A version tag publishes the package. `git tag v0.4.0 && git push origin v0.4.0` runs `.github/workflows/release.yml`:
-  `tools/release_notes.py` checks that the tag is the version `tessri/__init__.py` and `pyproject.toml` state and that
+  `tools/release_notes.py` checks that the tag is the version `landed/__init__.py` and `pyproject.toml` state and that
   this file has the version's dated section, then the sdist and the wheel are built, the wheel is installed on 3.11
-  and 3.12 and runs `tessri scan` on the repository, PyPI accepts the workflow's identity (trusted publishing, nothing
-  secret in the repository), and the GitHub release is created with the section as its notes. Nothing of Tessri had
-  reached PyPI before: `pip install tessri` found nothing through 0.3.0, which was prepared and never uploaded.
+  and 3.12 and runs `landed scan` on the repository, PyPI accepts the workflow's identity (trusted publishing, nothing
+  secret in the repository), and the GitHub release is created with the section as its notes. Nothing of Landed had
+  reached PyPI before: `pip install landed` found nothing through 0.3.0, which was prepared and never uploaded.
 
 ## 0.3.0 (2026-11-06)
 
@@ -298,28 +308,28 @@ Behaviour changes:
   MCP `since` argument has the same default.
 - `--repo PATH` on every command. `scan`, `graph` and `integration` keep the positional root as the same thing,
   and giving both with different values is an error.
-- `tessri init` is folded into `tessri integration`. `--agent config` seeds `.tessri.toml` with every option
+- `landed init` is folded into `landed integration`. `--agent config` seeds `.landed.toml` with every option
   commented out; the file is yours from the moment it is written, `update` never rewrites it, a deleted one is
   forgotten rather than recreated, and `remove` deletes it only while it is untouched and otherwise just stops
   recording it (a target of kind `seed` in the receipt; `manifest_version` stays 1). `--agent report` installs
-  the weekly scan workflow at `.github/workflows/tessri-report.yml`, managed like a skill, pinned to the Tessri
-  that installed it (`pip install tessri==<version>`; after an upgrade `status` says `installed-outdated` and
-  `update` refreshes the pin) in place of `--install-spec`. The `.gitignore` line `init` added (`.tessri/`, a directory
-  nothing writes) is not carried over, and a workflow `init` wrote at `.github/workflows/tessri.yml` is an
+  the weekly scan workflow at `.github/workflows/landed-report.yml`, managed like a skill, pinned to the Landed
+  that installed it (`pip install landed==<version>`; after an upgrade `status` says `installed-outdated` and
+  `update` refreshes the pin) in place of `--install-spec`. The `.gitignore` line `init` added (`.landed/`, a directory
+  nothing writes) is not carried over, and a workflow `init` wrote at `.github/workflows/landed.yml` is an
   unmanaged file to delete once `report` is installed.
-- The skill's note on roots says `--repo` first; `tessri --help` no longer mentions the former name.
+- The skill's note on roots says `--repo` first; `landed --help` no longer mentions the former name.
 
 Also in this version, since 0.2.0:
 
-- `tessri integration install --agent review`: the review brief on every pull request, whoever or whatever wrote
-  it. The workflow (`.github/workflows/tessri-review.yml`, managed like a skill and pinned the same way) checks the
-  branch out as pushed with the whole history, runs `tessri brief --since origin/<base>` with the pull request's
+- `landed integration install --agent review`: the review brief on every pull request, whoever or whatever wrote
+  it. The workflow (`.github/workflows/landed-review.yml`, managed like a skill and pinned the same way) checks the
+  branch out as pushed with the whole history, runs `landed brief --since origin/<base>` with the pull request's
   own base, posts the page as one comment that it finds again by its marker and updates in place on every push,
   puts the same page in the run's summary, and keeps it with `check --format sarif --locationless omit` as an
   artifact. From a fork, whose token cannot comment, the summary and the artifact are all there is. The gate and
   the upload to code scanning are commented lines, the team's to turn on. This repository runs it on its own pull
   requests.
-- `tessri brief --since <base>`: one page to hand a change over, with the sections the review-brief design asked for.
+- `landed brief --since <base>`: one page to hand a change over, with the sections the review-brief design asked for.
   It is triage and check from one pair of analyses (the base and the working tree, each analysed once, so the page
   costs what `check` costs): the exact state the evidence describes (full base and HEAD, the commits on the way in
   their authors' words, the uncommitted files in scope), the files to look at first with triage's reasons, the
@@ -327,12 +337,12 @@ Also in this version, since 0.2.0:
   without it the page says that none was recorded, and an execution is never inferred from a candidate), who can
   look, what needs a person, and what was not analysed (a changed file in a language without an analyzer is named,
   not dropped). Every shortened list carries its count, and the JSON (`kind: "brief"`) holds the whole `triage` and
-  `check` objects. The MCP server serves it as `tessri_brief` (`ran` is an array of strings); the skill, the
+  `check` objects. The MCP server serves it as `landed_brief` (`ran` is an array of strings); the skill, the
   `AGENTS.md` block and Copilot's instructions name it. `triage.compute` and `since.check` take analyses the caller
   made (`analysis=`, `analyses=`); without them they work as before.
-- `tessri mcp`: the questions as Model Context Protocol tools over stdin/stdout, with nothing installed. Eight
-  read-only tools mirror the commands (`tessri_repos`, `tessri_scan`, `tessri_why`, `tessri_impact`,
-  `tessri_graph`, `tessri_triage`, `tessri_check`, `tessri_brief`); each returns the command's `--format json` object as
+- `landed mcp`: the questions as Model Context Protocol tools over stdin/stdout, with nothing installed. Eight
+  read-only tools mirror the commands (`landed_repos`, `landed_scan`, `landed_why`, `landed_impact`,
+  `landed_graph`, `landed_triage`, `landed_check`, `landed_brief`); each returns the command's `--format json` object as
   `structuredContent` and its text as `content`, from one analysis. `--root` is repeatable, so one server serves
   several checkouts and a tool names one with `root`. A mistake in the arguments is a tool result in the sentence
   the command prints; a malformed request is a JSON-RPC error. Both the 2026-07-28 revision of the protocol
@@ -340,9 +350,9 @@ Also in this version, since 0.2.0:
   across calls while the checkout's fingerprint holds (HEAD, the changed and untracked paths with their sizes and
   modification times, the configuration files) and for at most an hour, so asking several questions about one
   checkout costs one analysis (2.5 to 3 seconds on a 2,000-file repository, 30 to 85 ms to check the fingerprint);
-  `tessri_triage` and `tessri_check` always read afresh.
-- `tessri integration` gains three profiles: `mcp` (the `mcpServers.tessri` entry in `.mcp.json`), `vscode` (the
-  `servers.tessri` entry in `.vscode/mcp.json`) and `copilot` (`.github/instructions/tessri.instructions.md`, the
+  `landed_triage` and `landed_check` always read afresh.
+- `landed integration` gains three profiles: `mcp` (the `mcpServers.landed` entry in `.mcp.json`), `vscode` (the
+  `servers.landed` entry in `.vscode/mcp.json`) and `copilot` (`.github/instructions/landed.instructions.md`, the
   skill under Copilot's frontmatter). An entry profile records the entry, not the file: an existing file keeps its
   other entries; one that cannot be read as JSON, or already has the entry, is a conflict. `status` says per host
   which file carries its instructions, which points it at the server, and what is left to do, with the line to run
@@ -352,8 +362,8 @@ Also in this version, since 0.2.0:
 - A page (`.html`) wires in what it loads and only mentions what it says. Its `src` attributes, `<link href>` and
   inline `<script>` code are wiring, as before (`<script src="/src/main.tsx">` makes that file an entry point);
   its text, its hyperlinks and its other attributes are now a mention, like a README's, where every path in the
-  file used to count as wiring. On this repository the landing page's sentence about `tessri/graph.py` had made
-  that file and `tessri/config.py` "reachable from a production entry point" through `config-ref: site/index.html`;
+  file used to count as wiring. On this repository the landing page's sentence about `landed/graph.py` had made
+  that file and `landed/config.py` "reachable from a production entry point" through `config-ref: site/index.html`;
   `why` now shows the import route and lists the page under `mentioned in docs`. A page under `docs/` is all
   mention, as before.
 - `why` says what evidence each edge rests on, with the names `impact` uses: `pkg/loader.py (string)` under

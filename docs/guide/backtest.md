@@ -1,15 +1,15 @@
 # The backtest: how the order and the graph were tested
 
-`tessri triage` orders the files of a change by recent activity and then by the size of the change, and
-`tessri impact` treats the files one import away as the review set. Both are claims about what happens next, so
+`landed triage` orders the files of a change by recent activity and then by the size of the change, and
+`landed impact` treats the files one import away as the review set. Both are claims about what happens next, so
 both are tested on history rather than assumed. `tools/backtest.py` runs the test on any repository; this page is
 its method and its output on three: a large, young repository that squashes every pull request, a small, old one
 that merges them with merge commits, and a TypeScript monorepo with a small core team.
 
-![How well each order predicts a fix within 30 days, as AUC over twelve months of each repository's history, where 0.5 is random: Tessri's order against the size of the change, 0.79 against 0.52, 0.64 against 0.54, 0.66 against 0.57.](figures/backtest.svg)
+![How well each order predicts a fix within 30 days, as AUC over twelve months of each repository's history, where 0.5 is random: Landed's order against the size of the change, 0.79 against 0.52, 0.64 against 0.54, 0.66 against 0.57.](figures/backtest.svg)
 
 ```bash
-python3 tools/backtest.py path/to/repository --months 12                   # from a checkout of Tessri
+python3 tools/backtest.py path/to/repository --months 12                   # from a checkout of Landed
 python3 tools/backtest.py path/to/repository --format json --out backtest.json
 ```
 
@@ -41,7 +41,7 @@ The public `nemo-rl` repository at commit `bf33dd52e`, which squashes every pull
 twelve seconds:
 
 ```text
-Tessri backtest of nemo-rl at bf33dd52e (history 2025-03-18 to 2026-08-26, 1,370 changes on the first-parent line)
+Landed backtest of nemo-rl at bf33dd52e (history 2025-03-18 to 2026-08-26, 1,370 changes on the first-parent line)
 
 Rows: 3,981 code files touched by 895 changes in 12 months (2025-08 to 2026-07); the outcome, a fix or revert
 commit touching the file within 30 days, holds for 32% of them. Activity is commits in the 90 days before the
@@ -87,7 +87,7 @@ its.
 Read on 2026-11-15, in eight seconds:
 
 ```text
-Tessri backtest of pytest at 50234b4e6 (history 2007-01-24 to 2026-11-15, 7,866 changes on the first-parent line)
+Landed backtest of pytest at 50234b4e6 (history 2007-01-24 to 2026-11-15, 7,866 changes on the first-parent line)
 
 Rows: 683 code files touched by 475 changes in 12 months (2025-11 to 2026-10); the outcome, a fix or revert
 commit touching the file within 30 days, holds for 14% of them. Activity is commits in the 90 days before the
@@ -148,7 +148,7 @@ The public `vuejs/core` repository at commit `da101a4ca`: TypeScript, a monorepo
 team and a dependency bot that writes a third of the commits. Read on 2026-11-19, in about a minute:
 
 ```text
-Tessri backtest of core at da101a4ca (history 2018-09-19 to 2026-11-19, 6,575 changes on the first-parent line)
+Landed backtest of core at da101a4ca (history 2018-09-19 to 2026-11-19, 6,575 changes on the first-parent line)
 
 Rows: 624 code files touched by 426 changes in 12 months (2025-11 to 2026-10); the outcome, a fix or revert
 commit touching the file within 30 days, holds for 29% of them. Activity is commits in the 90 days before the

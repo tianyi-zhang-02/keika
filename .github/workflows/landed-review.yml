@@ -1,0 +1,71 @@
+# Landed's review brief on every pull request: the page that hands the change over, as one comment that is updated in
+# place on every push (from a fork, whose token cannot comment, the page is in the run's summary instead), and the
+# structural findings as a SARIF file kept with the page as an artifact. The base is the pull request's own, never an
+# assumed branch name. Installed by `landed integration install --agent review`; the file is yours once edited.
+name: landed review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write # the comment
+
+concurrency:
+  group: landed-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }} # the branch as pushed, not the merge commit the event carries
+          fetch-depth: 0 # the base, and the history up to it
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - name: Brief
+        run: |
+          landed brief --since "origin/$BASE" --out landed-brief.md
+          cat landed-brief.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment
+        if: github.event.pull_request.head.repo.full_name == github.repository # a fork's token cannot comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          marker='<!-- landed:review -->'
+          {
+            printf '%s\n' "$marker"
+            cat landed-brief.md
+            printf '\n_`landed brief --since origin/%s` at %s, by [this run](%s); updated on every push._\n' "$BASE" "${HEAD_SHA:0:9}" "$RUN_URL"
+          } > landed-comment.md
+          existing=$(gh api "repos/$REPO/issues/$NUMBER/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+          if [ -n "$existing" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$existing" -F body=@landed-comment.md --silent
+          else
+            gh api --method POST "repos/$REPO/issues/$NUMBER/comments" -F body=@landed-comment.md --silent
+          fi
+      - name: Check
+        # --fail-on block fails the job when a deleted file is still imported; turning that gate on is the team's choice
+        run: landed check --since "origin/$BASE" --format sarif --locationless omit --fail-on never --out landed-check.sarif
+      - uses: actions/upload-artifact@v4
+        with:
+          name: landed-review
+          path: |
+            landed-brief.md
+            landed-check.sarif
+      # For the findings as code-scanning alerts, on a repository where code scanning is on: add
+      # `security-events: write` to the permissions above and this step.
+      # - uses: github/codeql-action/upload-sarif@v3
+      #   with:
+      #     sarif_file: landed-check.sarif
+      #     category: landed

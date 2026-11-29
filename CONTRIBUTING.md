@@ -1,6 +1,6 @@
 # Contributing
 
-Tessri is a small Python package with no dependencies, and the shape of a change matters as much as the change.
+Landed is a small Python package with no dependencies, and the shape of a change matters as much as the change.
 
 ## What the code keeps
 
@@ -37,11 +37,11 @@ serves it.
 
 | A change to | Lives in | Comes with |
 |---|---|---|
-| what a command reports | the command's view in `tessri/` (`triage.py`, `since.py`, `brief.py`, …), on the one analysis in `tessri/analyze.py` | its page in `docs/guide/`, a line in `CHANGELOG.md` |
-| a language | `tessri/analyzers/`, see [Architecture](docs/guide/architecture.md) | `tests/test_<language>.py` |
-| an option | `tessri/config.py`, its flag in `tessri/cli.py`, the commented line in `tessri/templates.py` | `docs/guide/configuration.md` |
-| what is written into other repositories | `tessri/templates.py` and `tessri/integration.py` | `skills/tessri/SKILL.md`, which must equal `templates.SKILL` (a test checks) |
-| the Claude Code or Codex plugin | `.claude-plugin/`, `plugin.json`, `mcp.json`, `.agents/plugins/`, `hooks/hooks.json`, `bin/tessri` | `tests/test_plugins.py`; `claude plugin validate … --strict` on the Claude Code files (CI runs it) |
+| what a command reports | the command's view in `landed/` (`triage.py`, `since.py`, `brief.py`, …), on the one analysis in `landed/analyze.py` | its page in `docs/guide/`, a line in `CHANGELOG.md` |
+| a language | `landed/analyzers/`, see [Architecture](docs/guide/architecture.md) | `tests/test_<language>.py` |
+| an option | `landed/config.py`, its flag in `landed/cli.py`, the commented line in `landed/templates.py` | `docs/guide/configuration.md` |
+| what is written into other repositories | `landed/templates.py` and `landed/integration.py` | `skills/landed/SKILL.md`, which must equal `templates.SKILL` (a test checks) |
+| the Claude Code or Codex plugin | `.claude-plugin/`, `plugin.json`, `mcp.json`, `.agents/plugins/`, `hooks/hooks.json`, `bin/landed` | `tests/test_plugins.py`; `claude plugin validate … --strict` on the Claude Code files (CI runs it) |
 | a guide page | `docs/guide/<page>.md`, linked from `docs/guide/README.md`; the site build refuses an unlinked page | |
 | the landing page | `site/`, built by `tools/build_site.py` | `tests/test_site.py` |
 
@@ -51,13 +51,13 @@ serves it.
   temporary directories with fixed commit dates and asserting on the output.
 - The guide page and the changelog's Unreleased section, when a reader would notice the change.
 - Commit messages that say what changed and why, in sentences.
-- The brief on your pull request is Tessri's own: the `review` workflow posts it as a comment. It names the files to
+- The brief on your pull request is Landed's own: the `review` workflow posts it as a comment. It names the files to
   look at first and the candidate tests; read it as a reviewer would.
 
-## Telling us what Tessri got wrong
+## Telling us what Landed got wrong
 
 The most useful issue is a claim that is wrong: a file called unreachable that something reaches, an owner who is
-not one, an edge that should not be there, a test that was never a candidate. `tessri why <path>` prints the
+not one, an edge that should not be there, a test that was never a candidate. `landed why <path>` prints the
 evidence behind every claim about a file; paste it. The issue templates ask for exactly that.
 
 

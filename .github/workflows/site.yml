@@ -1,5 +1,5 @@
 # The site (site/ plus docs/guide/, built by tools/build_site.py with nothing installed) to GitHub Pages, on every
-# push to main: the demo pages are Tessri on this repository (the HTML report, and the brief of the latest change),
+# push to main: the demo pages are Landed on this repository (the HTML report, and the brief of the latest change),
 # so every merge rebuilds them. One-time setup in the repository: Settings → Pages → Build and deployment → Source:
 # GitHub Actions. Until then the build job fails at its configure-pages step and nothing else is affected.
 name: site

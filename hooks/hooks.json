@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/bin/tessri\" hook",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/bin/landed\" hook",
             "timeout": 60
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/bin/tessri\" hook",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/bin/landed\" hook",
             "timeout": 120
           }
         ]

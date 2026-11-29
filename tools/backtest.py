@@ -1,4 +1,4 @@
-"""Backtest, on a repository's own history, the two claims behind `tessri triage` and `tessri impact`: that files
+"""Backtest, on a repository's own history, the two claims behind `landed triage` and `landed impact`: that files
 ordered by recent activity and then by the size of the change are where a fix lands next more often than files
 ordered by size alone, and that files one import apart change together far more often than files that merely share
 a directory.
@@ -37,8 +37,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tessri import cache, config, gitlog, inventory, since  # noqa: E402  (the package in this checkout)
-from tessri.analyze import analyze  # noqa: E402
+from landed import cache, config, gitlog, inventory, since  # noqa: E402  (the package in this checkout)
+from landed.analyze import analyze  # noqa: E402
 
 DAY = 86400
 BULK = 50  # a change touching more code files than this says little about which pairs belong together
@@ -278,7 +278,7 @@ def snapshot(root: Path, cfg: config.Config, skip: list[str], sha: str, now: int
     """The tree at `sha`, analysed in a scratch directory with the repository untouched: its code files (tests
     apart), the pairs one import statement apart in either direction, and how many files import each."""
     quiet = dataclasses.replace(cfg, review_days=0)
-    with tempfile.TemporaryDirectory(prefix="tessri-backtest-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="landed-backtest-") as scratch:
         since.extract_tree(root, sha, "", Path(scratch), skip)
         a = analyze(Path(scratch), quiet, now=now)
     files = sorted(p for p, r in a.records.items() if r.kind == "code" and r.analyzer and not r.is_test)
@@ -430,7 +430,7 @@ def text(result: dict) -> str:
     first, last = rows["months"][0], rows["months"][-1]
     span = first if first == last else f"{first} to {last}"
     out = [
-        f"Tessri backtest of {result['root']} at {result['rev'][:9]} (history {h['first']} to {h['last']}, {h['changes']:,} changes on the first-parent line)",
+        f"Landed backtest of {result['root']} at {result['rev'][:9]} (history {h['first']} to {h['last']}, {h['changes']:,} changes on the first-parent line)",
         "",
         textwrap.fill(
             f"Rows: {rows['count']:,} code file{'s' if rows['count'] != 1 else ''} touched by {rows['changes']:,} change{'s' if rows['changes'] != 1 else ''} "
@@ -469,7 +469,7 @@ def text(result: dict) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Backtest the order `tessri triage` uses and the import graph's claim to predict co-change, on a repository's history.")
+    parser = argparse.ArgumentParser(description="Backtest the order `landed triage` uses and the import graph's claim to predict co-change, on a repository's history.")
     parser.add_argument("path", help="the repository")
     parser.add_argument("--rev", default="HEAD", help="the branch or commit whose first-parent history is read (default HEAD)")
     parser.add_argument("--months", type=int, default=12, help="how many of the last months to score (default 12; 0 for all)")

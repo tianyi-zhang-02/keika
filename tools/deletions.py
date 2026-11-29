@@ -1,7 +1,7 @@
 """What became of the names a deletion left behind.
 
 Every change in a repository's first-parent history that deleted or moved a code file is replayed through
-`tessri check` against its parent, in a shared clone, and for every name the check says was left behind in a file
+`landed check` against its parent, in a shared clone, and for every name the check says was left behind in a file
 the change did not touch (`dangling-reference`: a config, a script, a document or a string in code; `dangling-import`
 beside it) the later history says what became of it: a commit removed the name, restored the file or deleted the
 referrer, and after how many days, or the name is still there at the end. A name a later commit removed was a real
@@ -32,8 +32,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tessri import cache, config, since  # noqa: E402  (the package in this checkout)
-from tessri.analyzers import load_analyzers  # noqa: E402
+from landed import cache, config, since  # noqa: E402  (the package in this checkout)
+from landed.analyzers import load_analyzers  # noqa: E402
 
 DAY = 86400
 RESOLVED = ("name removed", "file restored", "referrer deleted")
@@ -121,7 +121,7 @@ def run(root: Path, rev: str = "HEAD", days: int = 365, log=None) -> dict:
     now = time.time()
     rows: list[dict] = []
     outcomes: list[dict] = []
-    with tempfile.TemporaryDirectory(prefix="tessri-deletions-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="landed-deletions-") as tmp:
         clone = Path(tmp) / "clone"
         subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(root), str(clone)], check=True, capture_output=True)
         for n, c in enumerate(changes, 1):
@@ -187,7 +187,7 @@ def render(result: dict) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Replay every change that deleted or moved a code file through `tessri check` and report what became of the names it left behind.")
+    parser = argparse.ArgumentParser(description="Replay every change that deleted or moved a code file through `landed check` and report what became of the names it left behind.")
     parser.add_argument("path", help="the repository")
     parser.add_argument("--rev", default="HEAD", help="the branch or commit whose first-parent history is read (default HEAD)")
     parser.add_argument("--days", type=int, default=365, help="how far back to look (default 365; 0 for the whole history)")

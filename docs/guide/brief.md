@@ -1,21 +1,21 @@
 # Hand a change over: the review brief
 
-`tessri brief --since <base>` is one page for the person a change is handed to: triage and check from one analysis,
+`landed brief --since <base>` is one page for the person a change is handed to: triage and check from one analysis,
 with the exact state the evidence describes, the candidate tests kept apart from the checks that actually ran, and
 what needs a person.
 
 ![The six parts of the page and the principle each carries: the scope line names the state the evidence describes; Look first orders by two things; the structure is compared on the graph alone; candidates are kept apart from what ran; what has no evidence needs a person; what it cannot see is said with its reason.](figures/brief.svg)
 
 ```bash
-tessri brief --since main                                                        # a branch against main, plus uncommitted work
-tessri brief                                                                     # the same against the default branch (origin/HEAD, else main or master)
-tessri                                                                           # the same, while a change is in hand; what landed when there is none
-tessri brief --since main --ran "python -m pytest tests/test_x.py: 12 passed (exit 0)"   # record what you ran, one --ran per check
-tessri brief --since main --report junit.xml                                     # hold the candidate tests against a test report the host wrote
-tessri brief --since main --coverage coverage.xml                                # hold the lines the change added or changed against a coverage report the host wrote
-tessri brief --since main --format json                                          # the sections as data, with the whole triage and check objects
-tessri brief --since main --format html --out brief.html                        # one offline page, with expandable evidence
-tessri brief --since main --out brief.md                                         # a file to paste into the change's description
+landed brief --since main                                                        # a branch against main, plus uncommitted work
+landed brief                                                                     # the same against the default branch (origin/HEAD, else main or master)
+landed                                                                           # the same, while a change is in hand; what landed when there is none
+landed brief --since main --ran "python -m pytest tests/test_x.py: 12 passed (exit 0)"   # record what you ran, one --ran per check
+landed brief --since main --report junit.xml                                     # hold the candidate tests against a test report the host wrote
+landed brief --since main --coverage coverage.xml                                # hold the lines the change added or changed against a coverage report the host wrote
+landed brief --since main --format json                                          # the sections as data, with the whole triage and check objects
+landed brief --since main --format html --out brief.html                        # one offline page, with expandable evidence
+landed brief --since main --out brief.md                                         # a file to paste into the change's description
 ```
 
 A review starts with context nobody wrote down: which base the branch is judged against, whether uncommitted work is
@@ -27,7 +27,7 @@ aims to stay under 900 words: every list it shortens carries its count, and the 
 `check` objects, so the page selects for reading and filters nothing away.
 
 ```text
-$ tessri brief --since main --ran "python -m pytest tests/test_invoices.py: 2 passed (exit 0)"
+$ landed brief --since main --ran "python -m pytest tests/test_invoices.py: 2 passed (exit 0)"
 # Review brief: demo-brief
 
 `main` (base 950d0cafb) to the working tree: HEAD c4aebc80d plus 1 uncommitted file (`tests/test_invoices.py`). 8 code files changed (1 added, 5 modified, 2 deleted), **25** lines.
@@ -68,8 +68,8 @@ Who can look, other than the authors: Alice Adams (4 files, 2 commits in the las
 **1 block, 2 warn.**
 
 - **block**: `util/money.py` was deleted but is still imported (`reports/summary.py`). Do: Restore the file, or update every importer in the same change.
-- **warn**: 1 new file that nothing reaches (`billing/helpers.py`). Do: Import them from where they are meant to be used, add a test that does, or drop them. `tessri why <file>` shows the evidence.
-- **warn**: 1 changed file nobody active maintains (`legacy/rates.py`). Do: Have a human who knows the code look before merging, or assign an owner; the last maintainers are listed with `tessri why <file>`.
+- **warn**: 1 new file that nothing reaches (`billing/helpers.py`). Do: Import them from where they are meant to be used, add a test that does, or drop them. `landed why <file>` shows the evidence.
+- **warn**: 1 changed file nobody active maintains (`legacy/rates.py`). Do: Have a human who knows the code look before merging, or assign an owner; the last maintainers are listed with `landed why <file>`.
 
 Code outside the change that imports it: **1 file** directly, 0 files through one more step (by area: `.` 1).
 
@@ -87,14 +87,14 @@ Checks the host ran, as recorded:
 
 ## Open for a person
 
-- 1 changed file nobody active maintains: Have a human who knows the code look before merging, or assign an owner; the last maintainers are listed with `tessri why <file>`.
+- 1 changed file nobody active maintains: Have a human who knows the code look before merging, or assign an owner; the last maintainers are listed with `landed why <file>`.
 - Only the author maintains `legacy/rates.py`: a second reader has to come from outside the file's history.
 - `svc/main.go`: no analyzer covers Go, so dependents, candidate tests and structure are unknown for this file.
 - No test that reaches the file names `cents` (`billing/invoices.py`), `fmt` (`billing/helpers.py`) and `old_rate` (`legacy/rates.py`): find the test that exercises them without saying the name, or write one.
 
 ## Read this with care
 
-- This page selects from `tessri triage` and `tessri check`, run from one analysis of the base and one of the working tree; the JSON carries both objects whole, so a list shortened here hides nothing there.
+- This page selects from `landed triage` and `landed check`, run from one analysis of the base and one of the working tree; the JSON carries both objects whole, so a list shortened here hides nothing there.
 - Files are ordered by how many commits touched them in the last 90 days, then by how much this change touches; in backtests on three repositories that predicted later fixes better than the size of the change alone. It says where trouble tends to be, not that this change is wrong, and a new file has no history, so it sorts by its size.
 - Dependents, candidate tests and findings rest on what the analyzers see between files of this repository, static imports above all; a name in a string or a dynamic import is a guess, and the one finding that rests on it, `dangling-reference`, says so. Runtime wiring, registries and consumers outside the repository are invisible, and no finding is proof that the rest is fine.
 - History is read up to the base, so the change's own commits do not count as activity and its authors do not count as owners. The commit subjects are the authors' words; the intent behind a change is not inferred from the files it touches.
@@ -112,12 +112,12 @@ is **unknown**: a report's paths and line numbers do not establish which content
 claim, runs no tests, and writes no reviewed/accepted state. Local paths are readable text rather than file links,
 so opening a shared brief cannot silently navigate into a different machine's checkout.
 
-[The worked review](https://tianyi-zhang-02.github.io/tessri/example/) uses the same evidence throughout the homepage
+[The worked review](https://tianyi-zhang-02.github.io/landed/example/) uses the same evidence throughout the homepage
 and README. It is a generated teaching repository: two billing tests really pass, while an unchanged reporting file
 still imports a module the change deleted. Reproduce it from a checkout:
 
 ```bash
-python tools/review_example.py --out /tmp/tessri-example
+python tools/review_example.py --out /tmp/landed-example
 ```
 
 The output directory must be new or empty. It contains the HTML, Markdown and JSON; the fixture itself is temporary.
@@ -146,7 +146,7 @@ files in a language without an analyzer, definitions no candidate test names and
 names, candidate tests that failed or are missing from the report, changed statements
 no recorded test executed, changed files the coverage report does not measure, and the absence of any recorded check.
 
-**What ran is the host's to say.** Tessri runs no tests and reads no CI. `--ran` records one line per check,
+**What ran is the host's to say.** Landed runs no tests and reads no CI. `--ran` records one line per check,
 verbatim, with whatever the host wants a reviewer to see (the command, the result, the exit code). `--report` reads a
 test report the host wrote, JUnit XML as pytest (`--junitxml`), jest-junit, go-junit-report and most CI systems produce
 it, and holds the candidate tests against its cases: a case belongs to the file its `file` attribute or its dotted
@@ -191,8 +191,8 @@ year, three at least, and are not in this change; `attention.companions` holds t
 `triage` and `check` whole, and `notes`. `meta` is the [shared block](json.md) with `meta.change` and `meta.analysis`,
 which says `skipped` with reason `no-code-changes` when there was nothing to compare. A bad base, or a directory that
 is not a git repository, exits 2 with the sentence on standard error and nothing on standard output; the brief has no
-gate, that is `check --fail-on`. The [MCP server](mcp.md) serves the same page and object as `tessri_brief`.
+gate, that is `check --fail-on`. The [MCP server](mcp.md) serves the same page and object as `landed_brief`.
 
-On every pull request, whoever or whatever wrote it: `tessri integration install --agent review` installs a
+On every pull request, whoever or whatever wrote it: `landed integration install --agent review` installs a
 workflow that posts this page as one comment on the pull request, updated in place on every push, with the pull
 request's own base ([integration](integration.md)).

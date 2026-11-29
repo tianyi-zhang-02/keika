@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from unittest import mock
 
-from tessri import briefhtml
-from tessri.cli import main
+from landed import briefhtml
+from landed.cli import main
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import review_example
@@ -143,7 +143,7 @@ class BriefHtmlTest(unittest.TestCase):
         self.assertEqual(dangling["files"], ["reports/summary.py"])
 
     def test_cli_writes_the_offline_page_instead_of_markdown(self):
-        with tempfile.TemporaryDirectory() as temp, mock.patch("tessri.cli.brief.compute", return_value=self.result):
+        with tempfile.TemporaryDirectory() as temp, mock.patch("landed.cli.brief.compute", return_value=self.result):
             target = Path(temp) / "brief.html"
             self.assertEqual(main(["brief", "--format", "html", "--repo", temp, "--out", str(target)]), 0)
             text = target.read_text(encoding="utf-8")

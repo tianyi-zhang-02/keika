@@ -6,10 +6,10 @@ import unittest
 from datetime import datetime, timezone
 
 from helpers import TempRepo, git, write_tree
-from tessri import config, graphview, modules
-from tessri.analyze import analyze
-from tessri.cli import main
-from tessri.explain import TargetError
+from landed import config, graphview, modules
+from landed.analyze import analyze
+from landed.cli import main
+from landed.explain import TargetError
 
 PROJECT = {
     "app/__init__.py": "",
