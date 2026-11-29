@@ -51,12 +51,12 @@ NOTICES = "<!-- Type: Inter, Newsreader and Commit Mono, SIL Open Font License, 
 # The guide's navigation: README.md (the guide index) gives the labels and the order; this gives the groups. A page
 # the index names but no group claims lands under "More", so adding a page never hides it.
 GROUPS = [
-    ("Start", ["getting-started", "when"]),
-    ("Questions", ["scan", "ownership", "review-load", "graph", "impact"]),
-    ("Changes", ["triage", "check", "brief"]),
-    ("Output", ["html-report", "json"]),
-    ("Setup", ["integration", "hooks", "mcp", "configuration"]),
-    ("Reference", ["architecture", "backtest", "reviewer-match", "limits", "formerly-repolife"]),
+    ('Start', ['getting-started', 'when']),
+    ('A change in hand', ['brief', 'triage', 'check', 'impact']),
+    ('What landed', ['landed', 'review-load', 'ownership']),
+    ('The system', ['scan', 'graph', 'html-report']),
+    ('Set up', ['integration', 'hooks', 'mcp', 'vscode', 'plugins', 'configuration', 'json']),
+    ('Reference', ['architecture', 'backtest', 'reviewer-match', 'limits', 'formerly-repolife']),
 ]
 
 MARK = (

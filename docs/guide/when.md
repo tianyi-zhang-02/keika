@@ -4,10 +4,16 @@ Every command is one view of the same picture of the code and its history, so th
 you are at. The MCP tool is the same question for an agent that speaks the protocol; it returns the command's JSON
 and its text from one analysis.
 
+Not sure which moment this is? `tessri` alone reads the state of the repository and picks: uncommitted work, or
+commits since the default branch, is a change in hand and gets the brief; a clean checkout on the default branch gets
+what landed in the last 30 days. `tessri PATH` does the same for another checkout, and `--format`, `--out` and
+`--limit` reach whichever it picked. At a terminal it says on stderr what it picked and why.
+
 ![Six stations of a change in a loop, each with its command: arriving (scan, graph, why), before a change (impact), while it is made (the hooks: impact after an edit, check on stop), review (triage), done (check), hand over (brief, as a pull request comment).](figures/loop.svg)
 
 | Moment | Command | MCP tool | Read first |
 | --- | --- | --- | --- |
+| Not sure which | `tessri` | | the line on stderr that says what it picked, then that page |
 | Getting to know a repository | `tessri scan .`, or `--format html --out report.html` for the explorer | `tessri_scan` | the summary, the per-directory table, then `caveats` |
 | About to change a file or directory | `tessri impact <path>` | `tessri_impact` | the dependents and the tests that reach it, then the owners |
 | Checking a claim about one file | `tessri why <path>` | `tessri_why` | the verdict and the evidence lines under it |

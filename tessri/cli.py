@@ -1,4 +1,5 @@
-"""Command line entry point: `tessri scan | why | graph | impact | triage | check | brief | landed | hook | integration | mcp`."""
+"""Command line entry point: `tessri` alone picks by the state of the repository (the brief of the change in hand, else
+what landed); `tessri scan | why | graph | impact | triage | check | brief | landed | hook | integration | mcp` by name."""
 
 from __future__ import annotations
 
@@ -15,6 +16,14 @@ from .report import build_report
 from .triage import TriageError, compute as triage_compute, markdown as triage_markdown
 
 SINCE_HELP = "compare with the point where REF and HEAD part, plus uncommitted work (default: the default branch, origin/HEAD else origin/main, origin/master, main or master; HEAD means only uncommitted work)"
+
+COMMANDS = ("scan", "why", "graph", "impact", "triage", "check", "brief", "landed", "hook", "mcp", "integration")
+
+DEFAULT_HELP = (
+    "With no command, tessri reads the state of the repository and picks: a change in hand (uncommitted work, or commits since the "
+    "default branch) gets `brief`; a clean checkout on the default branch gets `landed`. `tessri PATH` does the same for the "
+    "repository at PATH, and `--repo`, `--format`, `--out`, `--limit` and the analysis options apply to whichever it picks."
+)
 
 
 def _add_root(p: argparse.ArgumentParser, positional: bool = False) -> None:
@@ -245,6 +254,7 @@ def _cmd_integration(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="tessri", description="Tessri: keep code understandable. How a codebase fits together, what a change can reach, who is able to review it and what nobody maintains, from code and git history, with the evidence for every claim.")
     parser.add_argument("--version", action="version", version=f"tessri {__version__}")
+    parser.epilog = DEFAULT_HELP
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     scan = sub.add_parser("scan", help="analyse a repository and print the report")
@@ -372,9 +382,52 @@ def _utf8(stream) -> None:
             pass
 
 
+def choose(root: Path) -> tuple[str, str]:
+    """The command `tessri` alone stands for at `root`, with the reason in one line: `brief` while a change is in hand
+    (uncommitted work, or commits since the default branch), else `landed`. Raises `since.CheckError` where there is
+    no git repository or no commit."""
+    if since._git(root, "rev-parse", "--is-inside-work-tree", check=False).strip() != "true":
+        raise since.CheckError(f"{root} is not inside a git repository")
+    ref = since.default_since(root)
+    base, head, _ = since.resolve_base(root, ref)
+    dirty = brief.uncommitted(root)
+    ahead = int(since._git(root, "rev-list", "--count", f"{base}..{head}")) if base != head else 0
+    if ahead or dirty:
+        parts = []
+        if ahead:
+            parts.append(f"{ahead} commit{'s' if ahead != 1 else ''} since {ref}")
+        if dirty:
+            parts.append(f"{len(dirty)} uncommitted file{'s' if len(dirty) != 1 else ''}")
+        return "brief", f"a change in hand ({' and '.join(parts)}): the brief"
+    return "landed", f"nothing in hand on {ref}: what landed in the last {landed.DAYS} days"
+
+
+def _default(argv: list[str]) -> list[str]:
+    """`tessri [PATH] [options]` without a command: the same line with the command the state of the repository calls
+    for in front. A first word that is neither a command nor a directory is refused."""
+    if argv and not argv[0].startswith("-"):
+        if not Path(argv[0]).expanduser().is_dir():
+            raise SystemExit(f"tessri: `{argv[0]}` is neither a command ({', '.join(COMMANDS)}) nor a directory")
+        argv = ["--repo", argv[0]] + argv[1:]
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("--repo")
+    known, _ = pre.parse_known_args(argv)
+    root = _root(known.repo or ".")
+    try:
+        command, reason = choose(root)
+    except since.CheckError as exc:
+        raise SystemExit(f"tessri: {exc}; name a command: `tessri scan {known.repo or '.'}` reads the files alone")
+    if sys.stderr.isatty():
+        print(f"tessri: {reason}", file=sys.stderr, flush=True)
+    return [command] + argv
+
+
 def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         _utf8(stream)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv or (argv[0] not in COMMANDS and argv[0] not in ("-h", "--help", "--version")):
+        argv = _default(argv)
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
