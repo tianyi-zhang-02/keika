@@ -18,6 +18,7 @@ Install Tessri, run one command in any repository, and build a single-file copy 
 
 ```bash
 pip install tessri            # or run it once without installing: uvx tessri scan .
+tessri                        # by the state of the repository: the brief of the change in hand, or what landed when there is none
 tessri scan .                 # markdown report
 tessri scan . --format json   # machine-readable
 tessri scan . --format html --out report.html   # one page to open or share
@@ -29,7 +30,8 @@ tessri check --since main     # what a change did to the structure, with an exit
 tessri brief --since main     # one page to hand the change over: both of the above, from one analysis, with what you ran
 ```
 
-Every command takes the repository root as `--repo PATH` (`scan` and `graph` also as their first argument). Without
+`tessri` alone, or `tessri PATH`, picks the command from the state of the repository and passes `--format`, `--out`
+and `--limit` on to it. Every command takes the repository root as `--repo PATH` (`scan` and `graph` also as their first argument). Without
 `--since`, a branch is judged against the default branch: the one the remote declares, else `main` or `master`.
 
 No install at all: build a single 300 KB file and drop it into any repository.

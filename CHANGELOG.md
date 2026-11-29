@@ -4,6 +4,16 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- `tessri` with no command picks by the state of the repository: a change in hand (uncommitted work, or commits since
+  the default branch) gets the brief; a clean checkout on the default branch gets what landed. `tessri PATH` does the
+  same for another checkout, and `--format`, `--out` and `--limit` reach whichever it picked. The README opens with
+  the three moments, and the guide's index and the site's navigation are grouped by them: a change in hand, what
+  landed, the system.
+- `tessri landed --format html` renders the result as one offline page, the figures first: the headline numbers as
+  tiles, changes and lines of code per day as columns, the per-person table with a bar per count, a pair of bars per
+  finding kind (the changes carrying it over the changes without it, the part followed by a fix in the darker step),
+  the companions left untouched as a meter, and the changes with their evidence folded away. Every figure keeps its
+  numbers in text and the whole JSON is at the end; no font, script or image is fetched.
 - `tessri landed` reads the branch backwards, one change at a time: every commit on the first-parent line of the
   last N days (a merge counts as the whole pull request, `#N` and the title read from the subject GitHub writes),
   who brought it, what it touched, what `check` would have found when it landed (the tree at the commit against its

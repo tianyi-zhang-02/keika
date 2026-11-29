@@ -10,6 +10,7 @@ the changes that did not: the record of what the evaluation foretold on this rep
 tessri landed                      # the last 30 days of the current branch
 tessri landed --branch origin/main --days 90 --window 14
 tessri landed --format json --out landed.json
+tessri landed --format html --out landed.html   # one offline page, the figures first
 ```
 
 A change is one commit on the first-parent line: where pull requests are squashed or rebased that is every commit,
@@ -89,6 +90,16 @@ block finding of the month and the one reverted. The bot is listed because its c
 person. The *foretold* table is honest about its size: with one change per kind it says `(few)` and the counts say
 little; on a branch with many changes a month it fills in, and a kind that is followed by a fix no more often than
 the changes without it is a kind to read with less weight on that repository.
+
+**Open it as a page.** `--format html --out landed.html` renders the same result as one offline file: the headline
+figures as tiles; changes and lines of code per day as columns, per week over a range longer than 92 days; the
+per-person table with a bar per count; each finding kind as a pair of bars, the changes carrying it over the changes
+without it, with the part followed by a fix in the darker step; the companions left untouched as a meter; and the
+changes newest first, each one's findings, definitions, companions and people folded away under *Evidence*, the rest
+beyond `--limit` under a counted disclosure. A column or bar names its numbers on hover and on keyboard focus, and
+every figure keeps them in text beside it or in a table under *As a table*, so nothing depends on a pointer; the whole
+JSON is escaped text at the end. The page fetches no font, script or image; its one script positions the tooltips
+and remembers the theme.
 
 ## What it reads, and what it costs
 

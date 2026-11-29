@@ -9,6 +9,7 @@ what needs a person.
 ```bash
 tessri brief --since main                                                        # a branch against main, plus uncommitted work
 tessri brief                                                                     # the same against the default branch (origin/HEAD, else main or master)
+tessri                                                                           # the same, while a change is in hand; what landed when there is none
 tessri brief --since main --ran "python -m pytest tests/test_x.py: 12 passed (exit 0)"   # record what you ran, one --ran per check
 tessri brief --since main --report junit.xml                                     # hold the candidate tests against a test report the host wrote
 tessri brief --since main --coverage coverage.xml                                # hold the lines the change added or changed against a coverage report the host wrote

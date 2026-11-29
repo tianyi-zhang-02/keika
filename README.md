@@ -4,8 +4,19 @@
 
 **Keep code understandable.**
 
-See where to look first, what a change reaches, and what still needs a person. Tessri reads code and git,
-offline, and puts the evidence on one review brief.
+Agents write more of the code; people still have to stand behind it. Tessri reads code and git, offline, and puts
+what a person needs to see on one page: before a change is handed over, on the pull request, and after it landed.
+
+| The moment | Run | One page |
+|---|---|---|
+| A change in hand | `tessri` | the brief: what to look at first, who can look, what it did to the structure, what still needs a person |
+| On the pull request | `tessri integration install --agent review` | the same brief, posted as a comment and updated on every push |
+| After it landed | `tessri landed` | every change of the month judged as it landed, who brought it, and what followed |
+
+`tessri` alone reads the state of the repository: uncommitted work, or a branch away from the default branch, is a
+change in hand; a clean checkout on the default branch gets what landed. `--format html --out page.html` makes any
+of them one offline page, the figures first. The system itself is the fourth page, `tessri scan .`: what nothing
+reaches and who maintains what.
 
 ## Try a complete review
 
@@ -39,15 +50,9 @@ complete JSON. Candidate tests stay separate from host-supplied results, and the
 a candidate test names and which none does; a report is not verified against the current code snapshot. Use
 `--since HEAD` for uncommitted work.
 
-| Your task | Start here |
-|---|---|
-| Take over a change | [Review brief](docs/guide/brief.md): what to read, why, and what still needs a person |
-| Follow what it reaches | [Impact](docs/guide/impact.md): dependents and candidate tests, with evidence types |
-| Check the consequences | [Check](docs/guide/check.md): introduced structural findings and an optional CI exit code |
-| Look back at a month of changes | [Landed](docs/guide/landed.md): every change judged as it landed, who brought it, and what each finding kind foretold |
-
-[Understand the modules](docs/guide/graph.md), [find what nothing reaches](docs/guide/scan.md), or
-[see who maintains it](docs/guide/ownership.md). What static analysis cannot see stays explicit in
+Each page has a guide page of its own: [the brief](docs/guide/brief.md), [what landed](docs/guide/landed.md), and for
+the system [scan](docs/guide/scan.md), [the modules](docs/guide/graph.md), [who maintains it](docs/guide/ownership.md)
+and [what one change can reach](docs/guide/impact.md). What static analysis cannot see stays explicit in
 [the limits](docs/guide/limits.md). There is no composite risk score.
 
 ## Install
@@ -158,8 +163,9 @@ so there is none.
 
 ## Getting started
 
-`tessri scan .` in any repository, or `tessri scan . --format html --out report.html` for one page to open. Then, by
-the question; without `--since`, a branch is judged against the default branch.
+`tessri` in any repository picks by its state: the brief of the change in hand, or what landed when there is none.
+`tessri scan .` is the system itself, and `--format html --out page.html` makes any of them one page to open. Then,
+by the question; without `--since`, a branch is judged against the default branch.
 
 | The question | The command | Read |
 |---|---|---|

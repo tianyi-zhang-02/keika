@@ -11,11 +11,12 @@ each other. Its analysis queries only read the repository.
 
 Pick the query by the task, and do not start every task with a full scan:
 
+- not sure which moment it is: `tessri` alone picks from the state of the repository, the brief of the change in hand or what landed when there is none
 - about to edit a file or directory: `tessri impact <path>` for possible dependents, candidate tests and maintainers
 - preparing or doing a review: `tessri triage --since <base>` for which changed files deserve a person first
 - finishing a change: `tessri check --since <base>` for what it did to the structure
 - handing a change to a person: `tessri brief --since <base> --ran "<check: result>"` for one page with both
-- looking back at a month of changes: `tessri landed --days 30` for every change on the branch, who brought it, what it asked of a reviewer and what followed
+- looking back at a month of changes: `tessri landed --days 30` for every change on the branch, who brought it, what it asked of a reviewer and what followed; `--format html` for one page with the figures
 - checking a claim about one file: `tessri why <path>` (`--format json` gives the same facts as data, with each definition and the reaching tests whose code names it)
 - getting to know a repository, or planning a cleanup: `tessri scan` and `tessri graph`
 
