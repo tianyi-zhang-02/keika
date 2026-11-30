@@ -1,0 +1,29 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "keika",
+  "displayName": "Keika",
+  "version": "0.4.0",
+  "description": "Keep code understandable while the agent works: what a change can reach, who can review it and what nobody maintains, with the evidence for every claim. The questions as tools, a skill for when to ask them, and hooks that answer after each edit and when the agent stops. Zero dependencies.",
+  "author": {
+    "name": "Tianyi Zhang",
+    "url": "https://github.com/tianyi-zhang-02"
+  },
+  "homepage": "https://github.com/tianyi-zhang-02/keika",
+  "repository": "https://github.com/tianyi-zhang-02/keika",
+  "license": "MIT",
+  "keywords": [
+    "maintainability",
+    "code-review",
+    "dependency-graph",
+    "dead-code",
+    "code-ownership",
+    "impact-analysis",
+    "mcp",
+    "hooks"
+  ],
+  "suggestedPrompts": [
+    "What can a change to this file reach?",
+    "Which files of my change deserve a reviewer first, and who can look?",
+    "What did my uncommitted work do to the structure?"
+  ]
+}

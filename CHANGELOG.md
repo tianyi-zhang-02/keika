@@ -4,6 +4,16 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- **The plugin installs in every agent that reads Agent Plugins 1.0, and in Antigravity.** The repository root was
+  already the manifest Codex reads; Copilot's CLI (`copilot plugin install tianyi-zhang-02/keika`), VS Code, the Copilot
+  app, Cursor and Kiro read the same `plugin.json`, `skills/` and `mcp.json`, and Antigravity gets its own manifest,
+  `.antigravity-plugin/plugin.json`, and server file, `mcp_config.json` (`agy plugin install
+  https://github.com/tianyi-zhang-02/keika`); the [plugins page](docs/guide/plugins.md) has each host's line. A
+  plugin's server now starts as `keika mcp --plugin`: a host starts it in the plugin's own directory, which is never
+  taken for the checkout, so until the host names one (the roots a client lists, the workspaces a Codex call carries)
+  the tools answer that none is named, `keika_repos` lists none, and a call may pass `root` as the absolute path of the
+  repository, which the server keeps. Claude Code's manifest is unchanged (it passes the project as `--root`). The
+  hooks still reach Claude Code and Codex only; CI validates Antigravity's files with `agy plugin validate`.
 - **Keika is the new name of tessri.** The project, the Python package, the command, the configuration
   (`.keika.toml`, `[tool.keika]`), the cache directory and `KEIKA_CACHE_DIR`, the `keika.analyzers` entry-point
   group, the integration receipt, the bundled skill and plugin, the MCP tools (`keika_scan` ... `keika_landed`), the

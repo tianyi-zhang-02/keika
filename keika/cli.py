@@ -232,7 +232,7 @@ def _cmd_hook(args: argparse.Namespace) -> int:
 def _cmd_mcp(args: argparse.Namespace) -> int:
     from .mcp import Server
 
-    return Server([_root(r) for r in args.root] if args.root else None, use_cache=not args.no_cache).serve()
+    return Server([_root(r) for r in args.root] if args.root else None, use_cache=not args.no_cache, plugin=args.plugin).serve()
 
 
 def _cmd_integration(args: argparse.Namespace) -> int:
@@ -348,6 +348,7 @@ def build_parser() -> argparse.ArgumentParser:
     mcp = sub.add_parser("mcp", help="serve the questions as Model Context Protocol tools over stdin/stdout, for an agent that starts it as a subprocess")
     mcp.add_argument("--root", action="append", metavar="PATH", help="a checkout to serve (repeatable; with several, every tool names one with `root`); without it, the checkout the host names: the roots a client lists when it offers them, the workspaces Codex names in each call, else the current directory")
     mcp.add_argument("--no-cache", action="store_true", help="read every file afresh on every analysis instead of what earlier runs kept of it")
+    mcp.add_argument("--plugin", action="store_true", help="run as an installed plugin, started in the plugin's own directory: that directory is no checkout, so serve nothing until the host names one (its roots, the workspaces of a call) or a call passes `root` as the absolute path of a repository; without effect beside --root")
     mcp.set_defaults(func=_cmd_mcp)
 
     integ = sub.add_parser("integration", help="install, update, inspect or remove the project integration (agent skills, AGENTS.md block, MCP configuration, lifecycle hooks, a starter configuration file, the report and review workflows) with a receipt, reversibly")

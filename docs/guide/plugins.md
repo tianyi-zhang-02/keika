@@ -1,46 +1,54 @@
-# Plugins: Keika in Claude Code and Codex
+# Plugins: one install for every agent
 
-The repository is a plugin for both hosts: one install brings the [skill](integration.md), the questions as
-[MCP tools](mcp.md) and the [hooks](hooks.md) to every project you open, and writes nothing into any of them. The
+The repository is a plugin. One install brings the [skill](integration.md), the questions as [MCP tools](mcp.md) and,
+in the hosts that run them, the [hooks](hooks.md) to every project you open, and writes nothing into any of them. The
 plugin carries its own copy of Keika and runs it with `python3` (3.11 or newer), so there is nothing to
 `pip install`; a Keika installed elsewhere is neither needed nor touched.
 
+The root is an [Agent Plugins 1.0](https://agent-plugins.org) plugin: `plugin.json`, `skills/keika/SKILL.md` and
+`mcp.json`, which Codex, Copilot, VS Code, Cursor and Kiro read as they are. Claude Code's and Antigravity's own
+manifests sit beside them, so the same checkout installs in each.
+
 ## Install
 
-Claude Code, in a terminal (or `/plugin marketplace add tianyi-zhang-02/keika` in a session, then `/plugin`):
+| Host | Install | Brings |
+|---|---|---|
+| Claude Code | `claude plugin marketplace add tianyi-zhang-02/keika`, then `claude plugin install keika@keika` (in a session: `/plugin marketplace add tianyi-zhang-02/keika`, then `/plugin`) | the skill, the tools, the hooks |
+| Codex, and ChatGPT's desktop app | `codex plugin marketplace add tianyi-zhang-02/keika`, then `codex plugin add keika@keika` (in a session: `/plugins`); the app lists a marketplace the CLI added under *Plugins* | the skill, the tools, the hooks |
+| Copilot CLI | `copilot plugin install tianyi-zhang-02/keika` (in a session: `/plugin install tianyi-zhang-02/keika`) | the skill, the tools |
+| VS Code, Copilot Chat | *Chat: Install Plugin from Source* with `tianyi-zhang-02/keika`, or `/plugin install tianyi-zhang-02/keika` in the chat | the skill, the tools |
+| The Copilot app | *Customize*, the marketplace control, add `https://github.com/tianyi-zhang-02/keika`, then *Install* | the skill, the tools |
+| Cursor | a clone of the repository at `~/.cursor/plugins/local/keika` (with local plugin imports allowed), or the repository imported as a team marketplace and installed from *Customize*; `agent --plugin-dir <checkout>` for one CLI session | the skill, the tools |
+| Kiro | *Powers*, *Add Custom Power*, *Import power from a repository URL*, `https://github.com/tianyi-zhang-02/keika`; the CLI installs a clone with `kiro-cli powers install <checkout>` | the skill, the tools |
+| Antigravity: the app, `agy`, the IDE | `agy plugin install https://github.com/tianyi-zhang-02/keika` | the skill, the tools |
 
-```bash
-claude plugin marketplace add tianyi-zhang-02/keika
-```
+Each host sees the plugin from its next session. `claude plugin update keika@keika`, `codex plugin marketplace upgrade keika`
+and `copilot plugin update keika` bring a new release; the plugin's `version` is Keika's, so an update arrives when a
+release does, not with every commit.
 
-```bash
-claude plugin install keika@keika
-```
+The hooks reach Claude Code and Codex, which read `hooks/hooks.json`. The other hosts want hooks in a place and a
+shape of their own and do not read that file; for them, `keika integration install` writes the project-side forms
+that exist today ([hooks](hooks.md)).
 
-Codex, in a terminal (or `/plugins` in a session once the marketplace is added):
+## Which checkout the tools read
 
-```bash
-codex plugin marketplace add tianyi-zhang-02/keika
-```
-
-```bash
-codex plugin add keika@keika
-```
-
-Either host sees the plugin from its next session. `claude plugin update keika@keika` and
-`codex plugin marketplace upgrade keika` bring a new release: the plugin's `version` is Keika's, so an update
-arrives when a release does, not with every commit.
+A host starts a plugin's server in the plugin's own directory, which is no checkout of yours. So the manifests start
+it as `keika mcp --plugin`: it serves nothing until the host names the project, through the `roots` a client lists or
+the workspaces a Codex call carries, and in a host that does neither the agent names the repository itself, as `root`
+with the absolute path, which the server then keeps. Claude Code's manifest passes the project as `--root` instead.
+`keika_repos` says at any moment which checkouts the server reads, and lists none until one is named; a call before
+that is answered with the sentence that says so, never with the plugin's own files.
 
 ## What arrives
 
-| | Claude Code | Codex |
-|---|---|---|
-| the skill, `skills/keika/SKILL.md` | `/keika:keika`, and the agent reads it when a task matches its description | discovered from `skills/`, like a skill under `.agents/skills` |
-| the tools, one `keika mcp` server | started as `python3 <plugin>/bin/keika mcp --root <project>` | started as `./bin/keika mcp` in the plugin's directory; the server takes the project from the workspace Codex names in each call ([how](mcp.md)) |
-| the hooks, `hooks/hooks.json` | run with the plugin: after `Edit` and `Write`, and at `Stop` | listed under `/hooks`, where you trust them; a plugin's hooks are not trusted by being installed |
+| | Where |
+|---|---|
+| the skill, `skills/keika/SKILL.md` | Claude Code: `/keika:keika`, and the agent reads it when a task matches its description; the Agent Plugins hosts and Antigravity discover it from `skills/` as the Agent Skills standard says |
+| the tools, one `keika mcp` server | Claude Code: `python3 <plugin>/bin/keika mcp --root <project>`; the others: `./bin/keika mcp --plugin`, run in the plugin's directory (Antigravity: `python3 ${PLUGIN_ROOT}/bin/keika mcp --plugin`). Kiro names the server `power-keika-keika` and Antigravity `keika_keika`; the tools keep their names |
+| the hooks, `hooks/hooks.json` | Claude Code: after `Edit` and `Write`, and at `Stop`; Codex: listed under `/hooks`, where you trust them, since a plugin's hooks are not trusted by being installed |
 
 The nine tools, their arguments and what each returns are on the [MCP page](mcp.md); what the hooks say, once
-each per session, is on the [hooks page](hooks.md). `keika_repos` tells you which checkout the server is reading.
+each per session, is on the [hooks page](hooks.md).
 
 ## Alongside the project integration
 
@@ -59,26 +67,41 @@ claude plugin uninstall keika && claude plugin marketplace remove keika
 codex plugin remove keika@keika && codex plugin marketplace remove keika
 ```
 
+```bash
+copilot plugin uninstall keika
+```
+
+```bash
+agy plugin uninstall keika
+```
+
+Kiro and the Copilot app remove a plugin where they installed it (the Powers panel, *Customize*); for Cursor, delete
+the clone or uninstall from *Customize*; `kiro-cli powers uninstall keika` for Kiro's CLI.
+
 ## Trying a checkout
 
-`claude --plugin-dir <checkout>` loads the checkout as a session-only plugin; `claude --plugin-dir . mcp list`,
-run in the checkout, shows the server connected. `claude plugin validate .claude-plugin/plugin.json --strict`
-and the same for `.claude-plugin/marketplace.json` validate the manifests, which CI does on every push. For Codex,
-`codex plugin marketplace add <checkout>` then `codex plugin add keika@keika` installs a copy of the checkout
-into Codex's cache; a change needs a remove and an add. `tests/test_plugins.py` holds the manifests, the
-marketplace files, the hooks and the launcher to what the hosts expect.
+`claude --plugin-dir <checkout>` loads the checkout as a session-only plugin, and `agent --plugin-dir <checkout>`
+does the same in Cursor's CLI; `copilot plugin install <checkout>` and `agy plugin install <checkout>` install a
+local directory. For Codex, `codex plugin marketplace add <checkout>` then `codex plugin add keika@keika` installs a
+copy of the checkout into Codex's cache; a change needs a remove and an add.
+
+`claude plugin validate .claude-plugin/plugin.json --strict` and the same for `.claude-plugin/marketplace.json`
+validate Claude Code's files; `agy plugin validate .` validates Antigravity's, and warns about the files the other
+hosts need (`mcp.json`, the root manifest its own one shadows), which is why it does not run with `--strict`. CI
+runs both on every push. `tests/test_plugins.py` holds the manifests, the marketplace files, the server files, the
+hooks and the launcher to what the hosts expect.
 
 ## The files
 
 | File | Read by |
 |---|---|
-| `.claude-plugin/plugin.json` | Claude Code: name, version, the server (inline) |
-| `.claude-plugin/marketplace.json` | Claude Code: the marketplace, with the plugin at `./` |
-| `plugin.json`, `mcp.json` | Codex: the portable manifest and the server, in the Agent Plugins format |
+| `plugin.json`, `mcp.json` | Agent Plugins 1.0: Codex, Copilot's CLI, VS Code, the Copilot app, Cursor and Kiro. `extensions.com.openai` carries what ChatGPT shows and names the hooks for Codex |
+| `skills/keika/SKILL.md` | every host: the skill, the same text `integration` installs |
+| `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | Claude Code: name, version, the server (inline); the marketplace, with the plugin at `./`, which Codex and Copilot read as well |
 | `.agents/plugins/marketplace.json` | Codex: the marketplace, with the plugin at `./` |
-| `hooks/hooks.json` | both: the same two hooks `integration` installs, through the launcher |
-| `skills/keika/SKILL.md` | both: the skill, the same text `integration` installs |
-| `bin/keika` | both: `keika` from this checkout, without installing it |
+| `.antigravity-plugin/plugin.json`, `mcp_config.json` | Antigravity: its manifest, the portable one's fields plus a display name and three suggested prompts, which takes precedence over the root one; and its server file, since `mcp.json` is not read there |
+| `hooks/hooks.json` | Claude Code and Codex: the same two hooks `integration` installs, through the launcher |
+| `bin/keika` | all of them: `keika` from this checkout, without installing it |
 
 The manifests name `python3`. Where that is not a command (most Windows installs of Python answer to `python`),
 the hooks and the server do not start; a `python3` alias or the Store's Python puts that right.

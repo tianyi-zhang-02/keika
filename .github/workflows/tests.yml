@@ -3,7 +3,7 @@
 # runner) and node for one differential test that compares the JavaScript scanner with a real JS parse; that test is
 # skipped without node. A second job runs the VS Code extension's tests (node:test, against the real `keika mcp`
 # server on this checkout) and packages it, which validates its manifest. A third validates the Claude Code plugin
-# and marketplace manifests at the root with Claude Code's own validator.
+# and marketplace manifests at the root with Claude Code's own validator, and the Antigravity plugin with Antigravity's.
 name: tests
 
 on:
@@ -76,3 +76,9 @@ jobs:
           npm install -g @anthropic-ai/claude-code
           claude plugin validate .claude-plugin/plugin.json --strict
           claude plugin validate .claude-plugin/marketplace.json --strict
+      - name: Validate the Antigravity plugin
+        # not --strict: in a repository that is a plugin for several hosts, agy warns about mcp.json and about the root
+        # manifest its own one shadows, as its documentation says it will; errors still fail the step
+        run: |
+          curl -fsSL https://antigravity.google/cli/install.sh | bash
+          "$HOME/.local/bin/agy" plugin validate .

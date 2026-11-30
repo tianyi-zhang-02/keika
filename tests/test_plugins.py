@@ -1,8 +1,10 @@
-"""The Claude Code and Codex plugins at the repository root: the manifest each host reads, the marketplace file
-that lets each install Keika from this repository, the hooks they share, and the launcher all of them run."""
+"""The plugin at the repository root: the Agent Plugins manifest and server file that Codex, Copilot, VS Code, Cursor
+and Kiro read, Claude Code's and Antigravity's own manifests beside them, the marketplace files that let Claude Code
+and Codex install from this repository, the hooks, and the launcher all of them run."""
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -16,6 +18,11 @@ LAUNCHER = ROOT / "bin" / "keika"
 HOOK_COMMAND = 'python3 "${CLAUDE_PLUGIN_ROOT}/bin/keika" hook'  # Claude Code substitutes the variable; Codex sets it in the hook's environment
 PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
+ANTIGRAVITY_SCHEMA = "https://antigravity.google/schemas/v1/plugin.json"
+# antigravity.google/docs/build-plugins, read 2026-11-30: the manifest's schema is closed too; these are the keys it shares with
+# the portable one plus the two the Marketplace shows; `name` must be kebab-case under --strict
+ANTIGRAVITY_KEYS = {"$schema", "name", "displayName", "version", "description", "author", "homepage", "repository", "license", "keywords", "suggestedPrompts"}
+KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 # agent-plugins.org, 1.0.0: both schemas say `additionalProperties: false`
 PLUGIN_KEYS = {"$schema", "name", "version", "description", "author", "homepage", "repository", "license", "keywords", "extensions"}
 STDIO_KEYS = {"type", "command", "args", "env", "cwd"}
@@ -26,9 +33,9 @@ def load(rel):
 
 
 class ManifestTest(unittest.TestCase):
-    def test_both_manifests_describe_one_plugin_at_keikas_version(self):
-        claude, portable = load(".claude-plugin/plugin.json"), load("plugin.json")
-        for manifest in (claude, portable):
+    def test_the_three_manifests_describe_one_plugin_at_keikas_version(self):
+        claude, portable, antigravity = load(".claude-plugin/plugin.json"), load("plugin.json"), load(".antigravity-plugin/plugin.json")
+        for manifest in (claude, portable, antigravity):
             self.assertEqual(manifest["name"], "keika")
             self.assertEqual(manifest["version"], __version__)
             self.assertEqual(manifest["license"], "MIT")
@@ -37,6 +44,7 @@ class ManifestTest(unittest.TestCase):
             self.assertNotIn("@", json.dumps(manifest))
         self.assertEqual(claude["description"], portable["description"])
         self.assertEqual(claude["keywords"], portable["keywords"])
+        self.assertEqual((antigravity["description"], antigravity["keywords"], antigravity["author"]), (portable["description"], portable["keywords"], portable["author"]))
 
     def test_the_portable_manifest_keeps_to_the_agent_plugins_schema(self):
         portable = load("plugin.json")
@@ -46,16 +54,31 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(openai["hooks"], "./hooks/hooks.json")
         self.assertEqual(openai["interface"]["displayName"], "Keika")
 
+    def test_antigravity_reads_its_own_manifest_and_server_file(self):
+        """Antigravity's schema takes every portable key but no others, so its two extra keys live in its own manifest, which
+        takes precedence over the root one; it loads servers from mcp_config.json, with its own plugin-root variable."""
+        manifest, portable = load(".antigravity-plugin/plugin.json"), load("plugin.json")
+        self.assertEqual(manifest["$schema"], ANTIGRAVITY_SCHEMA)
+        self.assertLessEqual(set(manifest), ANTIGRAVITY_KEYS)
+        self.assertTrue(KEBAB.match(manifest["name"]), manifest["name"])
+        interface = portable["extensions"]["com.openai"]["interface"]
+        self.assertEqual((manifest["displayName"], manifest["suggestedPrompts"]), (interface["displayName"], interface["defaultPrompt"]))
+        self.assertLessEqual(len(manifest["suggestedPrompts"]), 3)
+        servers = load("mcp_config.json")
+        self.assertEqual(servers, {"mcpServers": {"keika": {"command": "python3", "args": ["${PLUGIN_ROOT}/bin/keika", "mcp", "--plugin"]}}})
+
     def test_claude_code_starts_the_launcher_on_the_project(self):
         servers = load(".claude-plugin/plugin.json")["mcpServers"]
         self.assertEqual(servers, {"keika": {"command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/bin/keika", "mcp", "--root", "${CLAUDE_PROJECT_DIR}"]}})
 
-    def test_codex_starts_the_launcher_as_a_contained_stdio_command(self):
+    def test_the_portable_server_entry_starts_the_launcher_as_a_plugin(self):
+        """Agent Plugins 1.0: a `./` command is resolved against the plugin root and run there, with no variable to expand
+        (Cursor expands none of the standard ones); `--plugin` keeps that directory from being taken for the checkout."""
         doc = load("mcp.json")
         self.assertEqual(doc["$schema"], MCP_SCHEMA)
         (server,) = doc["mcpServers"].values()
         self.assertLessEqual(set(server), STDIO_KEYS)
-        self.assertEqual((server["type"], server["command"], server["args"]), ("stdio", "./bin/keika", ["mcp"]))
+        self.assertEqual((server["type"], server["command"], server["args"]), ("stdio", "./bin/keika", ["mcp", "--plugin"]))
         # a `.mcp.json` at the root would also be this repository's project servers in Claude Code, with the plugin's variables unexpanded
         self.assertFalse((ROOT / ".mcp.json").exists())
 

@@ -74,7 +74,7 @@ The same questions, where the agent and the reviewer already are. Each line inst
 |---|---|---|
 | Any MCP host | `keika integration install --agent mcp`; `cursor`, `gemini`, `junie`, `roo`, `kiro`, `warp`, `factory` or `vscode` for the file that host reads | the questions as tools (`keika_impact`, `keika_triage`, `keika_check`, `keika_brief`, `keika_landed`, `keika_why`, `keika_scan`, `keika_graph`), served by `keika mcp`; see [MCP](docs/guide/mcp.md) |
 | Claude Code, Codex | `--agent claude-hooks`, `--agent codex-hooks` | after each edit, what the edited file reaches; when the agent stops, what the uncommitted work did to the structure; see [hooks](docs/guide/hooks.md) |
-| Claude Code, Codex, for every project | the Keika plugin: `claude plugin marketplace add tianyi-zhang-02/keika` then `claude plugin install keika@keika`; `codex plugin marketplace add tianyi-zhang-02/keika` then `codex plugin add keika@keika` | the skill, the tools and the hooks in one install, with their own copy of Keika and nothing written into the project; see [plugins](docs/guide/plugins.md) |
+| Every agent, for every project | the Keika plugin, from this repository: `copilot plugin install tianyi-zhang-02/keika`, `agy plugin install https://github.com/tianyi-zhang-02/keika`, Claude Code and Codex through their marketplaces, VS Code, Cursor and Kiro from the repository; one line per host in [plugins](docs/guide/plugins.md) | the skill and the tools in one install, and in Claude Code and Codex the hooks, with their own copy of Keika and nothing written into the project |
 | Skills and instructions | `--agent claude`, `codex`, `agents`, `copilot` | when to ask which question, as the agent's own instructions |
 | VS Code, and the editors built on it | the [Keika extension](editors/vscode/README.md) | a line over each file and a hover over each definition: maintainers, dependents, candidate tests; the questions as commands and as tools for the chat agent; see [in the editor](docs/guide/vscode.md) |
 | Every pull request | `--agent review` | the brief below, posted as a comment |
@@ -190,7 +190,7 @@ starter `.keika.toml` with every option commented out.
   tested, what the pages are for, how the code is put together.
 - [Integration](docs/guide/integration.md): skills, AGENTS.md, [hooks](docs/guide/hooks.md) and CI, with copyable recipes in
   [workflow-recipes.md](docs/workflow-recipes.md); [MCP](docs/guide/mcp.md): the questions as tools for any agent
-  that speaks the protocol; [plugins](docs/guide/plugins.md): one install for Claude Code or Codex;
+  that speaks the protocol; [plugins](docs/guide/plugins.md): one install for every agent;
   [in the editor](docs/guide/vscode.md): the VS Code extension.
 - [Configuration](docs/guide/configuration.md), [JSON output](docs/guide/json.md),
   [Architecture](docs/guide/architecture.md), [Limits](docs/guide/limits.md).
