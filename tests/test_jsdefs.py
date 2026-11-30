@@ -1,9 +1,9 @@
-"""`tessri/analyzers/jsdefs.py`: the definitions of a JavaScript or TypeScript source with their line spans, read
+"""`keika/analyzers/jsdefs.py`: the definitions of a JavaScript or TypeScript source with their line spans, read
 without a parser."""
 
 import unittest
 
-from tessri.analyzers import jsdefs
+from keika.analyzers import jsdefs
 
 JS = '''import { a } from "./a";
 // comment with { brace

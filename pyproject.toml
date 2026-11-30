@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tessri"
+name = "keika"
 version = "0.4.0"
 description = "Keep code understandable. How a codebase fits together, what a change can reach, who can review it and what nobody maintains, with the evidence for every claim. Zero dependencies."
 readme = "README.md"
@@ -24,12 +24,12 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/tianyi-zhang-02/tessri"
-Issues = "https://github.com/tianyi-zhang-02/tessri/issues"
-Changelog = "https://github.com/tianyi-zhang-02/tessri/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/tianyi-zhang-02/keika"
+Issues = "https://github.com/tianyi-zhang-02/keika/issues"
+Changelog = "https://github.com/tianyi-zhang-02/keika/blob/main/CHANGELOG.md"
 
 [project.scripts]
-tessri = "tessri.cli:main"
+keika = "keika.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["tessri*"]
+include = ["keika*"]

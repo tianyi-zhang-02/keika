@@ -1,4 +1,4 @@
-// What `tessri check` found, as one problem per file: the editor shows each at the file it is about, at the line that
+// What `keika check` found, as one problem per file: the editor shows each at the file it is about, at the line that
 // names the missing file when one does. Nothing here is a judgement of the editor's: the kind, the severity and the
 // words come from the check result; this module only turns findings about groups of files into one entry per file.
 
@@ -38,7 +38,7 @@ const REFERENCE = {
   code: ["a string in this file still names it: the analysis's guess that the file is loaded at run time, not a statement the code made.", "Check whether it does; if so, update the name in the same change or restore the file."],
 };
 
-/** One problem per (finding, file) from a `tessri check` result; empty for a result without findings or code changes. */
+/** One problem per (finding, file) from a `keika check` result; empty for a result without findings or code changes. */
 function problems(check) {
   const findings = Array.isArray(check && check.findings) ? check.findings : [];
   const out = [];

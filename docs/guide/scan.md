@@ -1,6 +1,6 @@
 # What is unused: scan and reachability
 
-`tessri scan` reads a repository once and gives every code file a status. Only reachability says a file is unused;
+`keika scan` reads a repository once and gives every code file a status. Only reachability says a file is unused;
 activity orders and qualifies the candidates.
 
 Every code file gets one status:
@@ -17,7 +17,7 @@ decides them. Files reached **only from tests** are listed separately: either pr
 lost its caller, or it is test support.
 
 ```text
-$ tessri why pkg/dead_dep.py
+$ keika why pkg/dead_dep.py
 pkg/dead_dep.py  (Python, 1 code lines)
 status:        ORPHAN (confidence high)
 reachability:  NOT reachable from any entry point, test or config reference

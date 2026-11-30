@@ -1,6 +1,6 @@
 """Build the small review example used by the site and README, in an isolated temporary repository.
 
-    python tools/review_example.py --out /tmp/tessri-example
+    python tools/review_example.py --out /tmp/keika-example
 
 The fixture's two unittest cases really run. They exercise billing, not the unchanged reporting importer.
 This is a teaching example, not a production incident or evidence that reviews are faster.
@@ -19,7 +19,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tessri import brief, briefhtml, config  # noqa: E402
+from keika import brief, briefhtml, config  # noqa: E402
 
 NOW = datetime(2026, 11, 21, 12, tzinfo=timezone.utc).timestamp()
 TEST_CASES = 2
@@ -56,11 +56,11 @@ def _git(root: Path, *args: str, day: str | None = None, author: str = "Alice Ad
 
 def generate() -> dict:
     """Return an actual brief, with machine-local temporary paths normalized for publication."""
-    with tempfile.TemporaryDirectory(prefix="tessri-example-") as temp:
+    with tempfile.TemporaryDirectory(prefix="keika-example-") as temp:
         root = Path(temp) / "demo-brief"
         root.mkdir()
-        old_cache = os.environ.get("TESSRI_CACHE_DIR")
-        os.environ["TESSRI_CACHE_DIR"] = str(Path(temp) / "cache")
+        old_cache = os.environ.get("KEIKA_CACHE_DIR")
+        os.environ["KEIKA_CACHE_DIR"] = str(Path(temp) / "cache")
         try:
             _git(root, "init", "-q", "-b", "main")
             _git(root, "config", "user.name", "Dana Doe")
@@ -105,9 +105,9 @@ def generate() -> dict:
             return result
         finally:
             if old_cache is None:
-                os.environ.pop("TESSRI_CACHE_DIR", None)
+                os.environ.pop("KEIKA_CACHE_DIR", None)
             else:
-                os.environ["TESSRI_CACHE_DIR"] = old_cache
+                os.environ["KEIKA_CACHE_DIR"] = old_cache
 
 
 def main() -> None:

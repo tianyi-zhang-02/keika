@@ -49,7 +49,7 @@ class RenderTest(unittest.TestCase):
         _, body = build_site.render_markdown("# T\n\n![The layer, in words.](figures/layer.svg)\n\n![A photo](shots/one.png)\n")
         self.assertIn('<figure class="fig"><div class="art"><svg viewBox="0 0 880 220" role="img" aria-label="', body)
         self.assertIn("</svg></div><figcaption>The layer, in words.</figcaption></figure>", body)
-        self.assertIn('<p><img src="https://github.com/tianyi-zhang-02/tessri/blob/main/docs/guide/shots/one.png" alt="A photo"></p>', body)
+        self.assertIn('<p><img src="https://github.com/tianyi-zhang-02/keika/blob/main/docs/guide/shots/one.png" alt="A photo"></p>', body)
         _, chart = build_site.render_markdown("![AUC.](figures/backtest.svg)\n")
         self.assertIn('<figure class="fig chart">', chart)
 
@@ -68,7 +68,7 @@ class RenderTest(unittest.TestCase):
         self.assertNotIn("<h1 id=\"not-a-heading\">", self.body)
 
     def test_lists_and_wrapped_items(self):
-        self.assertIn("<ul><li>first item with <code>x</code> wrapped onto a second line</li><li>second <a href=\"https://github.com/tianyi-zhang-02/tessri/blob/main/docs/workflow-recipes.md\">item</a></li></ul>", self.body)
+        self.assertIn("<ul><li>first item with <code>x</code> wrapped onto a second line</li><li>second <a href=\"https://github.com/tianyi-zhang-02/keika/blob/main/docs/workflow-recipes.md\">item</a></li></ul>", self.body)
         self.assertIn("<ol><li>one</li><li>two</li></ol>", self.body)
 
     def test_tables_with_alignment(self):
@@ -76,9 +76,9 @@ class RenderTest(unittest.TestCase):
         self.assertIn('<td><code>a.py</code></td><td class="num">1</td><td><em>uses</em> it</td>', self.body)
 
     def test_a_shell_block_is_highlighted_and_every_block_gets_a_copy_button(self):
-        _, body = build_site.render_markdown("```bash\n$ tessri scan . --format json  # the report\n```\n")
-        self.assertIn('<span class="tk-p">$ </span><span class="tk-k">tessri</span> scan . <span class="tk-f">--format</span> json  <span class="tk-c"># the report</span>', body)
-        self.assertIn('<button class="copy mini" type="button" data-copy="$ tessri scan . --format json  # the report" aria-label="Copy">', body)
+        _, body = build_site.render_markdown("```bash\n$ keika scan . --format json  # the report\n```\n")
+        self.assertIn('<span class="tk-p">$ </span><span class="tk-k">keika</span> scan . <span class="tk-f">--format</span> json  <span class="tk-c"># the report</span>', body)
+        self.assertIn('<button class="copy mini" type="button" data-copy="$ keika scan . --format json  # the report" aria-label="Copy">', body)
         self.assertEqual(self.body.count("<pre>"), self.body.count('class="copy mini"'))
 
     def test_links_are_rewritten_for_the_site(self):
@@ -88,9 +88,9 @@ class RenderTest(unittest.TestCase):
             "check.md#findings": "check.html#findings",
             "#part": "#part",
             "https://example.org/x.md": "https://example.org/x.md",
-            "../workflow-recipes.md": "https://github.com/tianyi-zhang-02/tessri/blob/main/docs/workflow-recipes.md",
-            "../../CHANGELOG.md": "https://github.com/tianyi-zhang-02/tessri/blob/main/CHANGELOG.md",
-            "../design/": "https://github.com/tianyi-zhang-02/tessri/tree/main/docs/design",
+            "../workflow-recipes.md": "https://github.com/tianyi-zhang-02/keika/blob/main/docs/workflow-recipes.md",
+            "../../CHANGELOG.md": "https://github.com/tianyi-zhang-02/keika/blob/main/CHANGELOG.md",
+            "../design/": "https://github.com/tianyi-zhang-02/keika/tree/main/docs/design",
         }
         for given, want in cases.items():
             self.assertEqual(build_site.rewrite_link(given), want, given)
@@ -137,12 +137,12 @@ class BuildTest(unittest.TestCase):
         dates = [p["date"] for p in posts]
         self.assertEqual(dates, sorted(dates, reverse=True))
         index = self.pages[self.out / "blog" / "index.html"]
-        self.assertIn("<h1>Notes from building Tessri</h1>", index)
+        self.assertIn("<h1>Notes from building Keika</h1>", index)
         for post in posts:
             with self.subTest(post=post["slug"]):
                 self.assertIn(f'<h2><a href="{post["slug"]}.html">', index)
                 page = self.pages[self.out / "blog" / f"{post['slug']}.html"]
-                self.assertIn(f"<title>{html.escape(post['title'])} · Tessri blog</title>", page)
+                self.assertIn(f"<title>{html.escape(post['title'])} · Keika blog</title>", page)
                 self.assertIn('<p class="date"><time datetime="', page)
                 self.assertIn(f'<a href="../blog/" aria-current="page">Blog</a>', page)
                 if post["figure"]:
@@ -162,7 +162,7 @@ class BuildTest(unittest.TestCase):
     def test_the_landing_page_carries_the_readme_example(self):
         index = self.pages[self.out / "index.html"]
         example = build_site.readme_example()
-        self.assertTrue(example.startswith("$ tessri "))
+        self.assertTrue(example.startswith("$ keika "))
         self.assertIn(f"$ <b>{html.escape(example.splitlines()[0][2:])}</b>", index)
         for line in example.splitlines():
             if line.startswith("People who maintain") or line.startswith("Static analysis"):
@@ -220,7 +220,7 @@ class BuildTest(unittest.TestCase):
             again = build_site.build(Path(own) / "site")  # the marker is there, so the directory is rebuilt
             self.assertEqual(len(again), len(first))
 
-    def test_the_demo_runs_tessri_on_this_checkout(self):
+    def test_the_demo_runs_keika_on_this_checkout(self):
         index = self.pages[self.out / "index.html"]
         demo = self.pages[self.out / "demo" / "index.html"]
         report = self.pages[self.out / "demo" / "report.html"]
@@ -229,7 +229,7 @@ class BuildTest(unittest.TestCase):
         self.assertIn('href="#review">Follow one change</a>', index)
         self.assertIn('<div class="handoff" id="brief" tabindex="-1">', index)
         self.assertIn('<a href="demo/">Demo</a>', index)
-        self.assertIn("$ <b>tessri brief --since ", index)
+        self.assertIn("$ <b>keika brief --since ", index)
         self.assertIn('<p class="scope">', index)
         self.assertIn('<div class="steps-bar" role="tablist" aria-label="The brief, step by step">', index)
         self.assertEqual(index.count('role="tab" type="button"'), 3)
@@ -246,15 +246,15 @@ class BuildTest(unittest.TestCase):
         self.assertIn('<p class="key"><span class="k-import">', index)
         self.assertIn('>graph.py</text>', index)
         self.assertLess(index.index('<figure class="review-figure"'), index.index('id="questions"'))  # a stable worked review comes before the tasks
-        self.assertIn('<h1 id="tessri-on-itself">Tessri on itself</h1>', demo)
+        self.assertIn('<h1 id="keika-on-itself">Keika on itself</h1>', demo)
         self.assertIn('<h2 id="review-brief-', demo)
         self.assertIn('<h3 id="read-this-with-care">Read this with care</h3>', demo)
         self.assertIn('<a href="report.html">', demo)
         self.assertIn('<a href="../demo/" aria-current="page">Demo</a>', demo)
-        self.assertIn("<title>Tessri: ", report)
+        self.assertIn("<title>Keika: ", report)
         self.assertIn('<a href="../demo/">Demo</a>', self.pages[self.out / "guide" / "brief.html"])
         board = self.pages[self.out / "board" / "index.html"]
-        self.assertIn("<h1>Who keeps Tessri understandable</h1>", board)
+        self.assertIn("<h1>Who keeps Keika understandable</h1>", board)
         self.assertIn('<ol class="standings">', board)
         self.assertIn('<li><span class="rank">1</span><span class="who">', board)
         self.assertNotIn("@", board.split('<ol class="standings">')[1].split("</ol>")[0])  # names, never addresses
@@ -266,10 +266,10 @@ class BuildTest(unittest.TestCase):
         for page in (index, demo):  # the caption says what was analysed: main's latest change on main, this checkout's branch and commit anywhere else
             self.assertIn(f'<code>{change["sha"][:9]}</code>', page)
             if change["branch"] == "main":
-                self.assertIn("The latest change on Tessri's own <code>main</code> is", page)
+                self.assertIn("The latest change on Keika's own <code>main</code> is", page)
             else:
                 self.assertIn(f'This build analysed {"a detached checkout" if change["branch"] == "HEAD" else "<code>" + html.escape(change["branch"]) + "</code>"} at <code>{change["sha"][:9]}</code>', page)
-                self.assertNotIn("latest change on Tessri's own <code>main</code>", page)
+                self.assertNotIn("latest change on Keika's own <code>main</code>", page)
         if change["branch"] != "main":
             self.assertIn("built from that checkout as a preview", demo)
             self.assertNotIn("every push to <code>main</code> rebuilds it", demo)
@@ -278,7 +278,7 @@ class BuildTest(unittest.TestCase):
         names = {p.relative_to(self.out.resolve()).as_posix() for p in self.written}
         for name in ("fonts/inter-latin-wght.woff2", "fonts/newsreader-latin-opsz-wght.woff2", "fonts/commit-mono-latin-400.woff2", "fonts/LICENSE-inter.txt", "fonts/LICENSE-newsreader.txt", "fonts/LICENSE-commit-mono.txt", "icons/LICENSE"):
             self.assertIn(name, names)
-        css = (self.out / "tessri.css").read_text(encoding="utf-8")
+        css = (self.out / "keika.css").read_text(encoding="utf-8")
         self.assertIn('url("fonts/inter-latin-wght.woff2")', css)
         index = self.pages[self.out / "index.html"]
         self.assertIn('<a href="guide/graph.html">Understand the modules</a>', index)
@@ -377,7 +377,7 @@ class BuildTest(unittest.TestCase):
 
 class DrawingTest(unittest.TestCase):
     def graph(self):
-        from tessri import graph as g
+        from keika import graph as g
 
         made = g.Graph()
         made.inbound = {"pkg/core.py": {"pkg/app.py", "tools/run.py"}, "pkg/app.py": {"pkg/cli.py", "tests/test_app.py"}, "tools/run.py": {"tests/test_run.py"}, "pkg/cli.py": {"tests/test_cli.py"}}
@@ -459,7 +459,7 @@ class HandoffTest(unittest.TestCase):
         demo = {"brief": BRIEF, "base": "6081a02cb", "change": {"sha": "9ef0fcdb0abc", "pr": 7, "title": "feat: gross", "branch": "main"}}
         out = build_site.handoff(demo)
         self.assertIn('<div class="handoff" id="brief" tabindex="-1">', out)
-        self.assertIn("$ <b>tessri brief --since 6081a02cb</b>", out)
+        self.assertIn("$ <b>keika brief --since 6081a02cb</b>", out)
         self.assertIn('<p class="scope"><code>main</code> (base 6081a02cb) to the working tree: HEAD 9ef0fcdb0. 2 code files changed (0 added, 2 modified, 0 deleted), <strong>21</strong> lines.</p>', out)
         self.assertNotIn("Review brief: demo", out)
         self.assertNotIn("1 commit on the way", out)  # the scope only; the commits are on the whole page
@@ -469,7 +469,7 @@ class HandoffTest(unittest.TestCase):
         self.assertIn('<section class="step-panel" role="tabpanel" id="step-look-first" aria-labelledby="tab-look-first">\n<h3 class="step-name">Look first</h3>\n<p class="caption">Ranked by history:', out)
         self.assertIn('<td><code>billing/tax.py</code></td>', out)
         self.assertIn('<span class="tag fact">Ran</span>', out)
-        self.assertIn("The latest change on Tessri's own <code>main</code> is pull request <a href=\"https://github.com/tianyi-zhang-02/tessri/pull/7\">#7</a>, \u201cfeat: gross\u201d, merged as <code>9ef0fcdb0</code>. Three of the page's five sections;", out)
+        self.assertIn("The latest change on Keika's own <code>main</code> is pull request <a href=\"https://github.com/tianyi-zhang-02/keika/pull/7\">#7</a>, \u201cfeat: gross\u201d, merged as <code>9ef0fcdb0</code>. Three of the page's five sections;", out)
         self.assertIn('<a href="demo/">the whole page</a>', out)
         self.assertIn('<a class="button quiet" href="demo/">Open the full demo <svg class="icon icon-arrow-right"', out)
         with self.assertRaises(build_site.BuildError):

@@ -32,7 +32,7 @@ class Figure:
     kind: str = ""  # "chart" draws narrower on a phone
 
 
-# The values are the site's tokens (site/tessri.css); the standalone files cannot reach them, so they carry copies.
+# The values are the site's tokens (site/keika.css); the standalone files cannot reach them, so they carry copies.
 LIGHT = {"ink": "#17151e", "ink2": "#4e4863", "muted": "#7b7590", "line": "#e0dcf0", "panel": "#ffffff", "well": "#f0eef8", "accent": "#5544b4"}
 DARK = {"ink": "#f0eef6", "ink2": "#c1bacf", "muted": "#8b86a0", "line": "#2b2842", "panel": "#151222", "well": "#171424", "accent": "#b0a0ff"}
 SANS = 'Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
@@ -65,7 +65,7 @@ FIGURES: dict[str, Figure] = {
     "layer": Figure(
         viewbox="0 0 880 220",
         kind="",
-        label="""An agent or a person writes a change. Tessri reads the code and its git history, offline, and hands the person who stands behind the code four answers: where to look first, who can look, what changed in the structure, what nobody maintains.""",
+        label="""An agent or a person writes a change. Keika reads the code and its git history, offline, and hands the person who stands behind the code four answers: where to look first, who can look, what changed in the structure, what nobody maintains.""",
         body="""<defs><marker id="arrow-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
 <rect class="box" x="20" y="60" width="176" height="100" rx="8"/>
 <text class="t" x="108" y="104" text-anchor="middle">An agent, or a person</text>
@@ -73,11 +73,11 @@ FIGURES: dict[str, Figure] = {
 <line class="edge" x1="196" y1="110" x2="288" y2="110" marker-end="url(#arrow-a)"/>
 <text class="mut" x="242" y="100" text-anchor="middle">a change</text>
 <rect class="box hi" x="290" y="30" width="290" height="160" rx="10"/>
-<text class="acc" x="435" y="68" text-anchor="middle">Tessri</text>
+<text class="acc" x="435" y="68" text-anchor="middle">Keika</text>
 <text x="435" y="94" text-anchor="middle">reads the code and its git history</text>
 <text class="mut" x="435" y="116" text-anchor="middle">offline · no model · zero dependencies</text>
 <text class="mut" x="435" y="136" text-anchor="middle">never edits the code</text>
-<text class="mut" x="435" y="168" text-anchor="middle">every line traceable with <tspan class="mono">tessri why</tspan></text>
+<text class="mut" x="435" y="168" text-anchor="middle">every line traceable with <tspan class="mono">keika why</tspan></text>
 <line class="edge" x1="580" y1="62" x2="688" y2="62" marker-end="url(#arrow-a)"/>
 <line class="edge" x1="580" y1="97" x2="688" y2="97" marker-end="url(#arrow-a)"/>
 <line class="edge" x1="580" y1="132" x2="688" y2="132" marker-end="url(#arrow-a)"/>
@@ -159,9 +159,9 @@ FIGURES: dict[str, Figure] = {
     "backtest": Figure(
         viewbox="0 0 780 214",
         kind="chart",
-        label="""On three repositories' history, Tessri's order of the changed files predicts a fix within 30 days better than ordering by the size of the change: nemo-rl 0.79 against 0.52, pytest 0.64 against 0.54, vuejs/core 0.66 against 0.57, as AUC where 0.5 is random.""",
+        label="""On three repositories' history, Keika's order of the changed files predicts a fix within 30 days better than ordering by the size of the change: nemo-rl 0.79 against 0.52, pytest 0.64 against 0.54, vuejs/core 0.66 against 0.57, as AUC where 0.5 is random.""",
         body="""<circle class="grey" cx="262" cy="22" r="5"/><text x="274" y="26">largest diff first</text>
-<circle class="viol" cx="414" cy="22" r="5"/><text x="426" y="26">Tessri's order: commits in 90 days, then size</text>
+<circle class="viol" cx="414" cy="22" r="5"/><text x="426" y="26">Keika's order: commits in 90 days, then size</text>
 <line class="edge dash soft" x1="344" y1="52" x2="344" y2="186"/>
 <text class="mut" x="344" y="46" text-anchor="middle">random 0.50</text>
 <line class="soft" x1="250" y1="188" x2="730" y2="188"/>
@@ -262,7 +262,7 @@ FIGURES: dict[str, Figure] = {
     "reviewers": Figure(
         viewbox="0 0 780 236",
         kind="chart",
-        label="On two repositories' pull requests, the share where at least one offered name actually reviewed: Tessri's list 0.47 and 0.59, a plain count of recent committers 0.46 and 0.61, the busiest committers 0.36 and 0.71, and the people who reviewed most before, whom git cannot see, 0.80 and 0.87.",
+        label="On two repositories' pull requests, the share where at least one offered name actually reviewed: Keika's list 0.47 and 0.59, a plain count of recent committers 0.46 and 0.61, the busiest committers 0.36 and 0.71, and the people who reviewed most before, whom git cannot see, 0.80 and 0.87.",
         body="""<circle class="viol" cx="238" cy="22" r="6"/><text x="250" y="26">large repository, squashed, a company's team</text>
 <circle class="ring" cx="538" cy="22" r="6"/><text x="550" y="26">small repository, merge commits, a few core developers</text>
 <line class="soft" x1="250" y1="190" x2="730" y2="190"/>
@@ -272,7 +272,7 @@ FIGURES: dict[str, Figure] = {
 <text class="mut" x="610" y="208" text-anchor="middle">0.75</text>
 <text class="mut" x="730" y="208" text-anchor="middle">0.9</text>
 <text class="mut" x="490" y="226" text-anchor="middle">share of pull requests where at least one offered name reviewed</text>
-<text class="t" x="236" y="66" text-anchor="end">who can look, as Tessri offers it</text>
+<text class="t" x="236" y="66" text-anchor="end">who can look, as Keika offers it</text>
 <line class="rod" x1="386" y1="62" x2="482" y2="62"/><circle class="viol" cx="386" cy="62" r="6"/><circle class="ring" cx="482" cy="62" r="6"/>
 <text class="mut" x="375" y="66" text-anchor="end">0.47</text><text x="493" y="66">0.59</text>
 <text x="236" y="102" text-anchor="end">committers to the changed files, last year</text>

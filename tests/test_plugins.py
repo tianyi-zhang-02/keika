@@ -1,5 +1,5 @@
 """The Claude Code and Codex plugins at the repository root: the manifest each host reads, the marketplace file
-that lets each install Tessri from this repository, the hooks they share, and the launcher all of them run."""
+that lets each install Keika from this repository, the hooks they share, and the launcher all of them run."""
 
 import json
 import os
@@ -9,11 +9,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tessri import __version__, templates
+from keika import __version__, templates
 
 ROOT = Path(__file__).resolve().parents[1]
-LAUNCHER = ROOT / "bin" / "tessri"
-HOOK_COMMAND = 'python3 "${CLAUDE_PLUGIN_ROOT}/bin/tessri" hook'  # Claude Code substitutes the variable; Codex sets it in the hook's environment
+LAUNCHER = ROOT / "bin" / "keika"
+HOOK_COMMAND = 'python3 "${CLAUDE_PLUGIN_ROOT}/bin/keika" hook'  # Claude Code substitutes the variable; Codex sets it in the hook's environment
 PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
 # agent-plugins.org, 1.0.0: both schemas say `additionalProperties: false`
@@ -26,14 +26,14 @@ def load(rel):
 
 
 class ManifestTest(unittest.TestCase):
-    def test_both_manifests_describe_one_plugin_at_tessris_version(self):
+    def test_both_manifests_describe_one_plugin_at_keikas_version(self):
         claude, portable = load(".claude-plugin/plugin.json"), load("plugin.json")
         for manifest in (claude, portable):
-            self.assertEqual(manifest["name"], "tessri")
+            self.assertEqual(manifest["name"], "keika")
             self.assertEqual(manifest["version"], __version__)
             self.assertEqual(manifest["license"], "MIT")
-            self.assertEqual(manifest["repository"], "https://github.com/tianyi-zhang-02/tessri")
-            self.assertLessEqual(set(manifest["author"]), {"name", "url"})  # no email, anywhere Tessri writes
+            self.assertEqual(manifest["repository"], "https://github.com/tianyi-zhang-02/keika")
+            self.assertLessEqual(set(manifest["author"]), {"name", "url"})  # no email, anywhere Keika writes
             self.assertNotIn("@", json.dumps(manifest))
         self.assertEqual(claude["description"], portable["description"])
         self.assertEqual(claude["keywords"], portable["keywords"])
@@ -44,18 +44,18 @@ class ManifestTest(unittest.TestCase):
         self.assertLessEqual(set(portable), PLUGIN_KEYS)
         openai = portable["extensions"]["com.openai"]
         self.assertEqual(openai["hooks"], "./hooks/hooks.json")
-        self.assertEqual(openai["interface"]["displayName"], "Tessri")
+        self.assertEqual(openai["interface"]["displayName"], "Keika")
 
     def test_claude_code_starts_the_launcher_on_the_project(self):
         servers = load(".claude-plugin/plugin.json")["mcpServers"]
-        self.assertEqual(servers, {"tessri": {"command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/bin/tessri", "mcp", "--root", "${CLAUDE_PROJECT_DIR}"]}})
+        self.assertEqual(servers, {"keika": {"command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/bin/keika", "mcp", "--root", "${CLAUDE_PROJECT_DIR}"]}})
 
     def test_codex_starts_the_launcher_as_a_contained_stdio_command(self):
         doc = load("mcp.json")
         self.assertEqual(doc["$schema"], MCP_SCHEMA)
         (server,) = doc["mcpServers"].values()
         self.assertLessEqual(set(server), STDIO_KEYS)
-        self.assertEqual((server["type"], server["command"], server["args"]), ("stdio", "./bin/tessri", ["mcp"]))
+        self.assertEqual((server["type"], server["command"], server["args"]), ("stdio", "./bin/keika", ["mcp"]))
         # a `.mcp.json` at the root would also be this repository's project servers in Claude Code, with the plugin's variables unexpanded
         self.assertFalse((ROOT / ".mcp.json").exists())
 
@@ -63,11 +63,11 @@ class ManifestTest(unittest.TestCase):
 class MarketplaceTest(unittest.TestCase):
     def test_each_host_finds_the_plugin_at_the_repository_root(self):
         claude, codex = load(".claude-plugin/marketplace.json"), load(".agents/plugins/marketplace.json")
-        self.assertEqual((claude["name"], codex["name"]), ("tessri", "tessri"))
+        self.assertEqual((claude["name"], codex["name"]), ("keika", "keika"))
         (entry,) = claude["plugins"]
-        self.assertEqual((entry["name"], entry["source"]), ("tessri", "./"))
+        self.assertEqual((entry["name"], entry["source"]), ("keika", "./"))
         (entry,) = codex["plugins"]
-        self.assertEqual((entry["name"], entry["source"]), ("tessri", {"source": "local", "path": "./"}))
+        self.assertEqual((entry["name"], entry["source"]), ("keika", {"source": "local", "path": "./"}))
         self.assertEqual(set(entry["policy"]), {"installation", "authentication"})  # what Codex wants on every entry
         self.assertIn("category", entry)
         self.assertNotIn("@", json.dumps(claude) + json.dumps(codex))
@@ -79,37 +79,37 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(set(groups), set(templates.HOOKS))
         for event, template in templates.HOOKS.items():
             (group,) = groups[event]
-            expected = {**template, "hooks": [{**h, "command": h["command"].replace("tessri hook", HOOK_COMMAND)} for h in template["hooks"]]}
+            expected = {**template, "hooks": [{**h, "command": h["command"].replace("keika hook", HOOK_COMMAND)} for h in template["hooks"]]}
             self.assertEqual(group, expected, event)
 
 
 class LauncherTest(unittest.TestCase):
-    """`bin/tessri` is `tessri` from this checkout, wherever it is run from and whatever else is installed."""
+    """`bin/keika` is `keika` from this checkout, wherever it is run from and whatever else is installed."""
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-        self.env["TESSRI_CACHE_DIR"] = str(self.tmp / "cache")
+        self.env["KEIKA_CACHE_DIR"] = str(self.tmp / "cache")
 
     def run_python(self, *args, stdin=None):
         return subprocess.run([sys.executable, *args], cwd=self.tmp, input=stdin, capture_output=True, text=True, timeout=120, env=self.env)
 
-    def test_it_runs_this_checkouts_tessri_from_any_directory(self):
+    def test_it_runs_this_checkouts_keika_from_any_directory(self):
         res = self.run_python(str(LAUNCHER), "--version")
-        self.assertEqual((res.returncode, res.stdout.strip(), res.stderr), (0, f"tessri {__version__}", ""))
+        self.assertEqual((res.returncode, res.stdout.strip(), res.stderr), (0, f"keika {__version__}", ""))
         probe = (
             "import runpy, sys\n"
-            "sys.argv = ['tessri', '--version']\n"
+            "sys.argv = ['keika', '--version']\n"
             "try:\n"
             f"    runpy.run_path({str(LAUNCHER)!r}, run_name='__main__')\n"
             "except SystemExit:\n"
             "    pass\n"
-            "import tessri\n"
-            "print(tessri.__file__)\n"
+            "import keika\n"
+            "print(keika.__file__)\n"
         )
         res = self.run_python("-c", probe)
         self.assertEqual(res.returncode, 0, res.stderr)
-        self.assertEqual(Path(res.stdout.strip().splitlines()[-1]).resolve(), (ROOT / "tessri" / "__init__.py").resolve())
+        self.assertEqual(Path(res.stdout.strip().splitlines()[-1]).resolve(), (ROOT / "keika" / "__init__.py").resolve())
 
     def test_the_hook_and_the_server_answer_through_it(self):
         event = {"hook_event_name": "Stop", "session_id": "plugin-test", "cwd": str(self.tmp)}  # a directory without git: nothing to say
@@ -118,7 +118,7 @@ class LauncherTest(unittest.TestCase):
         messages = [
             {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "0"}}},
             {"jsonrpc": "2.0", "method": "notifications/initialized"},
-            {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "tessri_repos", "arguments": {}}},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "keika_repos", "arguments": {}}},
         ]
         res = self.run_python(str(LAUNCHER), "mcp", "--root", str(ROOT), stdin="".join(json.dumps(m) + "\n" for m in messages))
         self.assertEqual(res.returncode, 0, res.stderr)
@@ -128,7 +128,7 @@ class LauncherTest(unittest.TestCase):
 
     def test_it_is_executable_in_git_for_the_host_that_runs_it_directly(self):
         try:
-            res = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-s", "bin/tessri"], capture_output=True, text=True, timeout=60)
+            res = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-s", "bin/keika"], capture_output=True, text=True, timeout=60)
         except (OSError, subprocess.SubprocessError):
             self.skipTest("git is not available")
         if res.returncode != 0 or not res.stdout.strip():

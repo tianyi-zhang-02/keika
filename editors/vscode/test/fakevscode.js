@@ -133,7 +133,7 @@ function make(root) {
     SymbolKind,
     ViewColumn: { Beside: -2 },
     ProgressLocation: { Window: 10 },
-    config: { command: ["python3", "-m", "tessri"], codeLens: true, hover: true, since: "", problems: true },
+    config: { command: ["python3", "-m", "keika"], codeLens: true, hover: true, since: "", problems: true },
     diagnostics: new Map(), // uri string -> diagnostics, as the collection holds them
     statusBar: null, // the one item the extension creates
     addFolder(dir) {

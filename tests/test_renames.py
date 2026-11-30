@@ -8,9 +8,9 @@ from datetime import datetime, timezone
 
 from helpers import TempRepo, git, write_tree
 
-from tessri import config, gitlog
-from tessri.analyze import analyze
-from tessri.explain import explain
+from keika import config, gitlog
+from keika.analyze import analyze
+from keika.explain import explain
 
 ALICE = ("Alice Adams", "alice@example.com")
 BOB = ("Bob Brown", "bob@example.com")

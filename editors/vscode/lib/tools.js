@@ -1,4 +1,4 @@
-// Tessri's questions as tools for the editor's chat agent (VS Code's language model tool API): the same names,
+// Keika's questions as tools for the editor's chat agent (VS Code's language model tool API): the same names,
 // descriptions and arguments as the MCP server's tools, less `root`, which here is a workspace folder's name.
 // `package.json` declares them statically; the test suite checks that the two lists agree.
 
@@ -11,9 +11,9 @@ const COVERAGE = { type: "array", items: { type: "string" }, default: [], descri
 
 const TOOLS = [
   {
-    name: "tessri_impact",
-    toolReferenceName: "tessriImpact",
-    displayName: "Tessri: impact",
+    name: "keika_impact",
+    toolReferenceName: "keikaImpact",
+    displayName: "Keika: impact",
     userDescription: "What a change to a file or directory can reach: dependents, candidate tests, maintainers",
     modelDescription: "What a change to one file or directory can reach: dependents by distance, the tests that reach it, the owners of the affected code, and the kinds of evidence followed. Ask before changing a file.",
     inputSchema: {
@@ -27,12 +27,12 @@ const TOOLS = [
       },
       required: ["target"],
     },
-    invocation: (input) => `Asking Tessri what a change to ${input.target || "the target"} can reach`,
+    invocation: (input) => `Asking Keika what a change to ${input.target || "the target"} can reach`,
   },
   {
-    name: "tessri_why",
-    toolReferenceName: "tessriWhy",
-    displayName: "Tessri: why",
+    name: "keika_why",
+    toolReferenceName: "keikaWhy",
+    displayName: "Keika: why",
     userDescription: "The evidence behind one file: reachability, history, owners, dependents",
     modelDescription: "The evidence behind one file's verdict: reachability and entry points, history, owners, dependents and dependencies with the kind of evidence behind each edge. Ask to verify a claim about a file before acting on it.",
     inputSchema: {
@@ -40,30 +40,30 @@ const TOOLS = [
       properties: { root: ROOT, path: { type: "string", description: "the file: a repository-relative path, a unique path suffix, or a module name" } },
       required: ["path"],
     },
-    invocation: (input) => `Asking Tessri about ${input.path || "a file"}`,
+    invocation: (input) => `Asking Keika about ${input.path || "a file"}`,
   },
   {
-    name: "tessri_triage",
-    toolReferenceName: "tessriTriage",
-    displayName: "Tessri: triage",
+    name: "keika_triage",
+    toolReferenceName: "keikaTriage",
+    displayName: "Keika: triage",
     userDescription: "Which files of a change deserve a person first, and who can look",
     modelDescription: "Which files of a change deserve a person first, what the change can ripple into, and who can look. Ask when reviewing a change.",
     inputSchema: { type: "object", properties: { root: ROOT, since: SINCE } },
-    invocation: (input) => `Asking Tessri to triage the change${input.since ? ` since ${input.since}` : ""}`,
+    invocation: (input) => `Asking Keika to triage the change${input.since ? ` since ${input.since}` : ""}`,
   },
   {
-    name: "tessri_check",
-    toolReferenceName: "tessriCheck",
-    displayName: "Tessri: check",
+    name: "keika_check",
+    toolReferenceName: "keikaCheck",
+    displayName: "Keika: check",
     userDescription: "What a change did to the structure: new orphans, cycles, imports of deleted files",
     modelDescription: "What a change did to the structure: new orphans and cycles, imports of deleted files, changed code nobody maintains, with a finding for each. Ask when a change is done.",
     inputSchema: { type: "object", properties: { root: ROOT, since: SINCE } },
-    invocation: (input) => `Asking Tessri what the change${input.since ? ` since ${input.since}` : ""} did to the structure`,
+    invocation: (input) => `Asking Keika what the change${input.since ? ` since ${input.since}` : ""} did to the structure`,
   },
   {
-    name: "tessri_brief",
-    toolReferenceName: "tessriBrief",
-    displayName: "Tessri: brief",
+    name: "keika_brief",
+    toolReferenceName: "keikaBrief",
+    displayName: "Keika: brief",
     userDescription: "One page to hand a change over for review",
     modelDescription: "One page to hand a change over for review: triage and check from one analysis, the commits and uncommitted files the evidence covers, the files to look at first, the findings, candidate tests apart from the checks the host ran, who can look and what needs a person. Pass the checks you actually ran in `ran`.",
     inputSchema: {
@@ -76,12 +76,12 @@ const TOOLS = [
         coverage: COVERAGE,
       },
     },
-    invocation: (input) => `Asking Tessri for the review brief${input.since ? ` since ${input.since}` : ""}`,
+    invocation: (input) => `Asking Keika for the review brief${input.since ? ` since ${input.since}` : ""}`,
   },
   {
-    name: "tessri_landed",
-    toolReferenceName: "tessriLanded",
-    displayName: "Tessri: landed",
+    name: "keika_landed",
+    toolReferenceName: "keikaLanded",
+    displayName: "Keika: landed",
     userDescription: "What landed on the branch lately, who brought it, and what followed",
     modelDescription: "What landed on the branch in the last N days, change by change: who brought each one, what it touched, what check would have found when it landed, the companions it left untouched, and whether a fix or revert followed; summed per person and per finding kind. Ask when looking back at a month of changes, not for one change.",
     inputSchema: {
@@ -93,21 +93,21 @@ const TOOLS = [
         window: { type: "integer", minimum: 1, default: 30, description: "days after a change in which a fix to its files counts as its outcome" },
       },
     },
-    invocation: (input) => `Asking Tessri what landed in the last ${input.days || 30} days`,
+    invocation: (input) => `Asking Keika what landed in the last ${input.days || 30} days`,
   },
   {
-    name: "tessri_scan",
-    toolReferenceName: "tessriScan",
-    displayName: "Tessri: scan",
+    name: "keika_scan",
+    toolReferenceName: "keikaScan",
+    displayName: "Keika: scan",
     userDescription: "How the codebase fits together and what nobody maintains",
     modelDescription: "How the codebase fits together and what nobody maintains: every file's status, volume, hotspots, ownership, review load, cleanup candidates and the caveats of the analysis. Ask to get to know a repository; not for every task.",
     inputSchema: { type: "object", properties: { root: ROOT, full: { type: "boolean", default: false, description: "include the per-file table (large on a big repository)" } } },
-    invocation: () => "Asking Tessri for the repository overview",
+    invocation: () => "Asking Keika for the repository overview",
   },
   {
-    name: "tessri_graph",
-    toolReferenceName: "tessriGraph",
-    displayName: "Tessri: graph",
+    name: "keika_graph",
+    toolReferenceName: "keikaGraph",
+    displayName: "Keika: graph",
     userDescription: "Who imports whom: modules, cycles and the few dependencies to cut",
     modelDescription: "Who imports whom: the modules, the dependencies between them, the cycles and the few dependencies to cut, with owners; or every import as a pair at the file level.",
     inputSchema: {
@@ -119,7 +119,7 @@ const TOOLS = [
         include_tests: { type: "boolean", default: false, description: "draw test files too" },
       },
     },
-    invocation: () => "Asking Tessri for the module graph",
+    invocation: () => "Asking Keika for the module graph",
   },
 ];
 

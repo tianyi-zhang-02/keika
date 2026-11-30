@@ -3,7 +3,7 @@
 Every command prints one JSON object with `--format json`, versioned by `schema_version` and carrying the same
 `meta` block, so an agent can read any answer as data.
 
-`tessri scan --format json` prints one object, versioned by `schema_version` (currently `1`; adding
+`keika scan --format json` prints one object, versioned by `schema_version` (currently `1`; adding
 fields does not bump it), with `kind: "scan"`. Top-level keys: `summary` (sizes, `by_status`, `orphans`, `test_only`,
 `reachability_coverage`), `languages`, `directories` (with `owners` and `ownership` per directory), `ownership`
 (`authors`, `bus_factor`, `no_active_owner`, `top_authors`, `needs_owner_files`, `codeowners`; `{"available": false}`
@@ -11,8 +11,8 @@ without git), `review` (`window`, `totals` with `bulk`, `unowned`, `areas`, `aut
 `{"available": false}` without git or with `review_days = 0`), `largest_files`, `hotspots`, `cleanup` (`orphan_files` with `owner`, `test_only_files`), `analysis`,
 `caveats`, and with `--full` a per-file `files` table.
 
-`tessri graph --format json` and `tessri impact --format json` print their own objects (`kind` is `module-graph`,
-`file-graph`, or `file` or `directory` with a `target` for an impact) with the same `schema_version`. `tessri why <path> --format json`
+`keika graph --format json` and `keika impact --format json` print their own objects (`kind` is `module-graph`,
+`file-graph`, or `file` or `directory` with a `target` for an impact) with the same `schema_version`. `keika why <path> --format json`
 prints the same facts the text shows, as data: `file`, `verdict` (`status`, `confidence`, `reachability`,
 `entry_points`, `notes`), `git`, `owners`, `graph` (`reached_via`, `dependents`, `config_refs`, `doc_refs`,
 `depends_on`, `stranded_if_removed`, and `kinds`: the kind of evidence behind each edge, as `impact` names them,
@@ -22,11 +22,11 @@ for `reached_via` as one entry per hop and for `dependents` and `depends_on` as 
 or too common to search; `tests`, how many reach the file, the same set `impact` counts; `unread`; and the counts
 `named`, `unnamed`, `unsearched`; or `available` false with the reason, for a test file or a language without a
 definitions reader) and `advice`; `git`, `owners` and `graph` are `null` when the analysis had nothing to say, and
-`definitions` for a file that is not code. `tessri brief --format json`
+`definitions` for a file that is not code. `keika brief --format json`
 prints `kind: "brief"`: its own sections (`change` with the full base and head, the commits on the way and the
 uncommitted files in scope; `attention`, with `companions`; `consequences`, with `not_analysed`; `validation`, with `candidates`,
 `ran`, `report` and `coverage`; `people`; `open`) and, whole, the `triage` and `check` objects it was composed from.
-`tessri landed --format json` prints `kind: "landed"`: `settings`, `range`, `summary`, `people`, `foretold` and
+`keika landed --format json` prints `kind: "landed"`: `settings`, `range`, `summary`, `people`, `foretold` and
 `changes`, each change with its `files`, `changed_files`, `outside`, `eval` (what `check` would have found when it
 landed, with `companions` and `definitions`) and `outcome`; the [landed page](landed.md) lists the keys, and
 `meta.analysis` says how many changes this run evaluated and how many it read from the cache.

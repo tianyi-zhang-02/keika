@@ -15,9 +15,9 @@ from unittest import mock
 
 from helpers import TempRepo, git, write_tree
 
-from tessri import config, gitlog, meta, templates
-from tessri.analyze import analyze
-from tessri.cli import main
+from keika import config, gitlog, meta, templates
+from keika.analyze import analyze
+from keika.cli import main
 
 FULL_ID = re.compile(r"^[0-9a-f]{40}$")
 TREE = {

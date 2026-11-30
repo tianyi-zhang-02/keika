@@ -128,7 +128,7 @@ class OrderTest(History):
     def test_the_command_prints_text_or_json_and_says_why_it_cannot(self):
         code, out, err = run_main(str(self.root), "--no-graph")
         self.assertEqual(code, 0, err)
-        self.assertIn("Tessri backtest of ", out)
+        self.assertIn("Keika backtest of ", out)
         self.assertIn("Rows: 3 code files touched by 1 change in 1 month (2026-04); the outcome, a fix or revert commit touching the\nfile within 30 days, holds for 33% of them.", out)
         self.assertIn("activity, then size (triage)", out)
         self.assertIn("1 of 1", out)

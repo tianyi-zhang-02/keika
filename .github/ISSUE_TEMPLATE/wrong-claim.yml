@@ -1,12 +1,12 @@
-name: Tessri said something wrong
+name: Keika said something wrong
 description: A file, an owner, an edge, a test or a finding that the analysis got wrong, with the evidence it gave.
 labels: ["wrong-claim"]
 body:
   - type: markdown
     attributes:
       value: |
-        The most useful report. Every claim in a report has evidence behind it; `tessri why <path>` prints it for a
-        file, and `tessri scan --format json` carries it for everything. Paste what it said and what is true.
+        The most useful report. Every claim in a report has evidence behind it; `keika why <path>` prints it for a
+        file, and `keika scan --format json` carries it for everything. Paste what it said and what is true.
   - type: dropdown
     id: command
     attributes:
@@ -33,13 +33,13 @@ body:
     id: why
     attributes:
       label: The evidence it gave
-      description: "`tessri why <path>` for the file in question, or the relevant part of the JSON."
+      description: "`keika why <path>` for the file in question, or the relevant part of the JSON."
       render: text
   - type: input
     id: version
     attributes:
       label: Version
-      description: "`tessri --version`, and the Python version."
+      description: "`keika --version`, and the Python version."
     validations:
       required: true
   - type: dropdown

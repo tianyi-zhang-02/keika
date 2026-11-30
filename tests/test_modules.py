@@ -6,10 +6,10 @@ import unittest
 from datetime import datetime, timezone
 
 from helpers import TempRepo, git, write_tree
-from tessri import config, graphview, modules
-from tessri.analyze import analyze
-from tessri.cli import main
-from tessri.explain import TargetError
+from keika import config, graphview, modules
+from keika.analyze import analyze
+from keika.cli import main
+from keika.explain import TargetError
 
 PROJECT = {
     "app/__init__.py": "",

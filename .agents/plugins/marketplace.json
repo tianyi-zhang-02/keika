@@ -1,11 +1,11 @@
 {
-  "name": "tessri",
+  "name": "keika",
   "interface": {
-    "displayName": "Tessri"
+    "displayName": "Keika"
   },
   "plugins": [
     {
-      "name": "tessri",
+      "name": "keika",
       "source": {
         "source": "local",
         "path": "./"

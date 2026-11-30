@@ -1,11 +1,11 @@
 # What a change can reach
 
-`tessri impact <path>` walks the dependency graph backwards from a file, directory or dotted package and lists what
+`keika impact <path>` walks the dependency graph backwards from a file, directory or dotted package and lists what
 can be affected, the tests that reach it, and who maintains the affected code, saying which kind of evidence each
 step rests on.
 
 ```text
-$ tessri impact util/helpers.py
+$ keika impact util/helpers.py
 Changing util/helpers.py  (1 file, 2 code lines) can affect:
 
 - **3 code files** in **3 modules** (37.5% of the code), 1 of them directly (one followed edge away)

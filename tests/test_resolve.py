@@ -6,10 +6,10 @@ import unittest
 
 from helpers import TempRepo, write_tree
 
-from tessri import config
-from tessri.analyze import analyze
-from tessri.report import build_report
-from tessri.textrefs import PathIndex
+from keika import config
+from keika.analyze import analyze
+from keika.report import build_report
+from keika.textrefs import PathIndex
 
 FILES = ["pkg/utils.py", "pkg/sub/utils.py", "pkg/__init__.py", "pkg/sub/__init__.py", "pkg/__main__.py", "scripts/run.py", "setup.py", "tools/setup.py"]
 

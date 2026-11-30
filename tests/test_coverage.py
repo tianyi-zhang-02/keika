@@ -1,4 +1,4 @@
-"""`tessri.coverage`: a coverage report the host wrote, read into the lines it executed and missed per file of the
+"""`keika.coverage`: a coverage report the host wrote, read into the lines it executed and missed per file of the
 repository, the lines a change added or changed, and the one held against the other."""
 
 import json
@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from helpers import TempRepo, git, write_tree
-from tessri import coverage
+from keika import coverage
 
 FILES = {"pkg/__init__.py", "pkg/core.py", "pkg/util.py", "tests/test_core.py"}
 CORE = "def a():\n    return 1\n\n\ndef b():\n    return 2\n"

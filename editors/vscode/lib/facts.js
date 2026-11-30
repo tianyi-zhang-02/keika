@@ -1,6 +1,6 @@
-// What the editor shows about one file, in words, from the JSON of `tessri why` and `tessri impact`: the code
+// What the editor shows about one file, in words, from the JSON of `keika why` and `keika impact`: the code
 // lens over a file and the hover over a definition. Every number is one of those two objects' own; nothing is
-// computed here, so what the hover says is what `tessri why <path>` prints.
+// computed here, so what the hover says is what `keika why <path>` prints.
 
 "use strict";
 
@@ -48,7 +48,7 @@ function lens(why, impact) {
   if (who) parts.push(who);
   const when = history(why);
   if (when) parts.push(when);
-  return parts.length ? `Tessri: ${parts.join(" · ")}` : null;
+  return parts.length ? `Keika: ${parts.join(" · ")}` : null;
 }
 
 /**
