@@ -11,8 +11,8 @@ keika integration status        # names the hooks file each host has
 keika integration remove        # your own hooks and settings around Keika's stay as they were
 ```
 
-The [plugin](plugins.md) brings the same two hooks to every project without writing into any; what follows is what
-they say either way.
+In Claude Code and Codex the [plugin](plugins.md) brings the same two hooks to every project without writing into
+any; what follows is what they say either way.
 
 ## After an edit
 

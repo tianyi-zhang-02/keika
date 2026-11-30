@@ -78,8 +78,9 @@ commented lines in the file; turning either on is the team's choice, and makes t
 the Keika that installed them (`pip install keika==<version>`), so after an upgrade `status` says
 `installed-outdated` and `update` refreshes the pin; like a skill, an edited workflow is yours and `update` leaves
 it alone. This repository runs the review workflow on its own pull requests, installing Keika from the checkout.
-The repository is also a Claude Code and a Codex [plugin](plugins.md): the same skill and hooks, and the server,
-for every project in one install, with nothing written into the project.
+The repository is also a [plugin](plugins.md) for Claude Code, Codex, Copilot, VS Code, Cursor, Kiro and Antigravity:
+the same skill and server, and in the first two the hooks, for every project in one install, with nothing written
+into the project.
 
 Copyable recipes for CI artifacts, SARIF uploads, gates and test selection are in
 [workflow-recipes.md](../workflow-recipes.md).

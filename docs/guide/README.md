@@ -40,8 +40,8 @@ page *Which command, when* says how.
   point each agent at the server.
 - [In the editor: the VS Code extension](vscode.md): a line over each file, a hover over each definition, the
   commands, and the questions as tools for the chat agent, from one `keika mcp` per workspace folder.
-- [Plugins: Keika in Claude Code and Codex](plugins.md): one install for every project, from the repository
-  itself: the skill, the tools and the hooks, with their own copy of Keika.
+- [Plugins: one install for every agent](plugins.md): the repository is the plugin, for Claude Code, Codex, Copilot,
+  VS Code, Cursor, Kiro and Antigravity: the skill, the tools and the hooks, with their own copy of Keika.
 - [Configuration](configuration.md): `.keika.toml` and `[tool.keika]`.
 - [JSON output](json.md): the objects, `schema_version` and the `meta` block.
 

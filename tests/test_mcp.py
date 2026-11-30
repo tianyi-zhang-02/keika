@@ -437,6 +437,40 @@ class HostRootsTest(TempRepo):
         server.handle(request(3, "tools/call", {"name": "keika_repos", "arguments": {}, "_meta": meta}))
         self.assertEqual(self.roots(server), [str(self.a.resolve())])
 
+    def test_a_plugins_server_serves_nothing_until_the_host_speaks(self):
+        server = Server(None, plugin=True)
+        self.assertEqual(self.roots(server), [])  # not the current directory: that is the plugin's own
+        listing = call(server, "keika_repos")["result"]
+        self.assertIn("No checkout yet", listing["content"][0]["text"])
+        refused = call(server, "keika_scan")["result"]
+        self.assertEqual((refused["isError"], refused["content"][0]["text"]), (True, "`root` is required: this server runs as a plugin and the host has not named a checkout; give the absolute path of the repository"))
+        self.initialize(server)
+        server.handle({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        self.answer(server, "keika-roots-1", [{"uri": self.a.as_uri()}])
+        self.assertEqual(self.roots(server), [str(self.a.resolve())])  # the host's roots, as without the flag
+        codex = Server(None, plugin=True)
+        meta = {CODEX_META: {"workspaces": {str(self.b): {"has_changes": False}}}}
+        codex.handle(request(2, "tools/call", {"name": "keika_repos", "arguments": {}, "_meta": meta}))
+        self.assertEqual(self.roots(codex), [str(self.b.resolve())])  # and Codex's workspaces
+        self.assertTrue(Server([self.a], plugin=True).given)  # --root settles it, flag or no flag
+        self.assertEqual(self.roots(Server([self.a], plugin=True)), [str(self.a)])
+
+    def test_a_plugins_server_takes_the_absolute_root_a_call_names_and_keeps_it(self):
+        server = Server(None, plugin=True)
+        answer = call(server, "keika_scan", {"root": str(self.a)})["result"]
+        self.assertEqual((answer["isError"], answer["structuredContent"]["kind"]), (False, "scan"))
+        self.assertEqual(self.roots(server), [str(self.a.resolve())])
+        self.assertEqual(call(server, "keika_scan")["result"]["isError"], False)  # the only checkout now: `root` may be left out
+        for bad in ("nowhere", "lib", str(self.root / "gone"), str(self.a / "a.py")):  # a name it was not given, a relative path, a missing or a non-directory path
+            refused = call(server, "keika_scan", {"root": bad})["result"]
+            self.assertEqual((refused["isError"], refused["content"][0]["text"]), (True, f"`{bad}` is not a root this server was started with; `keika_repos` lists them; a plugin's server takes the absolute path of a repository"), bad)
+        self.assertEqual(call(server, "keika_scan", {"root": str(self.b)})["result"]["isError"], False)
+        self.assertEqual(self.roots(server), [str(self.a.resolve()), str(self.b.resolve())])
+        self.assertEqual(call(server, "keika_scan", {"root": "lib"})["result"]["isError"], False)  # by the name it was given
+        self.assertEqual(call(server, "keika_scan")["result"]["isError"], True)  # two checkouts: `root` is required again
+        plain = Server(None)  # without the flag, an unknown absolute path stays refused, as before
+        self.assertEqual(call(plain, "keika_scan", {"root": str(self.a)})["result"]["content"][0]["text"], f"`{self.a}` is not a root this server was started with; `keika_repos` lists them")
+
     def test_over_the_wire_the_request_follows_the_message_that_made_it(self):
         server = Server(None)
         lines = [
@@ -469,6 +503,21 @@ class ProcessTest(Repo):
         self.assertEqual(responses[1]["error"]["code"], -32700)
         self.assertEqual(responses[2]["result"]["structuredContent"]["kind"], "scan")
         self.assertEqual(responses[3]["result"]["supportedVersions"][0], CURRENT)
+
+    def test_plugin_on_the_command_line_leaves_the_plugins_directory_alone(self):
+        lines = [
+            json.dumps(request(1, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}})),
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            json.dumps(request(2, "tools/call", {"name": "keika_repos", "arguments": {}})),
+            json.dumps(request(3, "tools/call", {"name": "keika_scan", "arguments": {"root": str(self.root)}})),
+        ]
+        env = {**os.environ, "PYTHONPATH": str(ROOT), "PYTHONDONTWRITEBYTECODE": "1"}
+        proc = subprocess.run([sys.executable, "-m", "keika", "mcp", "--plugin"], input="\n".join(lines) + "\n", capture_output=True, text=True, timeout=120, cwd=ROOT, env=env)  # started in the plugin's own checkout, as a host does
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        responses = [json.loads(line) for line in proc.stdout.splitlines()]
+        self.assertEqual([r.get("id") for r in responses], [1, 2, 3])
+        self.assertEqual(responses[1]["result"]["structuredContent"]["repos"], [])  # not this checkout
+        self.assertEqual((responses[2]["result"]["structuredContent"]["kind"], responses[2]["result"]["structuredContent"]["meta"]["repo"]["name"]), ("scan", self.root.name))
 
     def test_a_missing_root_is_refused_before_serving(self):
         with self.assertRaises(SystemExit) as caught:

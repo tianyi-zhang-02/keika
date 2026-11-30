@@ -9,15 +9,17 @@ history, like every other command.
 ```bash
 keika mcp                                      # serves the checkout the host names, else the current directory
 keika mcp --root ~/src/app --root ~/src/lib    # serves several checkouts; every tool names one with `root`
+keika mcp --plugin                             # as an installed plugin: the checkout the host names, or the one a call names; never the current directory
 ```
 
 Without `--root`, the checkout is the host's to name. A client whose `initialize` offers `roots` (Claude Code,
 the editors' clients) is asked for them once it says it is ready, and asked again when it announces a change: the
 `file:` roots that are directories become the checkouts, in the host's order. Codex offers no roots but names the
 workspaces of the turn in each call's `_meta`, and those are taken the same way. Until a host has spoken, the
-server serves the directory it was started in. The [plugins](plugins.md) rely on this: a plugin's server is
-started in the plugin's own directory, and the host's word is what points it at the project. `keika_repos` says
-which checkouts a server is reading at any moment.
+server serves the directory it was started in. A [plugin's](plugins.md) server is started in the plugin's own
+directory, which is no checkout, so the plugins start it as `keika mcp --plugin`: it then serves nothing until the
+host has spoken, and a call may name a checkout itself, as `root` with its absolute path, which the server keeps.
+`keika_repos` says which checkouts a server is reading at any moment, and lists none until one is named.
 
 The server writes nothing to standard output but protocol messages, reports notices on standard error, and
 exits when its input closes. Every call sees the checkout as it is, uncommitted work included: an analysis is
@@ -54,7 +56,7 @@ Arguments, with the command-line option each one is:
 
 | Argument | Type | Default | Is |
 | --- | --- | --- | --- |
-| `root` | string | the server's only root; required when it has several | the checkout: an absolute path given to `--root`, or the `name` `keika_repos` lists for it |
+| `root` | string | the server's only root; required when it has several, or when a plugin's server has none yet | the checkout: an absolute path given to `--root`, or the `name` `keika_repos` lists for it; under `--plugin`, also the absolute path of any repository, which the server then keeps |
 | `path` (`why`) | string | required | a file, as `why` takes it: a repository-relative path, a unique suffix, or a module name |
 | `target` (`impact`) | string | required | a file or directory, repository-relative, or a dotted package name |
 | `edges` (`impact`) | `"all"` or `"imports"` | `"all"` | `--edges` |
@@ -95,6 +97,7 @@ prints on standard error, without the `keika:` prefix, so the agent can read it 
 | an unknown revision | `` `nope` is not a commit, branch or tag in this repository `` |
 | a `root` the server was not started with | `` `/x` is not a root this server was started with; `keika_repos` lists them `` |
 | no `root` when the server has several | `` `root` is required: this server serves 3 checkouts; `keika_repos` lists them `` |
+| no `root` when a plugin's server has none yet | `` `root` is required: this server runs as a plugin and the host has not named a checkout; give the absolute path of the repository `` |
 | a root that is no longer a directory | `/x: not a directory` |
 | a configuration file that does not parse | the sentence the command prints for it |
 

@@ -18,7 +18,8 @@ Which checkout the tools read: the ones `--root` names. Without `--root`, the ho
 offers `roots` is asked for them (`roots/list`, once it says it is ready, and again when it announces a change) and
 a `file:` root that is a directory becomes a checkout; Codex offers none but names the workspaces of the turn in
 each call's `_meta`, which are taken the same way; until either arrives, the directory the server was started in.
-A plugin's server is started in the plugin's own directory, so a host's word is what makes it serve the project."""
+A plugin's server is started in the plugin's own directory, which is no checkout, so the plugins start it with
+`--plugin`: it then serves nothing until the host has spoken, and a call may name any checkout by its absolute path."""
 
 from __future__ import annotations
 
@@ -65,12 +66,13 @@ INSTRUCTIONS = (
     "change over for review (triage and check in one page, with the checks the host ran passed in `ran`); keika_why to verify "
     "a claim about one file before acting on it; keika_scan and keika_graph to get to know a repository or plan a "
     "cleanup. Paths are repository-relative with `/`; `root` names the checkout (keika_repos lists them) and is "
-    "optional when the server serves one. Each result holds the command's JSON as structuredContent and its text as "
+    "optional when the server serves one; a plugin's server the host has not pointed at a checkout takes `root` as the "
+    "absolute path of the repository. Each result holds the command's JSON as structuredContent and its text as "
     "content. Reachability is static: a file nothing reaches is a candidate, not a verdict; read keika_why first."
 )
 
 ANNOTATIONS = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
-ROOT = {"type": "string", "description": "the checkout: an absolute path the server was started with, or the name keika_repos lists for it; optional when the server serves one checkout"}
+ROOT = {"type": "string", "description": "the checkout: an absolute path the server was started with, or the name keika_repos lists for it; optional when the server serves one checkout. A plugin's server that the host has not pointed at a checkout (keika_repos lists none) takes the absolute path of the repository"}
 
 
 class Mistake(Exception):
@@ -152,6 +154,8 @@ def _repos(server: Server, args: dict) -> tuple[str, dict]:
         git = r["git"]
         state = f"{git['commits']} commits, head {git['head'][:7]}" + (", shallow" if git["shallow"] else "") if git["available"] else f"no git history ({git['reason']})"
         lines.append(f"- {r['name']}: {r['root']} ({state})")
+    if not rows:
+        lines.append("No checkout yet: this server runs as a plugin and the host has not named one; a call's `root` may be the absolute path of a repository.")
     return "\n".join(lines) + "\n", {"schema_version": SCHEMA_VERSION, "kind": "repos", "repos": rows}
 
 
@@ -404,11 +408,13 @@ def codex_workspaces(meta: Any) -> list[Path]:
 
 
 class Server:
-    def __init__(self, roots: Sequence[Path] | None, use_cache: bool = True):
+    def __init__(self, roots: Sequence[Path] | None, use_cache: bool = True, plugin: bool = False):
         """`roots` is what `--root` named. None is no `--root`: the checkouts are then the host's (its `roots/list`,
-        or the workspaces a Codex call names), and the current directory until the host has spoken."""
+        or the workspaces a Codex call names), and the current directory until the host has spoken; under `--plugin`
+        the current directory is the plugin's own and never a checkout, so none until then, and a call may name one."""
         self.given = roots is not None
-        self.checkouts = name_checkouts([Path(r) for r in roots] if roots is not None else [Path.cwd()])
+        self.plugin = plugin and roots is None
+        self.checkouts = name_checkouts([Path(r) for r in roots] if roots is not None else [] if self.plugin else [Path.cwd()])
         self.use_cache = use_cache  # whether an analysis may use what earlier runs kept of each file (cache.py); a checkout's configuration can still say no
         self.version: str | None = None  # the revision an `initialize` settled on; None until then or under 2026-07-28
         self.kept: dict[Path, Kept] = {}  # the last analysis per root, reused while the checkout's fingerprint holds
@@ -424,6 +430,8 @@ class Server:
         if given is None:
             if len(self.checkouts) == 1:
                 root = self.checkouts[0].root
+            elif not self.checkouts:
+                raise Mistake("`root` is required: this server runs as a plugin and the host has not named a checkout; give the absolute path of the repository")
             else:
                 raise Mistake(f"`root` is required: this server serves {len(self.checkouts)} checkouts; `keika_repos` lists them")
         else:
@@ -432,8 +440,11 @@ class Server:
             except OSError:
                 resolved = None
             match = next((c for c in self.checkouts if c.name == given or c.root == resolved), None)
+            if match is None and self.plugin and resolved is not None and Path(given).expanduser().is_absolute() and resolved.is_dir():
+                self.checkouts = name_checkouts([*(c.root for c in self.checkouts), resolved])  # a plugin's server takes the checkout the call names, and keeps it
+                match = self.checkouts[-1]
             if match is None:
-                raise Mistake(f"`{given}` is not a root this server was started with; `keika_repos` lists them")
+                raise Mistake(f"`{given}` is not a root this server was started with; `keika_repos` lists them" + ("; a plugin's server takes the absolute path of a repository" if self.plugin else ""))
             root = match.root
         if not root.is_dir():
             raise Mistake(f"{root}: not a directory")
