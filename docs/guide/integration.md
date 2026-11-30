@@ -13,6 +13,7 @@ keika integration install --agent copilot                          # Copilot's i
 keika integration install --agent mcp --agent vscode               # .mcp.json and .vscode/mcp.json entries for the server
 keika integration install --agent cursor --agent gemini             # the same entry in Cursor's and Gemini CLI's project files; also junie, roo, kiro, warp, factory
 keika integration install --agent claude-hooks --agent codex-hooks # the hooks each host runs: impact after an edit, findings at a stop
+keika integration install --agent copilot-hooks --agent cursor-hooks --agent kiro-hooks # the same, in the files Copilot, Cursor and Kiro read
 keika integration install --agent config                           # a .keika.toml with every option commented out, to start from
 keika integration install --agent report                           # a weekly scan workflow that keeps the report
 keika integration install --agent review                           # the brief as one comment on every pull request
@@ -30,7 +31,9 @@ adds the `mcpServers.keika` entry to `.mcp.json`, `vscode` the `servers.keika` e
 `gemini`, `junie`, `roo`, `kiro`, `warp` and `factory` the `.mcp.json` entry to the project file each of those hosts
 reads (`.cursor/mcp.json`, `.gemini/settings.json`, `.junie/mcp/mcp.json`, `.roo/mcp.json`, `.kiro/settings/mcp.json`,
 `.warp/.mcp.json`, `.factory/mcp.json`),
-`claude-hooks` adds Keika's two hook groups to `.claude/settings.json` and `codex-hooks` to `.codex/hooks.json`,
+`claude-hooks` adds Keika's two hook groups to `.claude/settings.json`, `codex-hooks` to `.codex/hooks.json` and
+`cursor-hooks` to `.cursor/hooks.json`, `copilot-hooks` writes `.github/hooks/keika.json` and `kiro-hooks`
+`.kiro/hooks/keika.json`,
 `config` writes `.keika.toml`, `report` writes `.github/workflows/keika-report.yml` and `review` writes
 `.github/workflows/keika-review.yml`),
 the hash of every file it wrote, the exact bytes it inserted into `AGENTS.md`, the entry or the hook groups it added
@@ -44,9 +47,9 @@ transaction. Installing files does not prove a running host has discovered them:
 project afterwards. Nothing else is touched: no `.gitignore` line, no network, no hook you did not ask for. It works
 in an empty or non-git project too.
 
-`keika integration status .` also says, per host (Claude Code, Codex, Copilot's coding agent, editors reading
+`keika integration status .` also says, per host (Claude Code, Codex, Copilot, editors reading
 `.vscode/mcp.json`), which installed file carries its instructions, which one points it at the server, which one
-holds its hooks (for the two hosts that run them), and what is left to do; for a host whose server configuration is not in the project it prints the line to run or the JSON
+holds its hooks (for the hosts that run them), and what is left to do; for a host whose server configuration is not in the project it prints the line to run or the JSON
 to paste. The MCP guide has the [profiles and what each host reads](mcp.md#pointing-each-agent-at-it).
 
 Updating Keika itself does not rewrite installed instructions. For receipt-managed integrations,
@@ -56,10 +59,12 @@ unchanged managed files and blocks. User-modified content remains a conflict; re
 The updated skill explains impact's evidence sources and `--edges imports`, while candidate tests remain
 subject to the project's runner and required checks.
 
-Two profiles put Keika into the agent's own loop. `claude-hooks` and `codex-hooks` add one matcher group per event
-(`PostToolUse` of `Edit|Write`, and `Stop`) to the hooks file each host reads, next to whatever hooks and settings
-are there already; each group runs `keika hook`, and `remove` takes exactly those groups out again. What the
-hooks say, when they are silent, what they cost and how the hosts guard them is on the [hooks page](hooks.md).
+Five profiles put Keika into the agent's own loop. `claude-hooks`, `codex-hooks` and `cursor-hooks` add one entry
+per event (after an edit, and at a stop) to the hooks file each host reads, next to whatever hooks and settings are
+there already, and `remove` takes exactly those entries out again; `copilot-hooks` and `kiro-hooks` write a file of
+Keika's own among the ones those hosts read. Each entry runs `keika hook` with the host named, so that the answer
+comes back in the host's JSON. What the hooks say, when they are silent, what they cost and how the hosts guard
+them is on the [hooks page](hooks.md).
 
 Three profiles are not an agent's. `config` seeds `.keika.toml` with every option commented out, and the file is
 yours from the moment it is written: `status` reports it `installed-current` whatever it says, `update` never
@@ -79,7 +84,8 @@ the Keika that installed them (`pip install keika==<version>`), so after an upgr
 `installed-outdated` and `update` refreshes the pin; like a skill, an edited workflow is yours and `update` leaves
 it alone. This repository runs the review workflow on its own pull requests, installing Keika from the checkout.
 The repository is also a [plugin](plugins.md) for Claude Code, Codex, Copilot, VS Code, Cursor, Kiro and Antigravity:
-the same skill and server, and in the first two the hooks, for every project in one install, with nothing written
+the same skill and server, and in Claude Code, Codex, Copilot and Antigravity the hooks, for every project in one
+install, with nothing written
 into the project.
 
 Copyable recipes for CI artifacts, SARIF uploads, gates and test selection are in

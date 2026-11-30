@@ -226,7 +226,7 @@ def _cmd_impact(args: argparse.Namespace) -> int:
 
 
 def _cmd_hook(args: argparse.Namespace) -> int:
-    return hook.run(sys.stdin.read(), args.repo)
+    return hook.run(sys.stdin.read(), args.repo, host=args.host)
 
 
 def _cmd_mcp(args: argparse.Namespace) -> int:
@@ -341,8 +341,9 @@ def build_parser() -> argparse.ArgumentParser:
     _add_analysis_options(landedp)
     landedp.set_defaults(func=_cmd_landed)
 
-    hookp = sub.add_parser("hook", help="answer a coding agent's lifecycle hook: the host's event on stdin, the host's JSON on stdout, nothing when there is nothing to add; after an edit, what the edited file can reach; when the agent stops, what the uncommitted work did to the structure (installed by `integration install --agent claude-hooks` or `codex-hooks`)")
+    hookp = sub.add_parser("hook", help="answer a coding agent's lifecycle hook: the host's event on stdin, the host's JSON on stdout, nothing when there is nothing to add; after an edit, what the edited file can reach; when the agent stops, what the uncommitted work did to the structure (installed by the plugin, or by `integration install --agent claude-hooks`, `codex-hooks`, `copilot-hooks`, `cursor-hooks` or `kiro-hooks`)")
     _add_root(hookp)
+    hookp.add_argument("--host", choices=hook.HOSTS, default="claude", help="whose hook is running, so that the answer comes back as that host's JSON: claude (the shape Codex reads too), copilot, cursor, kiro or antigravity; the hooks files `integration` writes and the plugin's name it")
     hookp.set_defaults(func=_cmd_hook)
 
     mcp = sub.add_parser("mcp", help="serve the questions as Model Context Protocol tools over stdin/stdout, for an agent that starts it as a subprocess")
@@ -363,7 +364,7 @@ def build_parser() -> argparse.ArgumentParser:
         _add_root(p, positional=True)
         p.add_argument("--format", choices=("text", "json"), default="text")
         if op != "status":
-            p.add_argument("--agent", action="append", choices=tuple(integration.PROFILES), metavar="{" + ",".join(integration.PROFILES) + "}", help="profile to act on, repeatable (an agent's instructions, a host's server entry, `claude-hooks` or `codex-hooks` for the hooks a host runs, `config` for a starter .keika.toml, `report` for a weekly scan workflow, `review` for the brief on every pull request); install needs at least one, update and remove default to every recorded profile")
+            p.add_argument("--agent", action="append", choices=tuple(integration.PROFILES), metavar="{" + ",".join(integration.PROFILES) + "}", help="profile to act on, repeatable (an agent's instructions, a host's server entry, `claude-hooks`, `codex-hooks`, `copilot-hooks`, `cursor-hooks` or `kiro-hooks` for the hooks a host runs, `config` for a starter .keika.toml, `report` for a weekly scan workflow, `review` for the brief on every pull request); install needs at least one, update and remove default to every recorded profile")
             p.add_argument("--dry-run", action="store_true", help="show the plan without writing anything")
         p.set_defaults(func=_cmd_integration)
     return parser

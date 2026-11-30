@@ -12,7 +12,8 @@ is rolled back. This is not a cross-file transaction.
 
 A profile is one of five kinds. `file`: the whole file is Keika's (a skill, Copilot's instructions, the two
 workflows). `span`: one marked block inside a shared `AGENTS.md`. `key`: one entry in a shared JSON object.
-`hooks`: one matcher group per event inside a shared hooks file (`.claude/settings.json`, `.codex/hooks.json`),
+`hooks`: one matcher group per event inside a shared hooks file (`.claude/settings.json`, `.codex/hooks.json`,
+`.cursor/hooks.json`),
 found again by its exact content, so the user's own hooks and settings around it are never touched. `seed`:
 a starting file that is the user's from the moment it is written (`.keika.toml`): `update` never rewrites it,
 `remove` deletes it only while it is untouched and otherwise just stops recording it, and a deleted one is
@@ -54,6 +55,7 @@ class Profile:
     body: str = "SKILL"  # the attribute of `templates` that is the file's text (file, seed), the entry's value (key) or the groups by event (hooks)
     key: tuple[str, str] | None = None  # kind key: the entry, as parent key and name (`mcpServers`, `keika`)
     host: bool = True  # the profile is read by an agent host, which the files being there does not prove has seen them
+    envelope: dict | None = None  # kind hooks: what a file Keika has to create holds besides the groups (Cursor's `version`)
 
     def value(self) -> dict:
         """Kind key or hooks: the entry's value, or the groups by event, as the template has them."""
@@ -85,6 +87,10 @@ PROFILES = {
     "factory": Profile("factory", ".factory/mcp.json", "key", "Factory Droid reads .factory/mcp.json for this project and starts the server on its next session here", body="MCP_SERVER", key=("mcpServers", "keika")),
     "claude-hooks": Profile("claude-hooks", ".claude/settings.json", "hooks", "Claude Code runs them from your next session in this project, once the folder's trust dialog is accepted; `/hooks` lists them", body="HOOKS"),
     "codex-hooks": Profile("codex-hooks", ".codex/hooks.json", "hooks", "Codex runs them once the project is trusted and the hooks are trusted in `/hooks`; a changed hook has to be trusted again", body="HOOKS"),
+    # the hosts with a hooks file of their own shape (each from the host's documentation, read 2026-11-30); the command names the host
+    "copilot-hooks": Profile("copilot-hooks", ".github/hooks/keika.json", "file", "Copilot's CLI and VS Code run them from your next session in a trusted folder, the cloud agent once the file is on the default branch and `pip install keika` is in copilot-setup-steps.yml", body="COPILOT_HOOKS_FILE"),
+    "cursor-hooks": Profile("cursor-hooks", ".cursor/hooks.json", "hooks", "Cursor runs them in a trusted workspace from the next agent turn, since it watches its hooks files", body="CURSOR_HOOKS", envelope=templates.CURSOR_HOOKS_FILE),
+    "kiro-hooks": Profile("kiro-hooks", ".kiro/hooks/keika.json", "file", "Kiro runs them from your next session in this project, in the IDE, the CLI and the Web", body="KIRO_HOOKS_FILE"),
     "config": Profile("config", ".keika.toml", "seed", "edit it; every option is optional, and the file is yours from now on (update leaves it alone, remove keeps it once edited)", body="CONFIG", host=False),
     "report": Profile("report", ".github/workflows/keika-report.yml", "file", "the workflow runs on its schedule once the file is on the default branch", body="REPORT_WORKFLOW", host=False),
     "review": Profile("review", ".github/workflows/keika-review.yml", "file", "the workflow runs on the next push to a pull request; from a fork, the page is in the run's summary, since the token cannot comment", body="REVIEW_WORKFLOW", host=False),
@@ -96,13 +102,13 @@ PROFILES = {
 HOSTS = (
     ("Claude Code", ("claude", "agents"), "mcp", None, "claude-hooks"),
     ("Codex", ("codex", "agents"), None, f"run `{templates.CODEX_MCP_COMMAND}` (Codex keeps MCP servers in your own configuration)", "codex-hooks"),
-    ("Copilot coding agent", ("agents", "copilot"), None, "paste into the repository's settings, Copilot, Coding agent, MCP configuration: " + json.dumps(templates.COPILOT_AGENT_SERVERS) + "; put `pip install keika` in copilot-setup-steps.yml", None),
+    ("Copilot", ("agents", "copilot"), None, "for the cloud agent, paste into the repository's settings, Copilot, Coding agent, MCP configuration: " + json.dumps(templates.COPILOT_AGENT_SERVERS) + "; put `pip install keika` in copilot-setup-steps.yml", "copilot-hooks"),
     ("editors reading .vscode/mcp.json", ("agents", "copilot", "claude", "codex"), "vscode", None, None),
-    ("Cursor", ("agents",), "cursor", None, None),
+    ("Cursor", ("agents",), "cursor", None, "cursor-hooks"),
     ("Gemini CLI", (), "gemini", "Gemini CLI reads GEMINI.md: add `AGENTS.md` to `context.fileName` in .gemini/settings.json, or copy the block from AGENTS.md into GEMINI.md", None),
     ("JetBrains Junie", ("agents",), "junie", None, None),
     ("Roo Code", ("agents",), "roo", None, None),
-    ("Kiro", ("agents",), "kiro", None, None),
+    ("Kiro", ("agents",), "kiro", None, "kiro-hooks"),
     ("Warp", ("agents",), "warp", None, None),
     ("Factory Droid", ("agents",), "factory", None, None),
     ("Windsurf", ("agents",), None, "add the entry from .mcp.json under `mcpServers` in ~/.codeium/windsurf/mcp_config.json (Windsurf keeps MCP servers in your own configuration)", None),
@@ -506,11 +512,11 @@ def _install_hooks(root: Path, prof: Profile, data: bytes | None) -> Step | Conf
     """Add our groups to a hooks file: the whole file when there is none, one group per event when it parses."""
     if data is None:
         dirs = _missing_dirs(root, prof.path)
-        return Step(prof.name, prof.path, "hooks", "create", _dump_object(_with_groups({}, prof.value())), dirs=dirs, target=_hooks_target(prof, True, dirs))
+        return Step(prof.name, prof.path, "hooks", "create", _dump_object(_with_groups(dict(prof.envelope or {}), prof.value())), dirs=dirs, target=_hooks_target(prof, True, dirs))
     obj = _load_object(data)
     hooks = _hook_groups(obj)
     if obj is None or hooks is None:
-        return Conflict(prof.name, prof.path, "unmanaged", f"the file is not a JSON object Keika can add to (comments, or `hooks` is not an object of lists); add the hooks by hand: {json.dumps(_with_groups({}, prof.value()))}")
+        return Conflict(prof.name, prof.path, "unmanaged", f"the file is not a JSON object Keika can add to (comments, or `hooks` is not an object of lists); add the hooks by hand: {json.dumps(_with_groups(dict(prof.envelope or {}), prof.value()))}")
     if any(_has_group(hooks, event, group) for event, group in prof.value().items()):
         return Conflict(prof.name, prof.path, "markers", "the file already carries Keika's hooks that no receipt installed; remove them by hand or leave the file unmanaged")
     return Step(prof.name, prof.path, "hooks", "update", _dump_object(_with_groups(obj, prof.value())), target=_hooks_target(prof, False, []))
@@ -519,7 +525,7 @@ def _install_hooks(root: Path, prof: Profile, data: bytes | None) -> Step | Conf
 def _update_hooks(root: Path, prof: Profile, old: Target, data: bytes | None) -> list[Step] | Conflict:
     if data is None:
         dirs = sorted(set(old.dirs_created) | set(_missing_dirs(root, prof.path)), key=lambda d: d.count("/"))
-        return [Step(prof.name, prof.path, "hooks", "create", _dump_object(_with_groups({}, prof.value())), dirs=_missing_dirs(root, prof.path), target=_hooks_target(prof, True, dirs))]
+        return [Step(prof.name, prof.path, "hooks", "create", _dump_object(_with_groups(dict(prof.envelope or {}), prof.value())), dirs=_missing_dirs(root, prof.path), target=_hooks_target(prof, True, dirs))]
     obj = _load_object(data)
     recorded = json.loads(old.span or "{}")
     if not _has_groups(_hook_groups(obj), recorded):
@@ -535,7 +541,7 @@ def _remove_hooks(prof: Profile, old: Target, data: bytes) -> list[Step] | Confl
     if not _has_groups(_hook_groups(obj), recorded):
         return Conflict(prof.name, old.path, "modified", f"the hooks Keika installed are no longer there as recorded; nothing in {old.path} is removed (the receipt keeps recording it)")
     remaining = _without_groups(obj or {}, recorded)
-    if old.created and not remaining:
+    if old.created and remaining in ({}, prof.envelope or {}):  # the empty file, or Cursor's `version` alone
         return [Step(prof.name, old.path, "hooks", "remove", delete=True, dirs=list(old.dirs_created))]
     return [Step(prof.name, old.path, "hooks", "remove", _dump_object(remaining))]
 

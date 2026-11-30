@@ -25,7 +25,7 @@ what landed in the last 30 days. `keika PATH` does the same for another checkout
 | On every pull request | `keika integration install --agent review` | | the comment on the pull request, updated on every push |
 | Weekly | `keika integration install --agent report` | | the run's summary; the JSON and the HTML page are its artifact |
 | Giving it to an agent | `keika integration install --agent claude` (or `codex`, `agents`, `copilot`, `mcp`, `vscode`) | | `keika integration status`, which says per host what it has and what is left |
-| While an agent edits | `keika integration install --agent claude-hooks` (or `codex-hooks`) | | what the edited file reaches, after each edit; what the uncommitted work did to the structure, when the agent stops ([hooks](hooks.md)) |
+| While an agent edits | `keika integration install --agent claude-hooks` (or `codex-hooks`, `copilot-hooks`, `cursor-hooks`, `kiro-hooks`) | | what the edited file reaches, after each edit; what the uncommitted work did to the structure, when the agent stops ([hooks](hooks.md)) |
 
 Three things hold across the table. Without `--since`, a branch is judged against the default branch (the one the
 remote declares, else `main` or `master`); on the default branch itself the change is the uncommitted work, and

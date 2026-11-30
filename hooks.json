@@ -1,0 +1,30 @@
+{
+  "keika": {
+    "PostToolUse": [
+      {
+        "matcher": "write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./bin/keika hook --host antigravity",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./bin/keika hook --host antigravity",
+        "timeout": 20
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ./bin/keika hook --host antigravity",
+        "timeout": 120
+      }
+    ]
+  }
+}

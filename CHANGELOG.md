@@ -4,6 +4,17 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- **The hooks reach Copilot, Cursor, Kiro and Antigravity.** `keika integration install --agent copilot-hooks` writes
+  `.github/hooks/keika.json`, which Copilot's CLI, VS Code and its cloud agent read; `cursor-hooks` adds one entry per
+  event to `.cursor/hooks.json` and `kiro-hooks` writes `.kiro/hooks/keika.json`. The plugin carries Copilot's hooks in
+  `com.github.copilot/hooks/hooks.json` and Antigravity's in a root `hooks.json`, each in the host's own shape. One
+  command answers them all: `keika hook --host <host>` reads the event whatever the host calls its fields and answers
+  in the host's JSON. After an edit the agent gets what the file reaches, as before (Antigravity's edit hook carries
+  nothing back, so there the sentences go out at its next `PreInvocation`, as a system message); at a stop the
+  findings go to you (Claude Code's and Codex's system message, Copilot's warning) or, with `stop_hook = "block"`, to
+  the agent first, and in Cursor, Kiro and Antigravity, whose stop hooks speak only to the agent, to the agent either
+  way. `integration status` names the hooks file of each of these hosts; its Copilot row is called Copilot now. The
+  [hooks page](docs/guide/hooks.md) has the table of hosts.
 - **The plugin installs in every agent that reads Agent Plugins 1.0, and in Antigravity.** The repository root was
   already the manifest Codex reads; Copilot's CLI (`copilot plugin install tianyi-zhang-02/keika`), VS Code, the Copilot
   app, Cursor and Kiro read the same `plugin.json`, `skills/` and `mcp.json`, and Antigravity gets its own manifest,

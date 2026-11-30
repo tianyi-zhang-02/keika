@@ -17,7 +17,8 @@ cache = true                  # keep what the analyzers read from each file betw
 ```
 
 If the repository is a library, modules that only outside users import will look orphaned.
-List them under `keep`. `stop_hook` matters only with the [hooks](hooks.md) installed.
+List them under `keep`. `stop_hook` matters only with the [hooks](hooks.md) installed, and only in the hosts whose
+stop hook can reach you (Claude Code, Codex, Copilot); in Cursor, Kiro and Antigravity it speaks to the agent either way.
 
 ## The cache
 
