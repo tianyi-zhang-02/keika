@@ -1,10 +1,10 @@
 import unittest
 
 from helpers import TempRepo, write_tree
-from tessri import config
-from tessri.analyze import analyze
-from tessri.analyzers.jslex import scan
-from tessri.explain import explain
+from keika import config
+from keika.analyze import analyze
+from keika.analyzers.jslex import scan
+from keika.explain import explain
 
 APP = {
     "package.json": '{"name": "app", "main": "dist/server.js", "bin": {"app": "./dist/cli.js"}, "scripts": {"gen": "node scripts/gen.mjs"}}',

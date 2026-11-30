@@ -11,9 +11,9 @@ from pathlib import Path
 
 from helpers import TempRepo, git, write_tree
 
-from tessri import config, gitlog, sinceview, triage
-from tessri import since as sincemod
-from tessri.analyze import analyze
+from keika import config, gitlog, sinceview, triage
+from keika import since as sincemod
+from keika.analyze import analyze
 
 ALICE = ("Alice Adams", "alice@example.com")
 BOB = ("Bob Brown", "bob@example.com")

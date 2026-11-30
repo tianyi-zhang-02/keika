@@ -1,4 +1,4 @@
-"""`tessri/landed.py`: what landed on a branch, change by change, judged as it would have been when it landed, with
+"""`keika/landed.py`: what landed on a branch, change by change, judged as it would have been when it landed, with
 what happened afterwards; per person and per finding kind; cached per change."""
 
 import contextlib
@@ -10,8 +10,8 @@ from pathlib import Path
 from unittest import mock
 
 from helpers import TempRepo, git, write_tree
-from tessri import cache, config, gitlog, landed
-from tessri.cli import main
+from keika import cache, config, gitlog, landed
+from keika.cli import main
 
 ALICE = ("Alice Adams", "alice@example.com")
 BOB = ("Bob Brown", "bob@example.com")

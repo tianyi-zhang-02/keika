@@ -1,6 +1,6 @@
 # A quarter of the time: one pass over each tree, and a cache that changes no number
 
-Every Tessri command reads the repository into one picture and answers from it. For a while the picture cost about three seconds on a repository of two thousand files, and every query paid it again, because a hook that fires after each edit and a server that answers each tool call cannot carry state between runs. This is what the three seconds were made of, the two things that cut them, and the rules the cache had to keep so that nothing a page says depends on whether it was warm.
+Every Keika command reads the repository into one picture and answers from it. For a while the picture cost about three seconds on a repository of two thousand files, and every query paid it again, because a hook that fires after each edit and a server that answers each tool call cannot carry state between runs. This is what the three seconds were made of, the two things that cut them, and the rules the cache had to keep so that nothing a page says depends on whether it was warm.
 
 ![One pass over the files and the history: inventory, textrefs and the analyzers feed the graph and the analysis; gitlog and ownership join it; every command is a view of the one Analysis, and the cache sits beside the analyzers.](figures/pipeline.svg)
 
@@ -38,7 +38,7 @@ The rules matter more than the numbers, because a cache is the easiest way to ma
 
 **Replaced whole, atomically.** The file is written to a temporary name and renamed over the old one, so a run that stops halfway leaves the previous cache intact. Entries no run has used for thirty days go at the next write.
 
-**It changes no number.** The same tree and history give the same output with the cache, without it (`--no-cache` on any command, `tessri mcp --no-cache`, or `cache = false` in the configuration) and after the directory is deleted. The suite checks that: a warm run gives the cold run back byte for byte, a changed file is read again and only it, and `check` shares the store with the scratch copy of its base. If the cache ever changed a result, that would be a bug in the analyzer's idea of what it depends on, and those tests are there to catch it.
+**It changes no number.** The same tree and history give the same output with the cache, without it (`--no-cache` on any command, `keika mcp --no-cache`, or `cache = false` in the configuration) and after the directory is deleted. The suite checks that: a warm run gives the cold run back byte for byte, a changed file is read again and only it, and `check` shares the store with the scratch copy of its base. If the cache ever changed a result, that would be a bug in the analyzer's idea of what it depends on, and those tests are there to catch it.
 
 ## What it changed
 

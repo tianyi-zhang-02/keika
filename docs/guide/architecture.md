@@ -2,9 +2,9 @@
 
 One pass over a repository builds one `Analysis`; every command is a view of it, and no view reads the files again.
 The package is standard library only, about 10,600 lines of code in 37 files. The table is the import graph of this
-checkout as `tessri graph . --level file --format json` reads it, and `tessri graph .` reports the one thing the
-layering does not keep: `analyzers/python.py` imports the dotted-name patterns of `textrefs`, so `tessri` and
-`tessri/analyzers` depend on each other, a cycle the tool lists against itself.
+checkout as `keika graph . --level file --format json` reads it, and `keika graph .` reports the one thing the
+layering does not keep: `analyzers/python.py` imports the dotted-name patterns of `textrefs`, so `keika` and
+`keika/analyzers` depend on each other, a cycle the tool lists against itself.
 
 ![One pass over the files and the history: inventory, textrefs and the analyzers feed the graph and the analysis; gitlog and ownership join it; every command is a view of the one `Analysis`, and the cache sits beside the analyzers.](figures/pipeline.svg)
 
@@ -37,13 +37,13 @@ for the one test that runs the HTML page's script, which is skipped without it.
 
 ## Supporting another language
 
-The engine in `tessri/graph.py` knows nothing about any language. An analyzer maps files to
+The engine in `keika/graph.py` knows nothing about any language. An analyzer maps files to
 `edges` (what each depends on), `roots` (entry points), `tests`, and a `resolve_reference` for names
-found in config. Subclass `tessri.analyzers.Analyzer`, implement `handles(path)` and
+found in config. Subclass `keika.analyzers.Analyzer`, implement `handles(path)` and
 `run(files, repo)`, return a `LanguageResult`, and register it from a package through the
-`tessri.analyzers` entry-point group. `repo.paths` lists every file and `repo.read(path)` returns
+`keika.analyzers` entry-point group. `repo.paths` lists every file and `repo.read(path)` returns
 any file's text, for project metadata such as `tsconfig.json` or `go.mod`.
 
-Two reference implementations, written against the same interface: `tessri/analyzers/python.py`
-(about 250 lines, uses `ast`) and `tessri/analyzers/javascript.py` (a hand-written scanner in
+Two reference implementations, written against the same interface: `keika/analyzers/python.py`
+(about 250 lines, uses `ast`) and `keika/analyzers/javascript.py` (a hand-written scanner in
 `jslex.py` plus tsconfig/package.json resolution in `jsproject.py`, because there is no parser to import).

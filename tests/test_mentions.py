@@ -1,11 +1,11 @@
-"""`tessri/mentions.py`: which of the tests that reach a changed file name the definitions the change touched, as
+"""`keika/mentions.py`: which of the tests that reach a changed file name the definitions the change touched, as
 identifiers in their code."""
 
 import time
 import unittest
 
 from helpers import TempRepo, git, write_tree
-from tessri import config, mentions, triage
+from keika import config, mentions, triage
 
 ALICE = ("Alice Adams", "alice@example.com")
 

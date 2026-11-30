@@ -17,7 +17,7 @@ of days before:
 | What is hardest to review? | the largest single commits, with their subject and the area they mostly touched |
 
 ```text
-$ tessri scan . --review-days 30
+$ keika scan . --review-days 30
 ## Review load
 
 - **19** lines changed in code files (+533% against 3 before), in 4 commits across 3 areas by 2 people
@@ -49,4 +49,4 @@ maintenance. Where ownership is spread thin, most changes are by "outsiders" sim
 each holds little; read it together with the *Owners* column.
 
 The same demand change by change, with who brought each one, what `check` would have found when it landed and
-whether a fix followed, is [`tessri landed`](landed.md).
+whether a fix followed, is [`keika landed`](landed.md).

@@ -1,4 +1,4 @@
-"""`tessri` with no command: the command the state of the repository calls for, put in front."""
+"""`keika` with no command: the command the state of the repository calls for, put in front."""
 
 import contextlib
 import io
@@ -7,8 +7,8 @@ import unittest
 
 from helpers import git, write_tree
 from test_landed import ALICE, Branch
-from tessri import cli
-from tessri.cli import main
+from keika import cli
+from keika.cli import main
 
 
 class ChooseTest(Branch):
@@ -59,7 +59,7 @@ class CommandTest(Branch):
         self.addCleanup(lambda: out.unlink(missing_ok=True))
         code, text, err = self.run_main(["--repo", str(self.root), "--format", "html", "--out", str(out)])
         self.assertEqual((code, text), (0, ""))
-        self.assertIn(f"tessri: wrote {out}", err)
+        self.assertIn(f"keika: wrote {out}", err)
         self.assertTrue(out.read_text(encoding="utf-8").startswith("<!doctype html>"))
 
     def test_no_repository_names_the_reason_and_a_command_that_needs_none(self):
@@ -68,7 +68,7 @@ class CommandTest(Branch):
                 main(["--repo", tmp])
         message = str(held.exception)
         self.assertIn("is not inside a git repository", message)
-        self.assertIn(f"`tessri scan {tmp}` reads the files alone", message)
+        self.assertIn(f"`keika scan {tmp}` reads the files alone", message)
 
     def test_a_word_that_is_neither_a_command_nor_a_directory_is_refused(self):
         with self.assertRaises(SystemExit) as held:
@@ -80,8 +80,8 @@ class CommandTest(Branch):
         with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as held:
             main(["--help"])
         self.assertEqual(held.exception.code, 0)
-        self.assertIn("With no command, tessri reads the state of the repository and picks", out.getvalue())
-        self.assertIn("usage: tessri [-h]", out.getvalue())
+        self.assertIn("With no command, keika reads the state of the repository and picks", out.getvalue())
+        self.assertIn("usage: keika [-h]", out.getvalue())
 
 
 if __name__ == "__main__":

@@ -1,9 +1,9 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
-    "tessri": {
+    "keika": {
       "type": "stdio",
-      "command": "./bin/tessri",
+      "command": "./bin/keika",
       "args": ["mcp"]
     }
   }

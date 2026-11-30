@@ -5,10 +5,10 @@ import unittest
 
 from helpers import TempRepo, write_tree
 
-from tessri import config
-from tessri.analyze import analyze
-from tessri.explain import explain
-from tessri.textrefs import scan_html
+from keika import config
+from keika.analyze import analyze
+from keika.explain import explain
+from keika.textrefs import scan_html
 
 PAGE = """<!doctype html><!-- tools/gen.py -->
 <head><link rel="stylesheet" href="site.css"><link rel="modulepreload" href="/src/boot.ts"></head>
@@ -55,7 +55,7 @@ TREE = {
         '<script src="static/app.js"></script>\n'
         '<p>Delete <code>pkg/dead.py</code>; see <a href="../pkg/linked.py">the linked file</a>.</p>\n'
     ),
-    ".tessri.toml": 'entry = ["scripts/run.py"]\n',
+    ".keika.toml": 'entry = ["scripts/run.py"]\n',
 }
 
 

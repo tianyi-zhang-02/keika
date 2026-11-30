@@ -1,4 +1,4 @@
-"""`tessri integration`: install, update, status and remove with a receipt, never touching what the user wrote."""
+"""`keika integration`: install, update, status and remove with a receipt, never touching what the user wrote."""
 
 import contextlib
 import io
@@ -15,13 +15,13 @@ from unittest import mock
 
 from helpers import TempRepo, write_tree
 
-from tessri import integration, templates
-from tessri.cli import main
-from tessri.integration import BEGIN, END, LOCK, PROFILES, RECEIPT, IntegrationError, run, status
+from keika import integration, templates
+from keika.cli import main
+from keika.integration import BEGIN, END, LOCK, PROFILES, RECEIPT, IntegrationError, run, status
 
 PROJECT = {"src/app.py": "import src.lib\n", "src/lib.py": "x = 1\n", "README.md": "# demo\n", ".gitignore": "dist/\n"}
-SKILL = ".claude/skills/tessri/SKILL.md"
-CODEX = ".agents/skills/tessri/SKILL.md"
+SKILL = ".claude/skills/keika/SKILL.md"
+CODEX = ".agents/skills/keika/SKILL.md"
 
 
 def run_cli(*argv):
@@ -78,7 +78,7 @@ class InstallTest(Project):
         rec = self.receipt()
         self.assertEqual((rec["manifest_version"], rec["profiles"]), (1, ["claude", "codex", "agents"]))
         by = {t["profile"]: t for t in rec["targets"]}
-        self.assertEqual(by["claude"]["dirs_created"], [".claude", ".claude/skills", ".claude/skills/tessri"])
+        self.assertEqual(by["claude"]["dirs_created"], [".claude", ".claude/skills", ".claude/skills/keika"])
         self.assertTrue(by["claude"]["created"] and by["agents"]["created"])
         self.assertEqual(by["agents"]["span"].encode(), after["AGENTS.md"])
         self.assertNotIn(str(self.root), (self.root / RECEIPT).read_text())  # no machine paths in the receipt
@@ -176,7 +176,7 @@ class InstallTest(Project):
         self.assertFalse((self.root / "nowhere.md").exists())
 
     def test_user_file_with_a_temp_like_name_survives(self):
-        mine = self.root / ".claude/skills/tessri/.SKILL.md.tessri-tmp"
+        mine = self.root / ".claude/skills/keika/.SKILL.md.keika-tmp"
         write_tree(self.root, {mine.relative_to(self.root).as_posix(): "mine\n"})
         run(self.root, "install", ["claude"])
         self.assertEqual((mine.read_text(), (self.root / SKILL).read_text()), ("mine\n", templates.SKILL))
@@ -198,7 +198,7 @@ class UpdateTest(Project):
         self.assertEqual(tree(self.root), before)
 
     def test_update_refreshes_an_outdated_skill_and_block(self):
-        with mock.patch.object(templates, "SKILL", templates.SKILL + "\nNew paragraph.\n"), mock.patch.object(templates, "AGENTS_BLOCK", "## Repository health (tessri)\n\nNew text.\n"):
+        with mock.patch.object(templates, "SKILL", templates.SKILL + "\nNew paragraph.\n"), mock.patch.object(templates, "AGENTS_BLOCK", "## Repository health (keika)\n\nNew text.\n"):
             self.assertEqual({r["profile"]: r["state"] for r in status(self.root)["targets"]}, {"claude": "installed-outdated", "agents": "installed-outdated"})
             doc = run(self.root, "update", None)
             self.assertEqual(self.actions(doc), {"claude": "update", "agents": "update"})
@@ -212,7 +212,7 @@ class UpdateTest(Project):
     def test_edits_outside_the_block_survive_an_update(self):
         agents = self.root / "AGENTS.md"
         agents.write_bytes(agents.read_bytes() + b"\nMy own section after the block.\n")
-        with mock.patch.object(templates, "AGENTS_BLOCK", "## Repository health (tessri)\n\nNew text.\n"):
+        with mock.patch.object(templates, "AGENTS_BLOCK", "## Repository health (keika)\n\nNew text.\n"):
             doc = run(self.root, "update", ["agents"])
         self.assertEqual(self.actions(doc), {"agents": "update"})
         data = agents.read_bytes()
@@ -223,7 +223,7 @@ class UpdateTest(Project):
         skill = self.root / SKILL
         skill.write_text(skill.read_text() + "my note\n")
         before = tree(self.root)
-        with mock.patch.object(templates, "AGENTS_BLOCK", "## Repository health (tessri)\n\nNew text.\n"):
+        with mock.patch.object(templates, "AGENTS_BLOCK", "## Repository health (keika)\n\nNew text.\n"):
             doc = run(self.root, "update", None)
         self.assertEqual(self.conflicts(doc), {"claude": "modified"})
         self.assertEqual(self.actions(doc), {"agents": "update"})
@@ -231,7 +231,7 @@ class UpdateTest(Project):
 
     def test_edited_block_is_a_conflict(self):
         agents = self.root / "AGENTS.md"
-        agents.write_bytes(agents.read_bytes().replace(b"tessri scan", b"tessri SCAN", 1))
+        agents.write_bytes(agents.read_bytes().replace(b"keika scan", b"keika SCAN", 1))
         doc = run(self.root, "update", None)
         self.assertEqual(self.conflicts(doc), {"agents": "modified"})
         self.assertEqual(status(self.root)["targets"][1]["state"], "user-modified")
@@ -243,7 +243,7 @@ class UpdateTest(Project):
         doc = run(self.root, "update", ["claude"])
         self.assertEqual(self.actions(doc), {"claude": "create"})
         self.assertEqual((self.root / SKILL).read_text(), templates.SKILL)
-        self.assertEqual(self.receipt()["targets"][0]["dirs_created"], [".claude", ".claude/skills", ".claude/skills/tessri"])
+        self.assertEqual(self.receipt()["targets"][0]["dirs_created"], [".claude", ".claude/skills", ".claude/skills/keika"])
 
     def test_unrecorded_profile_is_an_error(self):
         with self.assertRaises(IntegrationError):
@@ -266,7 +266,7 @@ class RemoveTest(Project):
     def test_remove_keeps_directories_it_did_not_create(self):
         write_tree(self.root, {".claude/settings.json": "{}\n"})
         run(self.root, "install", ["claude"])
-        self.assertEqual(self.receipt()["targets"][0]["dirs_created"], [".claude/skills", ".claude/skills/tessri"])
+        self.assertEqual(self.receipt()["targets"][0]["dirs_created"], [".claude/skills", ".claude/skills/keika"])
         run(self.root, "remove", None)
         self.assertEqual(sorted(p.name for p in (self.root / ".claude").iterdir()), ["settings.json"])
 
@@ -275,7 +275,7 @@ class RemoveTest(Project):
         write_tree(self.root, {".claude/skills/other/SKILL.md": "---\nname: other\n---\n"})
         run(self.root, "remove", None)
         self.assertFalse((self.root / SKILL).exists())
-        self.assertFalse((self.root / ".claude/skills/tessri").exists())
+        self.assertFalse((self.root / ".claude/skills/keika").exists())
         self.assertTrue((self.root / ".claude/skills/other/SKILL.md").exists())
 
     def test_subset_removal_keeps_the_rest(self):
@@ -308,7 +308,7 @@ class RemoveTest(Project):
         (self.root / SKILL).unlink()
         write_tree(self.root, {".claude/skills/other.md": "x\n"})
         run(self.root, "remove", None)
-        self.assertFalse((self.root / ".claude/skills/tessri").exists())
+        self.assertFalse((self.root / ".claude/skills/keika").exists())
         self.assertTrue((self.root / ".claude/skills/other.md").exists())
 
     def test_removing_a_profile_that_is_not_recorded_is_a_no_op(self):
@@ -355,10 +355,10 @@ class StatusTest(Project):
         self.assertEqual((doc["installed"], doc["targets"], doc["attention"]), (False, [], False))
         code, out, _ = run_cli("integration", "status", str(self.root))
         self.assertEqual(code, 0)
-        self.assertIn("No Tessri integration receipt", out)
+        self.assertIn("No Keika integration receipt", out)
 
     def test_files_at_the_profiles_paths_that_no_receipt_records_are_unmanaged(self):
-        write_tree(self.root, {SKILL: templates.SKILL, "AGENTS.md": f"{BEGIN}\n{templates.AGENTS_BLOCK}{END}\n", ".tessri.toml": "active_days = 7\n"})
+        write_tree(self.root, {SKILL: templates.SKILL, "AGENTS.md": f"{BEGIN}\n{templates.AGENTS_BLOCK}{END}\n", ".keika.toml": "active_days = 7\n"})
         doc = status(self.root)
         self.assertEqual(doc["installed"], False)
         self.assertEqual({r["profile"]: r["state"] for r in doc["targets"]}, {"claude": "unmanaged", "agents": "unmanaged"})
@@ -402,7 +402,7 @@ class ReceiptTest(Project):
     def test_forged_target_path(self):
         target = {"profile": "claude", "path": "../outside.md", "kind": "file", "sha256": "0" * 64, "created": True, "dirs_created": []}
         self.write_receipt(json.dumps({"manifest_version": 1, "targets": [target]}))
-        with self.assertRaisesRegex(IntegrationError, "only .claude/skills/tessri/SKILL.md"):
+        with self.assertRaisesRegex(IntegrationError, "only .claude/skills/keika/SKILL.md"):
             run(self.root, "remove", None)
 
     def test_forged_directory_and_duplicate_profile(self):
@@ -508,7 +508,7 @@ class CliTextTest(Project):
     def test_dry_run_text(self):
         code, out, _ = run_cli("integration", "install", "--repo", str(self.root), "--agent", "claude", "--dry-run")
         self.assertEqual(code, 0)
-        self.assertIn("would create  .claude/skills/tessri/SKILL.md (claude)", out)
+        self.assertIn("would create  .claude/skills/keika/SKILL.md (claude)", out)
         self.assertIn(f"would create  {RECEIPT}", out)
         self.assertIn("Dry run: nothing was written.", out)
         self.assertEqual(sorted(p.name for p in self.root.iterdir()), [".gitignore", "README.md", "src"])
@@ -517,7 +517,7 @@ class CliTextTest(Project):
         write_tree(self.root, {CODEX: "foreign\n"})
         code, out, _ = run_cli("integration", "install", str(self.root), "--agent", "codex")
         self.assertEqual(code, 1)
-        self.assertIn("conflict      .agents/skills/tessri/SKILL.md (codex): a file already exists", out)
+        self.assertIn("conflict      .agents/skills/keika/SKILL.md (codex): a file already exists", out)
         self.assertIn("nothing was written", out)
 
     def test_missing_or_non_directory_project_exits_2(self):
@@ -528,20 +528,20 @@ class CliTextTest(Project):
 
     def test_skill_profiles_share_one_source(self):
         self.assertEqual(PROFILES["claude"].content(), PROFILES["codex"].content())
-        self.assertNotIn(".tessri/report.json", templates.SKILL)
+        self.assertNotIn(".keika/report.json", templates.SKILL)
         self.assertNotIn("uvx", templates.SKILL)
         self.assertIn("unavailable", templates.SKILL)
         self.assertNotIn("--fail-on block     #", templates.SKILL)  # the routine example does not gate
         self.assertIn("do not start every task with a full scan", templates.SKILL)
-        self.assertLess(templates.SKILL.index("tessri impact <path>"), templates.SKILL.index("## Run it"))
+        self.assertLess(templates.SKILL.index("keika impact <path>"), templates.SKILL.index("## Run it"))
 
 
 class SeedAndReportTest(Project):
-    """`config` seeds `.tessri.toml`, which is the user's from the moment it is written; `report` is a managed
+    """`config` seeds `.keika.toml`, which is the user's from the moment it is written; `report` is a managed
     workflow file like a skill."""
 
-    CONFIG = ".tessri.toml"
-    WORKFLOW = ".github/workflows/tessri-report.yml"
+    CONFIG = ".keika.toml"
+    WORKFLOW = ".github/workflows/keika-report.yml"
 
     def states(self) -> dict[str, str]:
         return {r["profile"]: r["state"] for r in status(self.root)["targets"]}
@@ -553,7 +553,7 @@ class SeedAndReportTest(Project):
         self.assertEqual((self.root / self.CONFIG).read_text(), templates.CONFIG)
         workflow = (self.root / self.WORKFLOW).read_text()
         self.assertEqual(workflow, templates.REPORT_WORKFLOW)
-        self.assertIn(f"pip install tessri=={integration.__version__}\n", workflow)
+        self.assertIn(f"pip install keika=={integration.__version__}\n", workflow)
         self.assertEqual({t["profile"]: t["kind"] for t in self.receipt()["targets"]}, {"config": "seed", "report": "file"})
         self.assertEqual(len(doc["notes"]), 2)
         for note in doc["notes"]:
@@ -597,11 +597,11 @@ class SeedAndReportTest(Project):
     def test_the_review_workflow_is_a_managed_file_too(self):
         doc = run(self.root, "install", ["review"])
         self.assertEqual(self.actions(doc), {"review": "create"})
-        path = self.root / ".github/workflows/tessri-review.yml"
+        path = self.root / ".github/workflows/keika-review.yml"
         self.assertEqual(path.read_text(), templates.REVIEW_WORKFLOW)
         self.assertNotIn("running host", doc["notes"][0])
         for text in (templates.REVIEW_WORKFLOW, templates.REPORT_WORKFLOW):
-            self.assertIn(f"pip install tessri=={integration.__version__}\n", text)  # pinned to the Tessri that installed it
+            self.assertIn(f"pip install keika=={integration.__version__}\n", text)  # pinned to the Keika that installed it
             self.assertNotIn("__VERSION__", text)
         self.assertIn("on:\n  pull_request:\n", templates.REVIEW_WORKFLOW)
         self.assertIn("pull-requests: write", templates.REVIEW_WORKFLOW)
@@ -660,7 +660,7 @@ esac
             stub = work / "bin/gh"
             stub.write_text(self.STUB)
             stub.chmod(0o755)
-            (work / "tessri-brief.md").write_text("# Review brief: demo\n\nthe page\n")
+            (work / "keika-brief.md").write_text("# Review brief: demo\n\nthe page\n")
             env = {
                 **os.environ,
                 "PATH": f"{work / 'bin'}{os.pathsep}{os.environ['PATH']}",
@@ -674,17 +674,17 @@ esac
             }
             res = subprocess.run(["bash", "-eo", "pipefail", "-c", comment_script()], cwd=work, env=env, capture_output=True, text=True)
             self.assertEqual(res.returncode, 0, res.stderr)
-            return (work / "log").read_text().splitlines(), (work / "tessri-comment.md").read_text()
+            return (work / "log").read_text().splitlines(), (work / "keika-comment.md").read_text()
 
     def test_the_first_run_posts_and_the_next_updates_in_place(self):
         calls, comment = self.post(existing="")
-        self.assertEqual(comment, "<!-- tessri:review -->\n# Review brief: demo\n\nthe page\n\n_`tessri brief --since origin/main` at 012345678, by [this run](https://example.test/runs/1); updated on every push._\n")
+        self.assertEqual(comment, "<!-- keika:review -->\n# Review brief: demo\n\nthe page\n\n_`keika brief --since origin/main` at 012345678, by [this run](https://example.test/runs/1); updated on every push._\n")
         self.assertEqual(len(calls), 2)
         self.assertTrue(calls[0].startswith("api repos/o/r/issues/12/comments --paginate --jq "))
-        self.assertIn('startswith("<!-- tessri:review -->")', calls[0])
-        self.assertEqual(calls[1], "api --method POST repos/o/r/issues/12/comments -F body=@tessri-comment.md --silent")
+        self.assertIn('startswith("<!-- keika:review -->")', calls[0])
+        self.assertEqual(calls[1], "api --method POST repos/o/r/issues/12/comments -F body=@keika-comment.md --silent")
         calls, _ = self.post(existing="7\n9\n")  # the first comment with the marker is the one
-        self.assertEqual(calls[1], "api --method PATCH repos/o/r/issues/comments/7 -F body=@tessri-comment.md --silent")
+        self.assertEqual(calls[1], "api --method PATCH repos/o/r/issues/comments/7 -F body=@keika-comment.md --silent")
 
 
 if __name__ == "__main__":
@@ -696,18 +696,18 @@ class ServerProfilesTest(Project):
 
     MCP = ".mcp.json"
     VSCODE = ".vscode/mcp.json"
-    COPILOT = ".github/instructions/tessri.instructions.md"
+    COPILOT = ".github/instructions/keika.instructions.md"
 
     def test_install_into_an_empty_project_creates_the_files(self):
         doc = run(self.root, "install", ["mcp", "vscode", "copilot"])
         self.assertEqual(self.actions(doc), {"mcp": "create", "vscode": "create", "copilot": "create"})
-        self.assertEqual(json.loads((self.root / self.MCP).read_text()), {"mcpServers": {"tessri": {"command": "tessri", "args": ["mcp"]}}})
-        self.assertEqual(json.loads((self.root / self.VSCODE).read_text()), {"servers": {"tessri": {"type": "stdio", "command": "tessri", "args": ["mcp"]}}})
+        self.assertEqual(json.loads((self.root / self.MCP).read_text()), {"mcpServers": {"keika": {"command": "keika", "args": ["mcp"]}}})
+        self.assertEqual(json.loads((self.root / self.VSCODE).read_text()), {"servers": {"keika": {"type": "stdio", "command": "keika", "args": ["mcp"]}}})
         copilot = (self.root / self.COPILOT).read_text()
-        self.assertTrue(copilot.startswith('---\napplyTo: "**"\n---\n\n# Tessri\n'))
-        self.assertIn("tessri_impact", copilot)
+        self.assertTrue(copilot.startswith('---\napplyTo: "**"\n---\n\n# Keika\n'))
+        self.assertIn("keika_impact", copilot)
         by = {t["profile"]: t for t in self.receipt()["targets"]}
-        self.assertEqual((by["mcp"]["kind"], by["mcp"]["created"], json.loads(by["mcp"]["span"])), ("key", True, {"command": "tessri", "args": ["mcp"]}))
+        self.assertEqual((by["mcp"]["kind"], by["mcp"]["created"], json.loads(by["mcp"]["span"])), ("key", True, {"command": "keika", "args": ["mcp"]}))
         self.assertEqual(by["vscode"]["dirs_created"], [".vscode"])
         self.assertEqual(by["copilot"]["dirs_created"], [".github", ".github/instructions"])
         self.assertEqual({r["profile"]: r["state"] for r in status(self.root)["targets"]}, {"mcp": "installed-current", "vscode": "installed-current", "copilot": "installed-current"})
@@ -716,7 +716,7 @@ class ServerProfilesTest(Project):
         write_tree(self.root, {self.MCP: '{"mcpServers": {"other": {"command": "x"}}}\n'})
         doc = run(self.root, "install", ["mcp"])
         self.assertEqual(self.actions(doc), {"mcp": "update"})
-        self.assertEqual(json.loads((self.root / self.MCP).read_text()), {"mcpServers": {"other": {"command": "x"}, "tessri": {"command": "tessri", "args": ["mcp"]}}})
+        self.assertEqual(json.loads((self.root / self.MCP).read_text()), {"mcpServers": {"other": {"command": "x"}, "keika": {"command": "keika", "args": ["mcp"]}}})
         self.assertFalse(self.receipt()["targets"][0]["created"])
         run(self.root, "remove", None)
         self.assertEqual(json.loads((self.root / self.MCP).read_text()), {"mcpServers": {"other": {"command": "x"}}})
@@ -728,17 +728,17 @@ class ServerProfilesTest(Project):
         self.assertFalse((self.root / ".vscode").exists())
 
     def test_an_existing_entry_or_an_unreadable_file_is_a_conflict(self):
-        write_tree(self.root, {self.MCP: '{"mcpServers": {"tessri": {"command": "mine"}}}\n', self.VSCODE: '{\n  // comments are allowed here, but not JSON\n  "servers": {}\n}\n'})
+        write_tree(self.root, {self.MCP: '{"mcpServers": {"keika": {"command": "mine"}}}\n', self.VSCODE: '{\n  // comments are allowed here, but not JSON\n  "servers": {}\n}\n'})
         doc = run(self.root, "install", ["mcp", "vscode"])
         self.assertEqual(self.conflicts(doc), {"mcp": "markers", "vscode": "unmanaged"})
         detail = next(c["detail"] for c in doc["conflicts"] if c["profile"] == "vscode")
-        self.assertIn('add the entry by hand: {"servers": {"tessri": {"type": "stdio", "command": "tessri", "args": ["mcp"]}}}', detail)
+        self.assertIn('add the entry by hand: {"servers": {"keika": {"type": "stdio", "command": "keika", "args": ["mcp"]}}}', detail)
         self.assertFalse((self.root / RECEIPT).exists())
         self.assertEqual({r["profile"]: r["state"] for r in status(self.root)["targets"]}, {"mcp": "unmanaged"})  # a file without our entry is nobody's business
 
     def test_an_edited_entry_is_yours(self):
         run(self.root, "install", ["mcp"])
-        write_tree(self.root, {self.MCP: '{"mcpServers": {"tessri": {"command": "tessri", "args": ["mcp", "--root", "."]}}}\n'})
+        write_tree(self.root, {self.MCP: '{"mcpServers": {"keika": {"command": "keika", "args": ["mcp", "--root", "."]}}}\n'})
         self.assertEqual({r["profile"]: r["state"] for r in status(self.root)["targets"]}, {"mcp": "user-modified"})
         self.assertEqual(self.conflicts(run(self.root, "update", None)), {"mcp": "modified"})
         self.assertEqual(self.conflicts(run(self.root, "remove", None)), {"mcp": "modified"})
@@ -749,7 +749,7 @@ class ServerProfilesTest(Project):
         self.assertEqual(self.actions(run(self.root, "update", None)), {"vscode": "unchanged"})
         (self.root / self.VSCODE).unlink()
         self.assertEqual(self.actions(run(self.root, "update", None)), {"vscode": "create"})
-        self.assertEqual(json.loads((self.root / self.VSCODE).read_text())["servers"]["tessri"]["command"], "tessri")
+        self.assertEqual(json.loads((self.root / self.VSCODE).read_text())["servers"]["keika"]["command"], "keika")
 
     PROJECT_FILES = {"cursor": ".cursor/mcp.json", "gemini": ".gemini/settings.json", "junie": ".junie/mcp/mcp.json", "roo": ".roo/mcp.json", "kiro": ".kiro/settings/mcp.json", "warp": ".warp/.mcp.json", "factory": ".factory/mcp.json"}
 
@@ -760,11 +760,11 @@ class ServerProfilesTest(Project):
         for name, rel in self.PROJECT_FILES.items():
             with self.subTest(profile=name):
                 data = json.loads((self.root / rel).read_text())
-                self.assertEqual(data["mcpServers"]["tessri"], {"command": "tessri", "args": ["mcp"]})
+                self.assertEqual(data["mcpServers"]["keika"], {"command": "keika", "args": ["mcp"]})
         gemini = json.loads((self.root / ".gemini/settings.json").read_text())
         self.assertEqual((gemini["theme"], gemini["mcpServers"]["other"]), ("Default", {"command": "x"}))  # the rest of the settings stay
         hosts = {h["host"]: h for h in status(self.root)["hosts"]}
-        self.assertEqual(hosts["Cursor"], {"host": "Cursor", "instructions": None, "server": ".cursor/mcp.json", "next": "tessri integration install --agent agents"})
+        self.assertEqual(hosts["Cursor"], {"host": "Cursor", "instructions": None, "server": ".cursor/mcp.json", "next": "keika integration install --agent agents"})
         self.assertEqual(hosts["Gemini CLI"]["server"], ".gemini/settings.json")
         self.assertIn("GEMINI.md", hosts["Gemini CLI"]["next"])
         self.assertTrue(hosts["Gemini CLI"]["next"].startswith("Gemini CLI reads"))  # no instruction profile to install for it
@@ -780,20 +780,20 @@ class ServerProfilesTest(Project):
 
     def test_status_says_what_each_host_has_and_what_is_next(self):
         hosts = {h["host"]: h for h in status(self.root)["hosts"]}
-        self.assertEqual(hosts["Claude Code"], {"host": "Claude Code", "instructions": None, "server": None, "next": "tessri integration install --agent claude; tessri integration install --agent mcp", "hooks": None})
+        self.assertEqual(hosts["Claude Code"], {"host": "Claude Code", "instructions": None, "server": None, "next": "keika integration install --agent claude; keika integration install --agent mcp", "hooks": None})
         run(self.root, "install", ["claude", "agents", "mcp"])
         doc = status(self.root)
         hosts = {h["host"]: h for h in doc["hosts"]}
         self.assertEqual(hosts["Claude Code"], {"host": "Claude Code", "instructions": SKILL, "server": self.MCP, "next": None, "hooks": None})
         self.assertNotIn("hooks", hosts["Copilot coding agent"])  # no hooks to install for a host that runs none
         self.assertEqual((hosts["Codex"]["instructions"], hosts["Codex"]["server"]), ("AGENTS.md", None))
-        self.assertIn("run `codex mcp add tessri -- tessri mcp`", hosts["Codex"]["next"])
-        self.assertIn('"type": "local", "command": "tessri", "args": ["mcp"], "tools": ["*"]', hosts["Copilot coding agent"]["next"])
-        self.assertEqual(hosts["editors reading .vscode/mcp.json"]["next"], "tessri integration install --agent vscode")
-        from tessri.integration import text
+        self.assertIn("run `codex mcp add keika -- keika mcp`", hosts["Codex"]["next"])
+        self.assertIn('"type": "local", "command": "keika", "args": ["mcp"], "tools": ["*"]', hosts["Copilot coding agent"]["next"])
+        self.assertEqual(hosts["editors reading .vscode/mcp.json"]["next"], "keika integration install --agent vscode")
+        from keika.integration import text
 
         self.assertIn(f"Claude Code: instructions {SKILL}; server .mcp.json; hooks none\n", text(doc))
-        self.assertIn("Codex: instructions AGENTS.md; server none; hooks none; next: run `codex mcp add tessri -- tessri mcp`", text(doc))
+        self.assertIn("Codex: instructions AGENTS.md; server none; hooks none; next: run `codex mcp add keika -- keika mcp`", text(doc))
 
 
 class HookProfilesTest(Project):
@@ -802,7 +802,7 @@ class HookProfilesTest(Project):
     CLAUDE = ".claude/settings.json"
     CODEX_HOOKS = ".codex/hooks.json"
     MINE = {"matcher": "Bash", "hooks": [{"type": "command", "command": "echo mine"}]}
-    INSTALLED = {"hooks": {"PostToolUse": [{"matcher": "Edit|Write", "hooks": [{"type": "command", "command": "tessri hook", "timeout": 60}]}], "Stop": [{"hooks": [{"type": "command", "command": "tessri hook", "timeout": 120}]}]}}
+    INSTALLED = {"hooks": {"PostToolUse": [{"matcher": "Edit|Write", "hooks": [{"type": "command", "command": "keika hook", "timeout": 60}]}], "Stop": [{"hooks": [{"type": "command", "command": "keika hook", "timeout": 120}]}]}}
 
     def read(self, rel: str) -> dict:
         return json.loads((self.root / rel).read_text())
@@ -866,7 +866,7 @@ class HookProfilesTest(Project):
         doc = self.read(self.CODEX_HOOKS)
         doc["hooks"]["PostToolUse"].insert(0, self.MINE)  # a group of your own next to ours is not an edit of ours
         write_tree(self.root, {self.CODEX_HOOKS: json.dumps(doc) + "\n"})
-        newer = {"PostToolUse": {"matcher": "Edit|Write|MultiEdit", "hooks": [{"type": "command", "command": "tessri hook", "timeout": 90}]}, "Stop": templates.HOOKS["Stop"]}
+        newer = {"PostToolUse": {"matcher": "Edit|Write|MultiEdit", "hooks": [{"type": "command", "command": "keika hook", "timeout": 90}]}, "Stop": templates.HOOKS["Stop"]}
         with mock.patch.object(templates, "HOOKS", newer):
             self.assertEqual({r["profile"]: r["state"] for r in status(self.root)["targets"]}, {"codex-hooks": "installed-outdated"})
             self.assertEqual(self.actions(run(self.root, "update", None)), {"codex-hooks": "update"})

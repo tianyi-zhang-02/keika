@@ -1,4 +1,4 @@
-"""Test, on a repository's own pull requests, the claim behind "who can look" in `tessri triage` and `tessri brief`:
+"""Test, on a repository's own pull requests, the claim behind "who can look" in `keika triage` and `keika brief`:
 that the people behind the changed files, the authors apart, are the people who review the change: those who committed
 to them in the last year, most commits first, then those who hold a share of their history.
 
@@ -42,7 +42,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tessri import cache, config, triage  # noqa: E402  (the package in this checkout)
+from keika import cache, config, triage  # noqa: E402  (the package in this checkout)
 
 K = 3  # names a method offers, like triage
 STATES = ("APPROVED", "CHANGES_REQUESTED", "COMMENTED")  # a review in any of these states counts as having looked
@@ -51,7 +51,7 @@ WIDTH = 110
 BOT = re.compile(r"\[bot\]$|^(?:copilot|github-actions|dependabot|coderabbitai|codecov|renovate|pre-commit-ci|svc)|[-_]ci$|nemo-ci", re.I)
 NOREPLY = re.compile(r"^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$")
 METHODS = (
-    ("tessri", "triage: who can look"),
+    ("keika", "triage: who can look"),
     ("recent", "committers to the changed files, last 365 days"),
     ("usual", "busiest committers repo-wide, last 90 days"),
     ("regulars", "triage: the repository's regulars"),
@@ -206,7 +206,7 @@ def score_pull(wt: Path, cfg: config.Config, pr: dict, match: Callable[[str], st
     return {
         "number": pr["number"], "merged_at": pr["merged_at"], "files": len(changed), "lines": sum(f["lines"] for f in t["files"]),
         "actual": actual, "requested": requested, "authors": sorted(authors),
-        "tessri": [login for _, login in offered if login], "tessri_names": [name for name, _ in offered], "unmatched": [name for name, login in offered if not login],
+        "keika": [login for _, login in offered if login], "keika_names": [name for name, _ in offered], "unmatched": [name for name, login in offered if not login],
         "recent": _top(touched, match, authors, k), "usual": _top(busy, match, authors, k),
         "regulars": _logins([p["name"] for p in t["regulars"]["people"]], match, authors, k),
         "no_active_owner": sum(1 for f in t["files"] if f.get("ownership") == "no-active-owner"),
@@ -245,7 +245,7 @@ def score(data: dict, root: Path, k: int = K, limit: int | None = None, log=None
     rows: list[dict] = []
     errors: list[dict] = []
     started = time.time()
-    with tempfile.TemporaryDirectory(prefix="tessri-reviewers-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="keika-reviewers-") as tmp:
         wt = Path(tmp) / "worktree"
         made = subprocess.run(["git", "-C", str(root), "worktree", "add", "--detach", str(wt), pulls[0]["merge"]], capture_output=True, text=True)
         if made.returncode != 0:
@@ -272,9 +272,9 @@ def score(data: dict, root: Path, k: int = K, limit: int | None = None, log=None
     slots = Counter(login for r in judged for login in r["actual"])
     total = sum(slots.values())
     top3 = {login for login, _ in slots.most_common(3)}
-    both = sum(1 for r in judged if set(r["tessri"][:k]) & set(r["actual"]) and set(r["recent"][:k]) & set(r["actual"]))
-    tessri_only = sum(1 for r in judged if set(r["tessri"][:k]) & set(r["actual"]) and not set(r["recent"][:k]) & set(r["actual"]))
-    recent_only = sum(1 for r in judged if set(r["recent"][:k]) & set(r["actual"]) and not set(r["tessri"][:k]) & set(r["actual"]))
+    both = sum(1 for r in judged if set(r["keika"][:k]) & set(r["actual"]) and set(r["recent"][:k]) & set(r["actual"]))
+    keika_only = sum(1 for r in judged if set(r["keika"][:k]) & set(r["actual"]) and not set(r["recent"][:k]) & set(r["actual"]))
+    recent_only = sum(1 for r in judged if set(r["recent"][:k]) & set(r["actual"]) and not set(r["keika"][:k]) & set(r["actual"]))
     unmatched = Counter(n for r in rows for n in r["unmatched"])
     return {
         "repo": data["repo"], "base": data.get("base", "main"), "collected": data.get("collected"), "k": k,
@@ -285,7 +285,7 @@ def score(data: dict, root: Path, k: int = K, limit: int | None = None, log=None
                       "only_top3_share": round(sum(1 for r in judged if set(r["actual"]) <= top3) / len(judged), 3) if judged else None},
         "methods": [dict(metrics(rows, key, "actual", k), label=label) for key, label in METHODS],
         "requested": [dict(metrics(rows, key, "requested", k), label=label) for key, label in METHODS if key != "gatekeepers"],
-        "overlap": {"both": both, "tessri_only": tessri_only, "recent_only": recent_only, "neither": len(judged) - both - tessri_only - recent_only},
+        "overlap": {"both": both, "keika_only": keika_only, "recent_only": recent_only, "neither": len(judged) - both - keika_only - recent_only},
         "unmatched": {"offers": sum(unmatched.values()), "names": len(unmatched), "most": [{"name": n, "offers": c} for n, c in unmatched.most_common(10)]},
         "rows": rows,
     }
@@ -310,7 +310,7 @@ def _table(head: list[str], body: list[list[str]], right: set[int]) -> str:
 def text(result: dict) -> str:
     p, rv = result["pulls"], result["reviewers"]
     out = [
-        f"Tessri reviewer match on {result['repo']} ({p['count']:,} merged pull requests, {p['first']} to {p['last']})",
+        f"Keika reviewer match on {result['repo']} ({p['count']:,} merged pull requests, {p['first']} to {p['last']})",
         "",
         textwrap.fill(
             f"{p['scored']:,} scored; {p['reviewed']:,} had a reviewer other than the authors (bots and service accounts apart), "
@@ -331,7 +331,7 @@ def text(result: dict) -> str:
             f"Who reviews: {rv['distinct']} people took a review slot; the two most frequent took {two} of the slots, "
             f"and {rv['only_top3_share']:.0%} of the judged pull requests were reviewed only by the three most frequent. "
             f"Where git names the people behind the changed files, triage and the plain committer count hit on different pull requests: "
-            f"both {result['overlap']['both']}, triage only {result['overlap']['tessri_only']}, committers only {result['overlap']['recent_only']}, neither {result['overlap']['neither']}.",
+            f"both {result['overlap']['both']}, triage only {result['overlap']['keika_only']}, committers only {result['overlap']['recent_only']}, neither {result['overlap']['neither']}.",
             WIDTH,
         )]
     out += ["", "Against the reviewers GitHub had requested (not yet reviewed when read; a weaker truth):", "",

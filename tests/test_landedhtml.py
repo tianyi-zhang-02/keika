@@ -1,4 +1,4 @@
-"""`tessri/landedhtml.py`: the landed result as one offline page, the figures first."""
+"""`keika/landedhtml.py`: the landed result as one offline page, the figures first."""
 
 import contextlib
 import io
@@ -7,8 +7,8 @@ from datetime import date
 from html.parser import HTMLParser
 
 from test_landed import Branch
-from tessri import landed, landedhtml
-from tessri.cli import main
+from keika import landed, landedhtml
+from keika.cli import main
 
 
 class Nesting(HTMLParser):

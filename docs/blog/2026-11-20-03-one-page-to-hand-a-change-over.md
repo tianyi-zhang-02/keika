@@ -1,16 +1,16 @@
 # One page to hand a change over
 
-A change is done, by an agent or by a person, and someone else has to stand behind it. `tessri brief --since <base>` is the page that person gets. It took longer to decide what the page must not do than what it should show, so this post walks through a real one, section by section, with the rule behind each section and the mistake the rule exists to prevent.
+A change is done, by an agent or by a person, and someone else has to stand behind it. `keika brief --since <base>` is the page that person gets. It took longer to decide what the page must not do than what it should show, so this post walks through a real one, section by section, with the rule behind each section and the mistake the rule exists to prevent.
 
 ![The six parts of the page and the principle each carries: the scope line names the state the evidence describes; Look first orders by two things; the structure is compared on the graph alone; candidates are kept apart from what ran; what has no evidence needs a person; what it cannot see is said with its reason.](figures/brief.svg)
 
 ## Why a page, and not a score or a chat
 
-The reviewer's problem is not a lack of information; it is that the information arrives as a diff, and the diff does not say where to start, who else knows this code, what else the change can reach, or what was actually run. An agent can be asked all of that, and will answer from the diff plus whatever it chooses to read, with the confidence of prose. We wanted the opposite: a page whose every line comes from something the reader can check, that says what it cannot see, and that is the same page whether a person or a workflow asked for it. The brief is assembled from two queries Tessri already had, `triage` and `check`, from one analysis of the base and one of the working tree; it adds nothing of its own except the order of the sections and the decision of what to leave out.
+The reviewer's problem is not a lack of information; it is that the information arrives as a diff, and the diff does not say where to start, who else knows this code, what else the change can reach, or what was actually run. An agent can be asked all of that, and will answer from the diff plus whatever it chooses to read, with the confidence of prose. We wanted the opposite: a page whose every line comes from something the reader can check, that says what it cannot see, and that is the same page whether a person or a workflow asked for it. The brief is assembled from two queries Keika already had, `triage` and `check`, from one analysis of the base and one of the working tree; it adds nothing of its own except the order of the sections and the decision of what to leave out.
 
 ## The scope line: say which state the evidence describes
 
-The page opens like this, from a pull request of Tessri's own repository, where the `review` workflow posted it as a comment:
+The page opens like this, from a pull request of Keika's own repository, where the `review` workflow posted it as a comment:
 
 ```text
 `origin/release-0.3.0` (base 922381dac) to HEAD 788f979b5. 6 code files changed (0 added, 6 modified, 0 deleted),
@@ -18,7 +18,7 @@ The page opens like this, from a pull request of Tessri's own repository, where 
 
 1 commit on the way, by Tianyi Zhang, in their words:
 
-- `788f979b5` The review brief on every pull request: `tessri integration install --agent review` (Tianyi Zhang)
+- `788f979b5` The review brief on every pull request: `keika integration install --agent review` (Tianyi Zhang)
 ```
 
 Three decisions are in those lines. The JSON keeps the full base and head object ids, because *since main* means something different tomorrow; the rendered page shows short prefixes for reading. When there is uncommitted work, the page lists the files it is in, because a commit id does not identify uncommitted contents and a page that silently included them would be describing a state nobody can get back to. And the commits appear with their authors' own subjects, labelled *in their words*: the page never infers what a change was for from the files it touched, because an import graph cannot know intent and a page that guessed would be believed.
@@ -28,8 +28,8 @@ Three decisions are in those lines. The JSON keeps the full base and head object
 ```text
 | # | File                        | Why                   | This change | Owners           | Flags     |
 |---|-----------------------------|-----------------------|-------------|------------------|-----------|
-| 1 | `tessri/cli.py`             | 15 commits in 90 days | +2 -2       | Tianyi Zhang 100% | -         |
-| 2 | `tessri/templates.py`       | 12 commits in 90 days | +81 -3      | Tianyi Zhang 100% | -         |
+| 1 | `keika/cli.py`             | 15 commits in 90 days | +2 -2       | Tianyi Zhang 100% | -         |
+| 2 | `keika/templates.py`       | 12 commits in 90 days | +81 -3      | Tianyi Zhang 100% | -         |
 | 3 | `tests/test_integration.py` | 5 commits in 90 days  | +83 -1      | Tianyi Zhang 100% | test file |
 ```
 
@@ -42,7 +42,7 @@ What the section refuses to do is combine. There is no score, because the one we
 ```text
 No structural findings: the change adds no orphan, cycle, dangling import or unowned code that this analysis can see.
 
-Code outside the change that imports it: **1 file** directly, 0 files through one more step (by area: `tessri` 1).
+Code outside the change that imports it: **1 file** directly, 0 files through one more step (by area: `keika` 1).
 ```
 
 This is `check` on the same analysis: imports of files the change deleted, new cycles, new files nothing reaches, changed code that nobody active maintains, each with its first files and what to do about it, most serious first. The base is read from git's objects into a scratch directory and analysed with the same settings as the working tree. Only the import graph and reachability are compared between the two analyses, never a file's status, confidence or owners: those depend on history, and the base's analysis has less of it by construction, so a comparison would manufacture differences. The sentence for an empty result names what was looked for, so that *no findings* cannot be read as *nothing to worry about*.
@@ -57,7 +57,7 @@ Checks the host ran: none recorded. Record each with `--ran "<command>: <result,
 report with `--report` or a coverage report with `--coverage`.
 ```
 
-This section has two halves that never mix, and the wording is deliberate to the word. The candidate tests are the test files that reach the changed files through imports, nearest first: paths, not results, and the page says so every time. What ran is what the host says ran: a line per check through `--ran`, verbatim, with the command and the exit code; or a JUnit report the host wrote, read through `--report`, which marks each candidate passed, failed, skipped or not run, and says how many of them the report mentions at all; or a coverage report through `--coverage`, which joins the report with the diff and says how many of the lines the change added or changed have a statement the tests executed, which did not, and which changed files the report does not measure. Tessri runs no tests and reads no CI. A page that let *tests that could run* drift into *tests that ran* would be the most dangerous page in the tool.
+This section has two halves that never mix, and the wording is deliberate to the word. The candidate tests are the test files that reach the changed files through imports, nearest first: paths, not results, and the page says so every time. What ran is what the host says ran: a line per check through `--ran`, verbatim, with the command and the exit code; or a JUnit report the host wrote, read through `--report`, which marks each candidate passed, failed, skipped or not run, and says how many of them the report mentions at all; or a coverage report through `--coverage`, which joins the report with the diff and says how many of the lines the change added or changed have a statement the tests executed, which did not, and which changed files the report does not measure. Keika runs no tests and reads no CI. A page that let *tests that could run* drift into *tests that ran* would be the most dangerous page in the tool.
 
 ## Open for a person: where there is no evidence, say so
 
@@ -69,6 +69,6 @@ The page ends with the limits that apply to everything above it: that dependents
 
 ## The budget
 
-The page aims to stay under 800 words. Every list it shortens carries its count, and `--format json` holds the whole `triage` and `check` objects, so selecting for reading filters nothing away: an agent that wants all fifteen candidate tests reads the JSON, a person reads the page. The same page is what `tessri integration install --agent review` posts on every pull request, updated on each push, and what `tessri_brief` returns to an agent that asks over MCP.
+The page aims to stay under 800 words. Every list it shortens carries its count, and `--format json` holds the whole `triage` and `check` objects, so selecting for reading filters nothing away: an agent that wants all fifteen candidate tests reads the JSON, a person reads the page. The same page is what `keika integration install --agent review` posts on every pull request, updated on each push, and what `keika_brief` returns to an agent that asks over MCP.
 
 [The review brief](../guide/brief.html) has a complete sample, every option, and the JSON's shape.

@@ -1,7 +1,7 @@
 # Configuration
 
-`.tessri.toml` (or `[tool.tessri]` in `pyproject.toml`); every flag has a CLI equivalent.
-`tessri integration install --agent config` writes a `.tessri.toml` with every option commented out, to start from.
+`.keika.toml` (or `[tool.keika]` in `pyproject.toml`); every flag has a CLI equivalent.
+`keika integration install --agent config` writes a `.keika.toml` with every option commented out, to start from.
 
 ```toml
 active_days = 90
@@ -25,9 +25,9 @@ Between runs, what the analyzers read from each file is kept in your cache direc
 a second run parses only what changed. On a repository of 1,900 files, 730 of them Python, `scan` took 2.6 seconds
 cold and 0.6 warm, `impact` 2.5 and 0.6, `brief` 4.7 and 1.8. The [hooks](hooks.md) and the [server](mcp.md) run at
 every edit and every call, so for them the warm run is the usual one. The cache changes no number: the same tree and
-history give the same output with it, without it (`--no-cache` on any command, `tessri mcp --no-cache`, or
+history give the same output with it, without it (`--no-cache` on any command, `keika mcp --no-cache`, or
 `cache = false` here) and after the directory is deleted. It is one JSON file per repository, named after the
-repository's git directory so that every worktree shares it, under `TESSRI_CACHE_DIR` when that is set, else
-`$XDG_CACHE_HOME/tessri`, else `~/Library/Caches/tessri` on macOS, `%LOCALAPPDATA%\tessri\cache` on Windows and
-`~/.cache/tessri` elsewhere. Entries no run has used for 30 days are dropped at the next write; nothing is written
+repository's git directory so that every worktree shares it, under `KEIKA_CACHE_DIR` when that is set, else
+`$XDG_CACHE_HOME/keika`, else `~/Library/Caches/keika` on macOS, `%LOCALAPPDATA%\keika\cache` on Windows and
+`~/.cache/keika` elsewhere. Entries no run has used for 30 days are dropped at the next write; nothing is written
 into the repository.

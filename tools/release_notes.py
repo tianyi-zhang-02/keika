@@ -1,7 +1,7 @@
 """The release notes of one version, after checking that it is the version the code states.
 
 `python tools/release_notes.py 0.3.0 --out notes.md` writes the `## 0.3.0 (date)` section of CHANGELOG.md followed by
-the install line, and fails with the reason when `tessri.__version__` or the `version` in pyproject.toml is another
+the install line, and fails with the reason when `keika.__version__` or the `version` in pyproject.toml is another
 number or when the changelog has no dated section for it. The release workflow runs it before anything is built, so a
 tag that does not match the code publishes nothing."""
 
@@ -22,11 +22,11 @@ class ReleaseError(Exception):
 
 def versions(root: Path) -> dict[str, str]:
     """The version each place in the code states, by place."""
-    init = (root / "tessri" / "__init__.py").read_text(encoding="utf-8")
+    init = (root / "keika" / "__init__.py").read_text(encoding="utf-8")
     found = re.search(r'^__version__\s*=\s*"([^"]+)"', init, re.M)
     with (root / "pyproject.toml").open("rb") as f:
         project = tomllib.load(f).get("project", {})
-    return {"tessri/__init__.py": found.group(1) if found else "", "pyproject.toml": str(project.get("version", ""))}
+    return {"keika/__init__.py": found.group(1) if found else "", "pyproject.toml": str(project.get("version", ""))}
 
 
 def section(changelog: str, version: str) -> str:
@@ -51,7 +51,7 @@ def notes(root: Path, version: str) -> str:
         where = ", ".join(f"{place} says {v or 'nothing'}" for place, v in wrong.items())
         raise ReleaseError(f"the tag says {version} but {where}: bump the version in the code first")
     body = section((root / "CHANGELOG.md").read_text(encoding="utf-8"), version)
-    return f"{body}\n```\npip install tessri=={version}\n```\n"
+    return f"{body}\n```\npip install keika=={version}\n```\n"
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -15,9 +15,9 @@ from unittest import mock
 
 from helpers import TempRepo, git, write_tree
 
-from tessri import cache, cli, config, since
-from tessri.analyze import analyze
-from tessri.cache import KEEP_DAYS, REFRESH_DAYS, Store
+from keika import cache, cli, config, since
+from keika.analyze import analyze
+from keika.cache import KEEP_DAYS, REFRESH_DAYS, Store
 
 DAY = 86400.0
 
@@ -90,11 +90,11 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(store.get("n", "a"), 1)
 
     def test_the_directory_follows_the_environment(self):
-        with mock.patch.dict(os.environ, {"TESSRI_CACHE_DIR": "/given/here"}):
+        with mock.patch.dict(os.environ, {"KEIKA_CACHE_DIR": "/given/here"}):
             self.assertEqual(cache.directory(), Path("/given/here"))
         with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": "/xdg"}, clear=False):
-            os.environ.pop("TESSRI_CACHE_DIR", None)
-            self.assertEqual(cache.directory(), Path("/xdg/tessri"))
+            os.environ.pop("KEIKA_CACHE_DIR", None)
+            self.assertEqual(cache.directory(), Path("/xdg/keika"))
 
     def test_digest(self):
         self.assertNotEqual(cache.digest("a"), cache.digest("b"))
@@ -206,7 +206,7 @@ class CommandLineTest(TempRepo):
         git(self.root, "add", ".")
         git(self.root, "commit", "-q", "-m", "one")
         self.file = cache.directory() / f"{cache.repository_key(self.root)}.json"
-        self.assertTrue(str(cache.directory()).startswith(tempfile.gettempdir()) or "TESSRI_CACHE_DIR" in os.environ)
+        self.assertTrue(str(cache.directory()).startswith(tempfile.gettempdir()) or "KEIKA_CACHE_DIR" in os.environ)
         if self.file.exists():
             self.file.unlink()
 
@@ -221,12 +221,12 @@ class CommandLineTest(TempRepo):
         self.assertEqual(self.scan(), 0)
         self.assertTrue(self.file.exists())
         self.file.unlink()
-        (self.root / ".tessri.toml").write_text("cache = false\n", encoding="utf-8")
+        (self.root / ".keika.toml").write_text("cache = false\n", encoding="utf-8")
         self.assertEqual(self.scan(), 0)
         self.assertFalse(self.file.exists())
 
     def test_the_option_is_a_boolean(self):
-        (self.root / ".tessri.toml").write_text("cache = 1\n", encoding="utf-8")
+        (self.root / ".keika.toml").write_text("cache = 1\n", encoding="utf-8")
         with self.assertRaises(config.ConfigError) as caught:
             config.load(self.root)
         self.assertIn("`cache` must be true or false", str(caught.exception))

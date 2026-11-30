@@ -1,11 +1,11 @@
-"""`tessri/companions.py`: the files that usually change with the changed files and are not in this change, read from
+"""`keika/companions.py`: the files that usually change with the changed files and are not in this change, read from
 the commits of the last year up to the base, in `triage` and in the brief."""
 
 import time
 import unittest
 
 from helpers import TempRepo, git, write_tree
-from tessri import brief, companions, config, gitlog, triage
+from keika import brief, companions, config, gitlog, triage
 
 ALICE = ("Alice Adams", "alice@example.com")
 BOT = ("dependabot[bot]", "49699333+dependabot[bot]@users.noreply.github.com")

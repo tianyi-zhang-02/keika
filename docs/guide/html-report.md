@@ -4,7 +4,7 @@ One self-contained page: the overview, the module graph, an impact explorer, own
 light and dark.
 
 ```bash
-tessri scan . --format html --out report.html
+keika scan . --format html --out report.html
 ```
 
 One self-contained file: styles, script and data are inside it, nothing is fetched, and Python renders all
@@ -29,10 +29,10 @@ snapshot revision remain visible; the report is a captured analysis, not a live 
 | Ownership, hotspots, cleanup | the same tables as the Markdown report, with filters on the long ones |
 
 The impact explorer walks the relationship graph embedded in the page. Its evidence selector corresponds to
-`tessri impact --edges all|imports`; its step limit corresponds to `--hops`. Tests compare both policies with
+`keika impact --edges all|imports`; its step limit corresponds to `--hops`. Tests compare both policies with
 the Python implementation for every analyzed file and directory of this repository, including the evidence
 counts and bounded reference examples. Inferred links are disclosed rather than presented as confirmed runtime
 dependencies, and candidate test paths do not record test execution. Two differences: it names the top
 owner of each affected file rather than a rolled-up share, and it is left out (with a note) past 20,000 analysed
-files, where `tessri impact` still works. Status colours are four hues chosen to stay apart under common colour
+files, where `keika impact` still works. Status colours are four hues chosen to stay apart under common colour
 blindness, and every one is repeated in text. Names are escaped everywhere, and emails never reach the page.

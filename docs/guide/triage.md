@@ -4,10 +4,10 @@ Which files of a change should a person look at first, what outside the change c
 to look?
 
 ```bash
-tessri triage --since main                 # a branch, judged from where it parted from main, plus uncommitted work
-tessri triage                              # the same against the default branch: origin/HEAD, else origin/main, origin/master, main or master
-tessri triage --since HEAD                 # only uncommitted work
-tessri triage --since main --format json   # for an agent
+keika triage --since main                 # a branch, judged from where it parted from main, plus uncommitted work
+keika triage                              # the same against the default branch: origin/HEAD, else origin/main, origin/master, main or master
+keika triage --since HEAD                 # only uncommitted work
+keika triage --since main --format json   # for an agent
 ```
 
 Given a change, which of its files should a human look at first, what outside the change can it ripple into, and who
@@ -16,7 +16,7 @@ who maintains it, followed by the code outside the change that imports the chang
 the tests that reach them, and the people who maintain them other than the authors.
 
 ```text
-$ tessri triage --since main
+$ keika triage --since main
 # Change triage: demo
 
 `main` (base 8f9c528cc) to HEAD fc97f1a93. 4 code files changed, **21** lines, in 2 areas; 2 other files (2 lines of config, docs and the like) not ranked.
@@ -98,8 +98,8 @@ checking what it does, and a test can exercise a definition without naming it, t
 dynamic call; test files in the change and deleted files are not searched.
 
 After it, when there are any, one sentence names the files that usually change with the changed files and are not in
-this change: "Usually changed together, not in this change: `docs/guide/brief.md` (with `tessri/brief.py` 9 of 10;
-`tessri/triage.py` 6 of 10 commits), `tests/test_brief.py` (with `tessri/brief.py` 5 of 10 commits)." For each
+this change: "Usually changed together, not in this change: `docs/guide/brief.md` (with `keika/brief.py` 9 of 10;
+`keika/triage.py` 6 of 10 commits), `tests/test_brief.py` (with `keika/brief.py` 5 of 10 commits)." For each
 changed code file, the commits that touched it in the last 365 days up to the base are read (the latest 50, under
 the name each file has now; merge commits, bulk commits of 300 files or more and ignored authors apart), and a
 *companion* is another file in at least half of them, three at least, that still exists and that the change leaves
@@ -126,5 +126,5 @@ they are not already named (merges count: in a merge-commit workflow the person 
 reviewed); and that on both repositories half the reviewing was done by two people, whom git cannot name. Dependents are static imports only: importing `a.b.c`
 does not make a file depend on the package `a`, and dynamic loading and consumers outside the repository are invisible.
 
-`tessri brief --since main` puts this and `check` on one page from one analysis, with the commits and uncommitted
+`keika brief --since main` puts this and `check` on one page from one analysis, with the commits and uncommitted
 files the evidence covers and the checks you ran: [the review brief](brief.md).
