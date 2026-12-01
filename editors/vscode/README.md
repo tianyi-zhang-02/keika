@@ -32,7 +32,9 @@ into the repository.
 - **Commands**, from the editor's or the explorer's context menu under *Keika*, or the command palette:
   *Why this file* (the evidence, as text), *What a change here can reach* (dependents, candidate tests, maintainers),
   *Triage the change*, *What the change did to the structure*, *Review brief* (the change since the base, as
-  Markdown preview), *What landed* (the last 30 days) and *Scan the repository*.
+  Markdown preview), *What landed* (the last 30 days) and *Scan the repository*. Where keika-desk is installed
+  beside Keika (the extension asks `keika app --help` once), also *Open the workstation*: `keika app` started for the
+  folder, kept with the window, and its page opened in the browser; the panel then carries a *Workstation* link.
 
 - **Tools for the chat agent**: `#keikaImpact`, `#keikaWhy`, `#keikaTriage`, `#keikaCheck`, `#keikaBrief`,
   `#keikaLanded`, `#keikaScan` and `#keikaGraph`. Agent mode picks them up by itself; a prompt can name one. Each returns the

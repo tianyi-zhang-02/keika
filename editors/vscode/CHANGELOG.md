@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- *Keika: Open the workstation*, and a *Workstation* link in the panel, where the configured Keika has the `app`
+  command (keika-desk installed beside it; asked once with `keika app --help`): `keika app` started for the folder
+  (once, kept with the window, restarted with the server) and the browser opened on its page. Without the command
+  neither is shown.
 - A panel in the activity bar, one card per moment: *This change* (files changed since the base, the file to read
   first, who can look, the findings, the candidate tests), *Landed* (the changes of the last 30 days, how many a fix
   followed) and *The system* (files with no active owner, files nothing reaches, the bus factor), each with its

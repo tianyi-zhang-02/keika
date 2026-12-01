@@ -90,6 +90,11 @@
         "title": "Scan the repository"
       },
       {
+        "command": "keika.app",
+        "category": "Keika",
+        "title": "Open the workstation"
+      },
+      {
         "command": "keika.restart",
         "category": "Keika",
         "title": "Restart the server"
@@ -175,6 +180,11 @@
         {
           "command": "keika.scan",
           "group": "3_repository@2"
+        },
+        {
+          "command": "keika.app",
+          "group": "3_repository@3",
+          "when": "keika.workstation"
         }
       ],
       "view/title": [
@@ -182,6 +192,12 @@
           "command": "keika.panel.refresh",
           "when": "view == keika.panel",
           "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "keika.app",
+          "when": "keika.workstation"
         }
       ]
     },

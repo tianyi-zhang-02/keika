@@ -2,7 +2,8 @@
 // the same server the lens and the hover ask. It asks when it is first shown, when it comes back into view, after
 // a save in the folder and on request; a card whose question is under way says so; a card the server could not
 // answer says why. "Open the page" opens the moment's page as the commands do; "Hand to the agent" copies the card
-// as a prompt. The panel reads the repository and writes nothing into it.
+// as a prompt; "Workstation", shown where the command has `app` (keika-desk installed), opens the folder's page in the
+// browser. The panel reads the repository and writes nothing into it.
 
 "use strict";
 
@@ -21,7 +22,7 @@ const ASK = {
 class Panel {
   /**
    * @param {{call(folder, name, args): Promise<object>}} servers
-   * @param {{folder(): object | null, several(): boolean, sinceArgs(): object, open(folder, page): Promise<void>, log(line: string): void}} host
+   * @param {{folder(): object | null, several(): boolean, sinceArgs(): object, open(folder, page): Promise<void>, app(folder): Promise<void>, log(line: string): void}} host
    */
   constructor(servers, host) {
     this.servers = servers;
@@ -31,6 +32,13 @@ class Panel {
     this.results = {}; // page -> {json, at} | {error, at}
     this.asking = null; // the refresh under way
     this.timer = null;
+    this.workstation = false; // whether the header links to the workstation
+  }
+
+  setWorkstation(there) {
+    if (this.workstation === Boolean(there)) return;
+    this.workstation = Boolean(there);
+    this.render();
   }
 
   resolveWebviewView(view) {
@@ -110,6 +118,7 @@ class Panel {
     this.view.webview.html = cards.render({
       folder: this.folder ? this.folder.name : null,
       several: this.host.several(),
+      workstation: this.workstation,
       cards: this.folder ? cards.cards(results, now) : [],
       nonce: crypto.randomBytes(16).toString("base64"),
     });
@@ -121,6 +130,8 @@ class Panel {
       await this.refresh();
     } else if (message.act === "open" && cards.PAGES.includes(message.page) && this.folder) {
       await this.host.open(this.folder, message.page);
+    } else if (message.act === "app" && this.folder) {
+      await this.host.app(this.folder);
     } else if (message.act === "copy" && typeof message.text === "string" && message.text) {
       await vscode.env.clipboard.writeText(message.text);
       vscode.window.setStatusBarMessage("Keika: copied as a prompt", 2500);

@@ -1,6 +1,7 @@
 // Keika in the editor: a code lens over each code file, a hover over each definition, what the uncommitted work
 // did to the structure as problems on the files concerned, a panel with one card per moment (this change, what
-// landed, the system), the questions as commands and as tools for the chat agent. Everything shown comes from
+// landed, the system), the questions as commands and as tools for the chat agent, and, where keika-desk is installed
+// beside Keika, its workstation (`keika app`, the page in the browser) a command away. Everything shown comes from
 // one `keika mcp` child per workspace folder, the same server an agent would
 // talk to, so the editor and the agent see the same numbers. The extension never edits code and never writes into
 // the repository.
@@ -11,6 +12,7 @@ const vscode = require("vscode");
 const path = require("path");
 const { Client, ServerError } = require("./lib/client");
 const { Panel } = require("./lib/panel");
+const { Apps } = require("./lib/app");
 const facts = require("./lib/facts");
 const problems = require("./lib/problems");
 const { TOOLS } = require("./lib/tools");
@@ -23,6 +25,8 @@ const MEMO_MS = 60_000; // a file's facts are asked again after this, or at once
 const PROBLEMS_DELAY_MS = 1500; // how long after a save (or activation) the structure of the change is checked again
 const SEVERITY = { block: "Error", warn: "Warning", info: "Information" }; // the check's words, the editor's levels
 const INSTALL = "https://github.com/tianyi-zhang-02/keika#install";
+const WORKSTATION_KEY = "keika.workstation"; // the context key: the configured command has `app`
+const WORKSTATION_MISSING = "the workstation is the `keika app` command, which keika-desk adds when it is installed beside Keika; this Keika does not have it.";
 
 function settings() {
   return vscode.workspace.getConfiguration("keika");
@@ -426,11 +430,36 @@ function activate(context) {
   const lenses = new LensProvider(fileFacts);
   const structure = new Problems(servers, output);
   const selector = LANGUAGES.map((language) => ({ language, scheme: "file" }));
+  const apps = new Apps(output, commandLine);
+
+  /** The workstation of a folder in the browser: `keika app` started for it when it is not running yet. */
+  async function openWorkstation(folder) {
+    if (!(await apps.available())) {
+      vscode.window.showInformationMessage(`Keika: ${WORKSTATION_MISSING}`);
+      return;
+    }
+    try {
+      await apps.open(folder);
+    } catch (err) {
+      vscode.window.showErrorMessage(`Keika: ${err.message}`);
+    }
+  }
+
+  /** Ask the command whether it has the workstation, and show or hide the menu entry and the panel's link. */
+  function findWorkstation() {
+    return apps.available().then((there) => {
+      vscode.commands.executeCommand("setContext", WORKSTATION_KEY, there);
+      panel.setWorkstation(there);
+      return there;
+    });
+  }
+
   const panel = new Panel(servers, {
     folder: panelFolder,
     several: () => (vscode.workspace.workspaceFolders || []).length > 1,
     sinceArgs,
     open: (folder, kind) => openMoment(folder, kind),
+    app: openWorkstation,
     log: (line) => output.appendLine(line),
   });
 
@@ -502,13 +531,19 @@ function activate(context) {
       const folder = folderForCommand();
       if (folder) await openMoment(folder, "scan");
     },
+    "keika.app": async () => {
+      const folder = folderForCommand();
+      if (folder) await openWorkstation(folder);
+    },
     "keika.panel.refresh": () => panel.refresh().catch(() => {}),
     "keika.restart": () => {
       servers.restart();
+      apps.restart();
       fileFacts.forget(null);
       lenses.refresh();
       structure.scheduleAll(0);
       panel.forget();
+      findWorkstation();
     },
     "keika.showLog": () => output.show(true),
   };
@@ -518,6 +553,7 @@ function activate(context) {
     servers,
     structure,
     panel,
+    apps,
     vscode.window.registerWebviewViewProvider(VIEW, panel),
     vscode.workspace.registerTextDocumentContentProvider(SCHEME, pages),
     vscode.languages.registerHoverProvider(selector, hover),
@@ -535,6 +571,7 @@ function activate(context) {
     vscode.workspace.onDidChangeWorkspaceFolders((event) => {
       for (const folder of event.removed) {
         servers.drop(folder);
+        apps.stop(folder);
         fileFacts.forget(folder);
         structure.clear(folder);
         if (panel.folder && panel.folder.uri.toString() === folder.uri.toString()) panel.forget();
@@ -551,6 +588,7 @@ function activate(context) {
     }),
   );
   structure.scheduleAll();
+  findWorkstation();
 
   if (vscode.lm && typeof vscode.lm.registerTool === "function") {
     for (const tool of TOOLS) {
@@ -578,7 +616,7 @@ function activate(context) {
     }
   }
 
-  return { servers, fileFacts, pages, hover, lenses, structure, panel, commands, folderFor, definitionAt }; // for the tests
+  return { servers, apps, findWorkstation, fileFacts, pages, hover, lenses, structure, panel, commands, folderFor, definitionAt }; // for the tests
 }
 
 function deactivate() {}
