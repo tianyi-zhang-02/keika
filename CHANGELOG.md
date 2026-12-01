@@ -10,6 +10,15 @@ Dates are the day a version was tagged.
   factor). Each card names its command and when it was asked, opens the page, and *Hand to the agent* copies the card
   as a prompt; the cards are asked again after a save. The panel wears the editor's colours and reads the same
   server as the lens and the hover. Two commands come with it, *What landed* and *Scan the repository*.
+- **Copilot reads the skill, and its cloud agent and code review get the tools.** `keika integration install --agent
+  copilot` now writes `.github/skills/keika/SKILL.md`, the skill Claude Code and Codex get, where Copilot's CLI, VS
+  Code, app, cloud agent and code review read it; the path-scoped instructions file it wrote before
+  (`.github/instructions/keika.instructions.md`, the whole skill in every request) is gone, and a receipt that still
+  records it has to be removed with the previous version first. The install's note and `integration status` print the
+  JSON to paste into the repository's MCP settings (Settings, Copilot, MCP servers), which the cloud agent and code
+  review share; code review uses only tools that declare themselves read-only, which all of Keika's do.
+  `--agent copilot-setup` writes `.github/workflows/copilot-setup-steps.yml`, the job both run before they start,
+  which installs the Keika that wrote it, so that the server and the hooks of `copilot-hooks` exist there.
 - **The hooks reach Copilot, Cursor, Kiro and Antigravity.** `keika integration install --agent copilot-hooks` writes
   `.github/hooks/keika.json`, which Copilot's CLI, VS Code and its cloud agent read; `cursor-hooks` adds one entry per
   event to `.cursor/hooks.json` and `kiro-hooks` writes `.kiro/hooks/keika.json`. The plugin carries Copilot's hooks in

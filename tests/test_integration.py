@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -15,7 +16,7 @@ from unittest import mock
 
 from helpers import TempRepo, write_tree
 
-from keika import integration, templates
+from keika import __version__, integration, templates
 from keika.cli import main
 from keika.integration import BEGIN, END, LOCK, PROFILES, RECEIPT, IntegrationError, run, status
 
@@ -528,6 +529,15 @@ class CliTextTest(Project):
 
     def test_skill_profiles_share_one_source(self):
         self.assertEqual(PROFILES["claude"].content(), PROFILES["codex"].content())
+        self.assertEqual(PROFILES["copilot"].content(), PROFILES["claude"].content())
+        # the frontmatter within every host's limits: a lowercase, hyphenated name of 64 characters at most, which is the directory's; a description of 1,024 at most
+        front = templates.SKILL.split("---\n")[1].splitlines()
+        name = next(line for line in front if line.startswith("name: "))[len("name: "):]
+        description = next(line for line in front if line.startswith("description: "))[len("description: "):]
+        self.assertTrue(re.fullmatch(r"[a-z0-9-]{1,64}", name), name)
+        self.assertLessEqual(len(description), 1024)
+        for profile in ("claude", "codex", "copilot"):
+            self.assertEqual(pathlib.PurePosixPath(PROFILES[profile].path).parent.name, name, profile)
         self.assertNotIn(".keika/report.json", templates.SKILL)
         self.assertNotIn("uvx", templates.SKILL)
         self.assertIn("unavailable", templates.SKILL)
@@ -542,9 +552,29 @@ class SeedAndReportTest(Project):
 
     CONFIG = ".keika.toml"
     WORKFLOW = ".github/workflows/keika-report.yml"
+    SETUP = ".github/workflows/copilot-setup-steps.yml"
 
     def states(self) -> dict[str, str]:
         return {r["profile"]: r["state"] for r in status(self.root)["targets"]}
+
+    def test_copilot_setup_is_a_managed_workflow_that_installs_this_keika(self):
+        doc = run(self.root, "install", ["copilot-setup"])
+        self.assertEqual(self.actions(doc), {"copilot-setup": "create"})
+        text = (self.root / self.SETUP).read_text()
+        self.assertEqual(text, templates.COPILOT_SETUP)
+        self.assertIn("\n  copilot-setup-steps:\n", text)  # the one job name Copilot picks up
+        self.assertIn(f"pip install keika=={__version__}\n", text)
+        self.assertIn("      - .github/workflows/copilot-setup-steps.yml\n", text)
+        self.assertTrue(doc["notes"][0].startswith("copilot-setup: the job runs before Copilot's cloud agent and code review start"), doc["notes"])
+        self.assertTrue(doc["notes"][0].endswith("hooks of .github/hooks/keika.json."), doc["notes"])  # not a host's file: no clause about a host seeing it
+        self.assertEqual(self.states(), {"copilot-setup": "installed-current"})
+        with mock.patch.object(templates, "COPILOT_SETUP", templates.COPILOT_SETUP.replace(__version__, "9.9.9")):
+            self.assertEqual(self.states(), {"copilot-setup": "installed-outdated"})  # a newer Keika pins itself
+            self.assertEqual(self.actions(run(self.root, "update", None)), {"copilot-setup": "update"})
+            self.assertIn("keika==9.9.9", (self.root / self.SETUP).read_text())
+        write_tree(self.root, {self.SETUP: "name: mine\n"})
+        self.assertEqual(self.states(), {"copilot-setup": "user-modified"})
+        self.assertEqual(self.conflicts(run(self.root, "remove", None)), {"copilot-setup": "modified"})
 
     def test_install_writes_the_starter_configuration_and_the_workflow(self):
         doc = run(self.root, "install", ["config", "report"])
@@ -692,24 +722,25 @@ if __name__ == "__main__":
 
 
 class ServerProfilesTest(Project):
-    """The `mcp` and `vscode` profiles add one entry to a JSON file hosts read; `copilot` is a file of its own."""
+    """The `mcp` and `vscode` profiles add one entry to a JSON file hosts read; `copilot` is the skill where Copilot reads it."""
 
     MCP = ".mcp.json"
     VSCODE = ".vscode/mcp.json"
-    COPILOT = ".github/instructions/keika.instructions.md"
+    COPILOT = ".github/skills/keika/SKILL.md"
 
     def test_install_into_an_empty_project_creates_the_files(self):
         doc = run(self.root, "install", ["mcp", "vscode", "copilot"])
         self.assertEqual(self.actions(doc), {"mcp": "create", "vscode": "create", "copilot": "create"})
         self.assertEqual(json.loads((self.root / self.MCP).read_text()), {"mcpServers": {"keika": {"command": "keika", "args": ["mcp"]}}})
         self.assertEqual(json.loads((self.root / self.VSCODE).read_text()), {"servers": {"keika": {"type": "stdio", "command": "keika", "args": ["mcp"]}}})
-        copilot = (self.root / self.COPILOT).read_text()
-        self.assertTrue(copilot.startswith('---\napplyTo: "**"\n---\n\n# Keika\n'))
-        self.assertIn("keika_impact", copilot)
+        self.assertEqual((self.root / self.COPILOT).read_text(), templates.SKILL)  # the skill Claude Code and Codex get, where Copilot's CLI, VS Code, cloud agent and code review read it
+        note = next(n for n in doc["notes"] if n.startswith("copilot:"))
+        self.assertIn('"mcpServers": {"keika": {"type": "local", "command": "keika", "args": ["mcp"], "tools": ["*"]}}', note)  # the JSON to paste into the repository's MCP settings
+        self.assertIn("`copilot-setup`", note)
         by = {t["profile"]: t for t in self.receipt()["targets"]}
         self.assertEqual((by["mcp"]["kind"], by["mcp"]["created"], json.loads(by["mcp"]["span"])), ("key", True, {"command": "keika", "args": ["mcp"]}))
         self.assertEqual(by["vscode"]["dirs_created"], [".vscode"])
-        self.assertEqual(by["copilot"]["dirs_created"], [".github", ".github/instructions"])
+        self.assertEqual(by["copilot"]["dirs_created"], [".github", ".github/skills", ".github/skills/keika"])
         self.assertEqual({r["profile"]: r["state"] for r in status(self.root)["targets"]}, {"mcp": "installed-current", "vscode": "installed-current", "copilot": "installed-current"})
 
     def test_an_existing_configuration_gets_one_entry_and_keeps_the_rest(self):
@@ -790,7 +821,8 @@ class ServerProfilesTest(Project):
         self.assertEqual((hosts["Codex"]["instructions"], hosts["Codex"]["server"]), ("AGENTS.md", None))
         self.assertIn("run `codex mcp add keika -- keika mcp`", hosts["Codex"]["next"])
         self.assertIn('"type": "local", "command": "keika", "args": ["mcp"], "tools": ["*"]', hosts["Copilot"]["next"])
-        self.assertTrue(hosts["Copilot"]["next"].startswith("for the cloud agent, paste"), hosts["Copilot"]["next"])
+        self.assertTrue(hosts["Copilot"]["next"].startswith("for the cloud agent and code review, paste into the repository's settings, Copilot, MCP servers:"), hosts["Copilot"]["next"])
+        self.assertIn("--agent copilot-setup", hosts["Copilot"]["next"])
         self.assertEqual(hosts["editors reading .vscode/mcp.json"]["next"], "keika integration install --agent vscode")
         from keika.integration import text
 

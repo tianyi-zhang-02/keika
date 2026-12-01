@@ -1,20 +1,21 @@
 # Integration: skills, AGENTS.md, MCP, hooks, configuration, workflows
 
-`keika integration` installs the agent skill for Claude Code or Codex, one marked block in `AGENTS.md`, Copilot's
-instructions file, the entry that points a host at the [MCP server](mcp.md), the [hooks](hooks.md) Claude Code or
-Codex runs, a starter configuration file, a weekly report workflow or the review brief on every pull request, with a
-receipt, and takes it out again.
+`keika integration` installs the agent skill for Claude Code, Codex or Copilot, one marked block in `AGENTS.md`, the
+entry that points a host at the [MCP server](mcp.md), the [hooks](hooks.md) five hosts run, a starter configuration
+file, the workflow that installs Keika where Copilot's cloud agent and code review run, a weekly report workflow or
+the review brief on every pull request, with a receipt, and takes it out again.
 
 ```bash
 keika integration install --agent claude --agent codex --dry-run   # show the plan, write nothing
 keika integration install --agent claude --agent codex             # project skills for Claude Code and Codex
 keika integration install --agent agents                           # one marked block in AGENTS.md
-keika integration install --agent copilot                          # Copilot's instructions file
+keika integration install --agent copilot                          # the skill where Copilot reads it: CLI, VS Code, cloud agent, code review
 keika integration install --agent mcp --agent vscode               # .mcp.json and .vscode/mcp.json entries for the server
 keika integration install --agent cursor --agent gemini             # the same entry in Cursor's and Gemini CLI's project files; also junie, roo, kiro, warp, factory
 keika integration install --agent claude-hooks --agent codex-hooks # the hooks each host runs: impact after an edit, findings at a stop
 keika integration install --agent copilot-hooks --agent cursor-hooks --agent kiro-hooks # the same, in the files Copilot, Cursor and Kiro read
 keika integration install --agent config                           # a .keika.toml with every option commented out, to start from
+keika integration install --agent copilot-setup                    # the workflow that installs Keika where Copilot's cloud agent and code review run
 keika integration install --agent report                           # a weekly scan workflow that keeps the report
 keika integration install --agent review                           # the brief as one comment on every pull request
 keika integration status                                           # what is installed and whether it changed
@@ -26,7 +27,7 @@ Every form takes the project root as `--repo PATH` or as its first argument (def
 
 `integration` keeps a receipt, `.keika-integration.json`, at the project root: which profiles are installed
 (`claude` writes `.claude/skills/keika/SKILL.md`, `codex` writes `.agents/skills/keika/SKILL.md`, `agents`
-inserts one marked block into `AGENTS.md`, `copilot` writes `.github/instructions/keika.instructions.md`, `mcp`
+inserts one marked block into `AGENTS.md`, `copilot` writes `.github/skills/keika/SKILL.md`, `mcp`
 adds the `mcpServers.keika` entry to `.mcp.json`, `vscode` the `servers.keika` entry to `.vscode/mcp.json`, `cursor`,
 `gemini`, `junie`, `roo`, `kiro`, `warp` and `factory` the `.mcp.json` entry to the project file each of those hosts
 reads (`.cursor/mcp.json`, `.gemini/settings.json`, `.junie/mcp/mcp.json`, `.roo/mcp.json`, `.kiro/settings/mcp.json`,
@@ -34,8 +35,8 @@ reads (`.cursor/mcp.json`, `.gemini/settings.json`, `.junie/mcp/mcp.json`, `.roo
 `claude-hooks` adds Keika's two hook groups to `.claude/settings.json`, `codex-hooks` to `.codex/hooks.json` and
 `cursor-hooks` to `.cursor/hooks.json`, `copilot-hooks` writes `.github/hooks/keika.json` and `kiro-hooks`
 `.kiro/hooks/keika.json`,
-`config` writes `.keika.toml`, `report` writes `.github/workflows/keika-report.yml` and `review` writes
-`.github/workflows/keika-review.yml`),
+`config` writes `.keika.toml`, `copilot-setup` writes `.github/workflows/copilot-setup-steps.yml`, `report` writes
+`.github/workflows/keika-report.yml` and `review` writes `.github/workflows/keika-review.yml`),
 the hash of every file it wrote, the exact bytes it inserted into `AGENTS.md`, the entry or the hook groups it added
 to a JSON file and the directories it created. Only what the receipt records is ever updated or removed. A file that
 already exists is a conflict, even when it is byte-identical to the template; a recorded file you edited is yours
@@ -66,7 +67,7 @@ Keika's own among the ones those hosts read. Each entry runs `keika hook` with t
 comes back in the host's JSON. What the hooks say, when they are silent, what they cost and how the hosts guard
 them is on the [hooks page](hooks.md).
 
-Three profiles are not an agent's. `config` seeds `.keika.toml` with every option commented out, and the file is
+Four profiles are not an agent's. `config` seeds `.keika.toml` with every option commented out, and the file is
 yours from the moment it is written: `status` reports it `installed-current` whatever it says, `update` never
 rewrites it, a deleted one is forgotten rather than recreated, and `remove` deletes it only while it is untouched
 and otherwise just stops recording it. An existing `.keika.toml` is a conflict for `install` and is never listed as
@@ -87,6 +88,13 @@ The repository is also a [plugin](plugins.md) for Claude Code, Codex, Copilot, V
 the same skill and server, and in Claude Code, Codex, Copilot and Antigravity the hooks, for every project in one
 install, with nothing written
 into the project.
+
+`copilot-setup` writes `.github/workflows/copilot-setup-steps.yml`, the job Copilot's cloud agent and code review run
+before they start (it has to be called `copilot-setup-steps`, and the file counts once it is on the default branch).
+It installs the Keika that wrote it, so that the `keika mcp` server pasted into the repository's MCP settings and the
+hooks of `copilot-hooks` exist there; like the other workflows it is pinned, refreshed by `update` and yours once
+edited. A repository that has the file already keeps it, as with every file: add `pip install keika` to its steps by
+hand.
 
 Copyable recipes for CI artifacts, SARIF uploads, gates and test selection are in
 [workflow-recipes.md](../workflow-recipes.md).

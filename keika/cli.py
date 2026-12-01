@@ -364,7 +364,7 @@ def build_parser() -> argparse.ArgumentParser:
         _add_root(p, positional=True)
         p.add_argument("--format", choices=("text", "json"), default="text")
         if op != "status":
-            p.add_argument("--agent", action="append", choices=tuple(integration.PROFILES), metavar="{" + ",".join(integration.PROFILES) + "}", help="profile to act on, repeatable (an agent's instructions, a host's server entry, `claude-hooks`, `codex-hooks`, `copilot-hooks`, `cursor-hooks` or `kiro-hooks` for the hooks a host runs, `config` for a starter .keika.toml, `report` for a weekly scan workflow, `review` for the brief on every pull request); install needs at least one, update and remove default to every recorded profile")
+            p.add_argument("--agent", action="append", choices=tuple(integration.PROFILES), metavar="{" + ",".join(integration.PROFILES) + "}", help="profile to act on, repeatable (an agent's instructions, a host's server entry, `claude-hooks`, `codex-hooks`, `copilot-hooks`, `cursor-hooks` or `kiro-hooks` for the hooks a host runs, `config` for a starter .keika.toml, `copilot-setup` for the workflow that installs Keika where Copilot's cloud agent and code review run, `report` for a weekly scan workflow, `review` for the brief on every pull request); install needs at least one, update and remove default to every recorded profile")
             p.add_argument("--dry-run", action="store_true", help="show the plan without writing anything")
         p.set_defaults(func=_cmd_integration)
     return parser
