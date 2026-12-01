@@ -4,6 +4,12 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- **The VS Code extension has a panel.** In the activity bar, one card per moment: this change (files changed since
+  the base, the file to read first, who can look, the findings, the candidate tests), what landed in the last 30 days
+  (and how many changes a fix followed) and the system (files with no active owner, files nothing reaches, the bus
+  factor). Each card names its command and when it was asked, opens the page, and *Hand to the agent* copies the card
+  as a prompt; the cards are asked again after a save. The panel wears the editor's colours and reads the same
+  server as the lens and the hover. Two commands come with it, *What landed* and *Scan the repository*.
 - **The hooks reach Copilot, Cursor, Kiro and Antigravity.** `keika integration install --agent copilot-hooks` writes
   `.github/hooks/keika.json`, which Copilot's CLI, VS Code and its cloud agent read; `cursor-hooks` adds one entry per
   event to `.cursor/hooks.json` and `kiro-hooks` writes `.kiro/hooks/keika.json`. The plugin carries Copilot's hooks in

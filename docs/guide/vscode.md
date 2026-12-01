@@ -1,7 +1,7 @@
 # In the editor: the VS Code extension
 
-The questions Keika answers, where the code is read: a line over each file, a hover over each definition, the
-commands, and the same questions as tools for the chat agent. The extension is in
+The questions Keika answers, where the code is read: a line over each file, a hover over each definition, a panel
+with one card per moment, the commands, and the same questions as tools for the chat agent. The extension is in
 [`editors/vscode`](../../editors/vscode/README.md), with no dependency of its own; it runs `keika` and shows what
 it says. It never edits code and never writes into the repository.
 
@@ -12,7 +12,8 @@ it says. It never edits code and never writes into the repository.
 | over each Python, JavaScript or TypeScript file | `Keika: 8 dependents (5 direct) · 24 candidate tests · maintained by Tianyi Zhang 100% · last commit 2026-11-23` | `keika impact <file>`, `keika why <file>` |
 | over the name of a function, class or method | which reaching tests name the definition, or that none does, or that its name was not searched; then the file's status and reachability, who maintains it and since when, how many code files depend on it and how many tests reach it, two links | `why`'s `definitions`, and the same two objects |
 | in the Problems panel, on the files the change concerns | what the uncommitted work did to the structure: a deleted file still imported (an error, at the import), a new file nothing reaches, the import that closes a new cycle, a document or config still naming a deleted file, changed code nobody active maintains; the status bar counts them (`Keika: 1 block · 2 warn`) and opens the page | `keika check --since <base>`, again after each save |
-| the *Keika* context menu, the command palette | *Why this file*, *What a change here can reach*, *Triage the change*, *What the change did to the structure*, *Review brief*, as read-only pages | `why`, `impact`, `triage`, `check`, `brief` |
+| the Keika panel, in the activity bar | one card per moment: *This change* (files changed since the base, the file to read first, who can look, the findings, the candidate tests), *Landed* (the changes of the last 30 days, how many a fix followed) and *The system* (files with no active owner, files nothing reaches, the bus factor); each names its command and when it was asked, opens the page, and *Hand to the agent* copies the card as a prompt | `keika brief`, `keika landed --days 30`, `keika scan`, again after a save and when the panel is shown |
+| the *Keika* context menu, the command palette | *Why this file*, *What a change here can reach*, *Triage the change*, *What the change did to the structure*, *Review brief*, *What landed*, *Scan the repository*, as read-only pages | `why`, `impact`, `triage`, `check`, `brief`, `landed`, `scan` |
 | the chat agent | `#keikaImpact`, `#keikaWhy`, `#keikaTriage`, `#keikaCheck`, `#keikaBrief`, `#keikaScan`, `#keikaGraph` | the [MCP tools](mcp.md), one to one |
 
 A test *names* a definition when the identifier appears in the test's code, strings and comments apart: a mention,
@@ -32,7 +33,10 @@ Protocol's standard-input transport, as an agent would, so the editor and the ag
 question analyses the repository; while the checkout is unchanged the server reuses that analysis and the rest cost
 milliseconds. A save in the folder asks again, and a second and a half after the last save the structure of the
 change is checked again (`keika_check`, which always reads afresh), once per folder. The server stays with the
-window; *Keika: Restart the server* starts it afresh and *Keika: Show the log* shows what it said.
+window; *Keika: Restart the server* starts it afresh and *Keika: Show the log* shows what it said. The panel's three
+cards are the brief, `landed` and `scan` of the folder in view (the active editor's, else the window's first), asked
+together when the panel is shown and again after a save; its page carries a content security policy and uses the
+editor's colour variables only, so it looks native in every theme and in every editor built on VS Code.
 
 ## Install and settings
 

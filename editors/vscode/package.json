@@ -39,7 +39,8 @@
     "onLanguage:javascript",
     "onLanguage:javascriptreact",
     "onLanguage:typescript",
-    "onLanguage:typescriptreact"
+    "onLanguage:typescriptreact",
+    "onView:keika.panel"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -79,6 +80,16 @@
         "title": "Review brief"
       },
       {
+        "command": "keika.landed",
+        "category": "Keika",
+        "title": "What landed"
+      },
+      {
+        "command": "keika.scan",
+        "category": "Keika",
+        "title": "Scan the repository"
+      },
+      {
         "command": "keika.restart",
         "category": "Keika",
         "title": "Restart the server"
@@ -87,6 +98,12 @@
         "command": "keika.showLog",
         "category": "Keika",
         "title": "Show the log"
+      },
+      {
+        "command": "keika.panel.refresh",
+        "category": "Keika",
+        "title": "Refresh the panel",
+        "icon": "$(refresh)"
       }
     ],
     "submenus": [
@@ -95,6 +112,25 @@
         "label": "Keika"
       }
     ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "keika",
+          "title": "Keika",
+          "icon": "media/keika.svg"
+        }
+      ]
+    },
+    "views": {
+      "keika": [
+        {
+          "type": "webview",
+          "id": "keika.panel",
+          "name": "Keika",
+          "contextualTitle": "Keika"
+        }
+      ]
+    },
     "menus": {
       "editor/context": [
         {
@@ -131,6 +167,21 @@
         {
           "command": "keika.brief",
           "group": "2_change@3"
+        },
+        {
+          "command": "keika.landed",
+          "group": "3_repository@1"
+        },
+        {
+          "command": "keika.scan",
+          "group": "3_repository@2"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "keika.panel.refresh",
+          "when": "view == keika.panel",
+          "group": "navigation"
         }
       ]
     },

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A panel in the activity bar, one card per moment: *This change* (files changed since the base, the file to read
+  first, who can look, the findings, the candidate tests), *Landed* (the changes of the last 30 days, how many a fix
+  followed) and *The system* (files with no active owner, files nothing reaches, the bus factor), each with its
+  command and when it was asked, a link to the page and *Hand to the agent*, which copies the card as a prompt. The
+  cards are asked again after a save and when the panel comes back into view. Two commands with it, *What landed*
+  and *Scan the repository*, and *Refresh the panel*.
 - The extension follows the tool's new name: `tessri.*` commands and settings are `keika.*`, and the chat tools are
   `#keikaScan` ... `#keikaLanded`.
 

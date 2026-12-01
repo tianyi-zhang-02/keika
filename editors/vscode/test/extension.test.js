@@ -2,8 +2,8 @@
 
 // The extension against a fake `vscode` and the real server on this repository: what activation registers, that
 // `package.json` agrees with the code, where a hover appears, what the lens and the hover say, what a chat tool
-// returns, what a command opens, how a missing command is reported, and, on a second folder with a change in it,
-// which problems appear on which files and lines.
+// returns, what a command opens, what the panel's cards say, how a missing command is reported, and, on a second
+// folder with a change in it, which problems appear on which files and lines.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -91,8 +91,9 @@ function changedRepository() {
   return root;
 }
 
-test("activation registers the commands, the two providers for the five languages, the page scheme and the tools", () => {
-  assert.deepEqual(Object.keys(vscode.registered.commands).sort(), ["keika.brief", "keika.check", "keika.impact", "keika.restart", "keika.showLog", "keika.triage", "keika.why"]);
+test("activation registers the commands, the two providers for the five languages, the page scheme, the panel and the tools", () => {
+  assert.deepEqual(Object.keys(vscode.registered.commands).sort(), ["keika.brief", "keika.check", "keika.impact", "keika.landed", "keika.panel.refresh", "keika.restart", "keika.scan", "keika.showLog", "keika.triage", "keika.why"]);
+  assert.ok(vscode.registered.views[extension.VIEW], "the panel");
   assert.deepEqual(vscode.registered.hovers[0].selector.map((s) => s.language), extension.LANGUAGES);
   assert.deepEqual(vscode.registered.lenses[0].selector.map((s) => s.language), extension.LANGUAGES);
   assert.ok(vscode.registered.content[extension.SCHEME]);
@@ -104,7 +105,10 @@ test("package.json declares what the code registers: commands, activation langua
   const { declarations } = require("../lib/tools");
   assert.deepEqual(pkg.contributes.languageModelTools, declarations());
   assert.deepEqual(pkg.contributes.commands.map((c) => c.command).sort(), Object.keys(vscode.registered.commands).sort());
-  assert.deepEqual(pkg.activationEvents, extension.LANGUAGES.map((l) => `onLanguage:${l}`));
+  assert.deepEqual(pkg.activationEvents, [...extension.LANGUAGES.map((l) => `onLanguage:${l}`), `onView:${extension.VIEW}`]);
+  assert.deepEqual(pkg.contributes.views.keika.map((v) => v.id), [extension.VIEW]);
+  assert.ok(fs.existsSync(path.join(__dirname, "..", pkg.contributes.viewsContainers.activitybar[0].icon)), "the activity bar icon");
+  assert.ok(pkg.contributes.menus["view/title"].some((m) => m.command === "keika.panel.refresh" && m.when === `view == ${extension.VIEW}`));
   for (const key of Object.keys(vscode.config)) assert.ok(pkg.contributes.configuration.properties[`keika.${key}`], `keika.${key} is a setting`);
   for (const t of pkg.contributes.languageModelTools) assert.ok(!("root" in (t.inputSchema.required || [])), "root is never required");
   assert.equal(pkg.main, "./extension.js");
@@ -196,6 +200,38 @@ test("a command opens a page under the keika scheme and asks for the Markdown pr
   vscode.window.activeTextEditor = undefined;
   await vscode.registered.commands["keika.brief"]();
   assert.equal(vscode.messages.info[vscode.messages.info.length - 1], "Keika: open a file of the repository first.");
+});
+
+test("the panel asks the three questions of the folder in view, opens a page and copies a prompt", async () => {
+  const view = fakevscode.webviewView();
+  vscode.registered.views[extension.VIEW].resolveWebviewView(view);
+  assert.ok(view.webview.options.enableScripts);
+  assert.equal((view.webview.html.match(/asking…/g) || []).length, 3); // every card asking, at once
+  await api.panel.asking;
+  const html = view.webview.html;
+  assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-[^']+'; script-src 'nonce-[^']+';">/);
+  for (const title of ["This change", "Landed", "The system"]) assert.ok(html.includes(title), title);
+  assert.doesNotMatch(html, /asking…|could not answer/);
+  assert.match(html, /BRIEF · SINCE [A-Z0-9/_.~-]+ · just now/);
+  assert.match(html, /LANDED · 30 DAYS · just now/);
+  assert.match(html, /SCAN · just now/);
+  assert.equal((html.match(/class="number">\d[\d,]*</g) || []).length, 3);
+  assert.match(html, /with no active owner|nothing reaches/);
+  assert.doesNotMatch(html, /#[0-9a-f]{6}|rgb\(/i); // the editor's colours only
+  await view.receive({ act: "open", page: "landed" });
+  const preview = vscode.calls.filter((c) => c.id === "markdown.showPreviewToSide").pop();
+  assert.equal(preview.args[0].toString(), `keika:///${FOLDER}/landed.md`);
+  assert.match(api.pages.provideTextDocumentContent(preview.args[0]), /landed|change/i);
+  await view.receive({ act: "copy", page: "scan", text: "Keika's scan: x" });
+  assert.equal(vscode.clipboard, "Keika's scan: x");
+  assert.deepEqual(vscode.statusMessages, ["Keika: copied as a prompt"]);
+  await view.receive({ act: "refresh" });
+  assert.match(view.webview.html, /SCAN · just now/);
+  await vscode.registered.commands["keika.scan"]();
+  assert.equal(vscode.calls.filter((c) => c.id === "markdown.showPreviewToSide").pop().args[0].toString(), `keika:///${FOLDER}/scan.md`);
+  view.show(false);
+  api.panel.schedule(0); // hidden: nothing is asked until it is shown again
+  assert.equal(api.panel.timer, null);
 });
 
 test("the structure of the change appears as problems on the files concerned, at the line that names what is gone", async () => {
