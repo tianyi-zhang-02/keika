@@ -87,9 +87,9 @@ The hosts guard project hooks. Claude Code holds every hook back until the folde
 (a non-interactive run skips the dialog, so review a repository's `.claude/` before scripting over it), and
 `/hooks` lists them with their source. Codex loads a project's `.codex/` layer only once the project is trusted,
 and asks you to trust each hook in `/hooks`, by its hash, so a changed hook has to be trusted again. Copilot runs a
-repository's hooks in a trusted folder, and its cloud agent only once the file is on the default branch (with
-`pip install keika` in `copilot-setup-steps.yml`, so that the command exists there); Cursor runs them in a trusted
-workspace and watches its hooks files, so they take effect without a restart; Kiro activates them when a session
+repository's hooks in a trusted folder, and its cloud agent only once the file is on the default branch (and
+`keika integration install --agent copilot-setup` writes the workflow that installs Keika there); Cursor runs them in a
+trusted workspace and watches its hooks files, so they take effect without a restart; Kiro activates them when a session
 starts. The hooks files are ordinary JSON: read the entries before you commit them, as you would any hook.
 
 ## By hand

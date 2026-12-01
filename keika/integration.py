@@ -74,7 +74,7 @@ PROFILES = {
     "claude": Profile("claude", ".claude/skills/keika/SKILL.md", "file", "start a new Claude Code session in this project so it discovers the skill"),
     "codex": Profile("codex", ".agents/skills/keika/SKILL.md", "file", "restart Codex in this project so it discovers the skill"),
     "agents": Profile("agents", "AGENTS.md", "span", "hosts that read AGENTS.md pick the block up on their next read"),
-    "copilot": Profile("copilot", ".github/instructions/keika.instructions.md", "file", "Copilot reads the file on its next request in this repository", body="COPILOT_INSTRUCTIONS"),
+    "copilot": Profile("copilot", ".github/skills/keika/SKILL.md", "file", "Copilot's CLI, VS Code and app read the skill from your next session, its cloud agent and code review from the head branch of their next run; those two get the tools once the repository's MCP settings (Settings, Copilot, MCP servers) carry " + json.dumps(templates.COPILOT_AGENT_SERVERS) + " and `copilot-setup` has installed Keika where they run"),
     "mcp": Profile("mcp", ".mcp.json", "key", "a host that reads .mcp.json starts the server on its next session, after asking you to approve the project's servers", body="MCP_SERVER", key=("mcpServers", "keika")),
     "vscode": Profile("vscode", ".vscode/mcp.json", "key", "an editor that reads .vscode/mcp.json starts the server on its next agent request", body="VSCODE_SERVER", key=("servers", "keika")),
     # the hosts whose project file takes the `.mcp.json` entry as it is (each path from the host's documentation, read 2026-11-20)
@@ -88,10 +88,11 @@ PROFILES = {
     "claude-hooks": Profile("claude-hooks", ".claude/settings.json", "hooks", "Claude Code runs them from your next session in this project, once the folder's trust dialog is accepted; `/hooks` lists them", body="HOOKS"),
     "codex-hooks": Profile("codex-hooks", ".codex/hooks.json", "hooks", "Codex runs them once the project is trusted and the hooks are trusted in `/hooks`; a changed hook has to be trusted again", body="HOOKS"),
     # the hosts with a hooks file of their own shape (each from the host's documentation, read 2026-11-30); the command names the host
-    "copilot-hooks": Profile("copilot-hooks", ".github/hooks/keika.json", "file", "Copilot's CLI and VS Code run them from your next session in a trusted folder, the cloud agent once the file is on the default branch and `pip install keika` is in copilot-setup-steps.yml", body="COPILOT_HOOKS_FILE"),
+    "copilot-hooks": Profile("copilot-hooks", ".github/hooks/keika.json", "file", "Copilot's CLI and VS Code run them from your next session in a trusted folder, the cloud agent once the file is on the default branch and `copilot-setup` has installed Keika where it runs", body="COPILOT_HOOKS_FILE"),
     "cursor-hooks": Profile("cursor-hooks", ".cursor/hooks.json", "hooks", "Cursor runs them in a trusted workspace from the next agent turn, since it watches its hooks files", body="CURSOR_HOOKS", envelope=templates.CURSOR_HOOKS_FILE),
     "kiro-hooks": Profile("kiro-hooks", ".kiro/hooks/keika.json", "file", "Kiro runs them from your next session in this project, in the IDE, the CLI and the Web", body="KIRO_HOOKS_FILE"),
     "config": Profile("config", ".keika.toml", "seed", "edit it; every option is optional, and the file is yours from now on (update leaves it alone, remove keeps it once edited)", body="CONFIG", host=False),
+    "copilot-setup": Profile("copilot-setup", ".github/workflows/copilot-setup-steps.yml", "file", "the job runs before Copilot's cloud agent and code review start, once the file is on the default branch, so `keika` exists there for the server of the repository's MCP settings and the hooks of .github/hooks/keika.json", body="COPILOT_SETUP", host=False),
     "report": Profile("report", ".github/workflows/keika-report.yml", "file", "the workflow runs on its schedule once the file is on the default branch", body="REPORT_WORKFLOW", host=False),
     "review": Profile("review", ".github/workflows/keika-review.yml", "file", "the workflow runs on the next push to a pull request; from a fork, the page is in the run's summary, since the token cannot comment", body="REVIEW_WORKFLOW", host=False),
 }
@@ -102,7 +103,7 @@ PROFILES = {
 HOSTS = (
     ("Claude Code", ("claude", "agents"), "mcp", None, "claude-hooks"),
     ("Codex", ("codex", "agents"), None, f"run `{templates.CODEX_MCP_COMMAND}` (Codex keeps MCP servers in your own configuration)", "codex-hooks"),
-    ("Copilot", ("agents", "copilot"), None, "for the cloud agent, paste into the repository's settings, Copilot, Coding agent, MCP configuration: " + json.dumps(templates.COPILOT_AGENT_SERVERS) + "; put `pip install keika` in copilot-setup-steps.yml", "copilot-hooks"),
+    ("Copilot", ("copilot", "agents"), None, "for the cloud agent and code review, paste into the repository's settings, Copilot, MCP servers: " + json.dumps(templates.COPILOT_AGENT_SERVERS) + "; `keika integration install --agent copilot-setup` installs Keika where they run", "copilot-hooks"),
     ("editors reading .vscode/mcp.json", ("agents", "copilot", "claude", "codex"), "vscode", None, None),
     ("Cursor", ("agents",), "cursor", None, "cursor-hooks"),
     ("Gemini CLI", (), "gemini", "Gemini CLI reads GEMINI.md: add `AGENTS.md` to `context.fileName` in .gemini/settings.json, or copy the block from AGENTS.md into GEMINI.md", None),

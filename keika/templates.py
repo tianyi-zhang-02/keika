@@ -1,5 +1,5 @@
 """Text written into a repository by `keika integration install`. Kept as strings so the tool works from a zipapp too.
-The two workflows pin the Keika that installed them, so `integration status` says `installed-outdated` after an
+The three workflows pin the Keika that installed them, so `integration status` says `installed-outdated` after an
 upgrade and `integration update` refreshes the pin."""
 
 import json
@@ -290,16 +290,14 @@ can miss runtime wiring and external consumers; activity alone does not establis
 kept can go under `keep` in `.keika.toml`. Delete in small changes and run the project's tests.
 """
 
-# The skill as Copilot's path-scoped instructions: the same text under the frontmatter that file format wants.
-COPILOT_INSTRUCTIONS = '---\napplyTo: "**"\n---\n' + SKILL.split("---\n", 2)[2]
-
 # One entry each in the MCP configuration files hosts read from a project; the receipt records the entry, not the file.
 # The plain entry is what `.mcp.json` takes and what Cursor, Gemini CLI, Junie, Roo Code, Kiro, Warp and Factory read
 # from their own project files; VS Code wants `servers` and a `type`.
 MCP_SERVER = {"command": "keika", "args": ["mcp"]}  # key mcpServers.keika
 VSCODE_SERVER = {"type": "stdio", "command": "keika", "args": ["mcp"]}  # `.vscode/mcp.json`, key servers.keika
-# Copilot's coding agent takes its servers from the repository's settings page; this is the JSON to paste there
-# (`type` local for a command it runs itself, `tools` required).
+# Copilot's cloud agent and code review share the repository's MCP settings (Settings, Copilot, MCP servers); this is
+# the JSON to paste there (`type` local for a command it runs itself, `tools` required; code review uses only tools
+# that declare themselves read-only, which all of Keika's do). docs.github.com, read 2026-11-30.
 COPILOT_AGENT_SERVERS = {"mcpServers": {"keika": {"type": "local", "command": "keika", "args": ["mcp"], "tools": ["*"]}}}
 CODEX_MCP_COMMAND = "codex mcp add keika -- keika mcp"  # Codex keeps MCP servers in the user's configuration, not the project's
 
@@ -339,6 +337,34 @@ KIRO_HOOKS = {
     ],
 }
 KIRO_HOOKS_FILE = json.dumps(KIRO_HOOKS, indent=2) + "\n"
+
+COPILOT_SETUP = """\
+# Copilot's cloud agent and code review run in GitHub Actions; this job runs there before they start and installs
+# Keika, so that the `keika mcp` server of the repository's MCP settings and the hooks of .github/hooks/keika.json
+# exist. Installed by `keika integration install --agent copilot-setup`; the job must be called copilot-setup-steps,
+# and the file counts once it is on the default branch.
+name: Copilot Setup Steps
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+  pull_request:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install keika==__VERSION__
+""".replace("__VERSION__", __version__)
 
 REPORT_WORKFLOW = """\
 # Keika's weekly report: the scan of the whole repository, as JSON and as one HTML page, kept as a workflow artifact
