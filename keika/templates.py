@@ -290,10 +290,14 @@ can miss runtime wiring and external consumers; activity alone does not establis
 kept can go under `keep` in `.keika.toml`. Delete in small changes and run the project's tests.
 """
 
-# One entry each in the MCP configuration files hosts read from a project; the receipt records the entry, not the file.
-# The plain entry is what `.mcp.json` takes and what Cursor, Gemini CLI, Junie, Roo Code, Kiro, Warp and Factory read
-# from their own project files; VS Code wants `servers` and a `type`.
-MCP_SERVER = {"command": "keika", "args": ["mcp"]}  # key mcpServers.keika
+# The entry in `.mcp.json`, the project file Claude Code, Copilot's CLI and VS Code's Copilot runtime read (the receipt
+# records the entry, not the file); `type` is the standard's name for a command, which all three take.
+MCP_SERVER = {"type": "stdio", "command": "keika", "args": ["mcp"]}  # key mcpServers.keika
+# The same entry without `type`, for the hosts whose own project file `integration status` tells you to paste it into
+# (Cursor, Kiro, Junie, Roo Code, Warp, Factory, Windsurf, a business plan's Gemini CLI); their files take it as it is.
+PLAIN_SERVER = {"command": "keika", "args": ["mcp"]}
+# The editor-managed file of VS Code's deprecated Local harness, `servers` with a `type`; its Copilot runtime reads
+# `.mcp.json` instead.
 VSCODE_SERVER = {"type": "stdio", "command": "keika", "args": ["mcp"]}  # `.vscode/mcp.json`, key servers.keika
 # Copilot's cloud agent and code review share the repository's MCP settings (Settings, Copilot, MCP servers); this is
 # the JSON to paste there (`type` local for a command it runs itself, `tools` required; code review uses only tools

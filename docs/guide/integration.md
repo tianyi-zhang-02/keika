@@ -10,8 +10,7 @@ keika integration install --agent claude --agent codex --dry-run   # show the pl
 keika integration install --agent claude --agent codex             # project skills for Claude Code and Codex
 keika integration install --agent agents                           # one marked block in AGENTS.md
 keika integration install --agent copilot                          # the skill where Copilot reads it: CLI, VS Code, cloud agent, code review
-keika integration install --agent mcp --agent vscode               # .mcp.json and .vscode/mcp.json entries for the server
-keika integration install --agent cursor --agent gemini             # the same entry in Cursor's and Gemini CLI's project files; also junie, roo, kiro, warp, factory
+keika integration install --agent mcp                              # the .mcp.json entry for the server: Claude Code, Copilot's CLI, VS Code's Copilot runtime
 keika integration install --agent claude-hooks --agent codex-hooks # the hooks each host runs: impact after an edit, findings at a stop
 keika integration install --agent copilot-hooks --agent cursor-hooks --agent kiro-hooks # the same, in the files Copilot, Cursor and Kiro read
 keika integration install --agent config                           # a .keika.toml with every option commented out, to start from
@@ -28,10 +27,8 @@ Every form takes the project root as `--repo PATH` or as its first argument (def
 `integration` keeps a receipt, `.keika-integration.json`, at the project root: which profiles are installed
 (`claude` writes `.claude/skills/keika/SKILL.md`, `codex` writes `.agents/skills/keika/SKILL.md`, `agents`
 inserts one marked block into `AGENTS.md`, `copilot` writes `.github/skills/keika/SKILL.md`, `mcp`
-adds the `mcpServers.keika` entry to `.mcp.json`, `vscode` the `servers.keika` entry to `.vscode/mcp.json`, `cursor`,
-`gemini`, `junie`, `roo`, `kiro`, `warp` and `factory` the `.mcp.json` entry to the project file each of those hosts
-reads (`.cursor/mcp.json`, `.gemini/settings.json`, `.junie/mcp/mcp.json`, `.roo/mcp.json`, `.kiro/settings/mcp.json`,
-`.warp/.mcp.json`, `.factory/mcp.json`),
+adds the `mcpServers.keika` entry to `.mcp.json` and `vscode` the `servers.keika` entry to `.vscode/mcp.json`, the
+deprecated Local harness's file,
 `claude-hooks` adds Keika's two hook groups to `.claude/settings.json`, `codex-hooks` to `.codex/hooks.json` and
 `cursor-hooks` to `.cursor/hooks.json`, `copilot-hooks` writes `.github/hooks/keika.json` and `kiro-hooks`
 `.kiro/hooks/keika.json`,
@@ -48,10 +45,10 @@ transaction. Installing files does not prove a running host has discovered them:
 project afterwards. Nothing else is touched: no `.gitignore` line, no network, no hook you did not ask for. It works
 in an empty or non-git project too.
 
-`keika integration status .` also says, per host (Claude Code, Codex, Copilot, editors reading
-`.vscode/mcp.json`), which installed file carries its instructions, which one points it at the server, which one
-holds its hooks (for the hosts that run them), and what is left to do; for a host whose server configuration is not in the project it prints the line to run or the JSON
-to paste. The MCP guide has the [profiles and what each host reads](mcp.md#pointing-each-agent-at-it).
+`keika integration status .` also says, per host (Claude Code, Codex, Copilot, VS Code, Cursor, Kiro, Antigravity, and
+the other MCP hosts), which installed file carries its instructions, which one points it at the server, which one
+holds its hooks (for the hosts that run them), and what is left to do; for a host without a project-side server
+profile it prints the plugin to install, the line to run or the entry to paste into the host's own file. The MCP guide has the [profiles and what each host reads](mcp.md#pointing-each-agent-at-it).
 
 Updating Keika itself does not rewrite installed instructions. For receipt-managed integrations,
 `keika integration status .` reports `installed-outdated` when the bundled instructions have changed.

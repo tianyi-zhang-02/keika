@@ -65,21 +65,24 @@ Python 3.11 or newer, no dependencies. To run it once without installing: `uvx k
 
 ## In an agent's loop
 
-The same questions, where the agent and the reviewer already are. Each line installs with a receipt and
-`keika integration remove` takes it out again; the [integration](docs/guide/integration.md) page has every option.
+The same questions, where the agent and the reviewer already are. The plugin is one install for every project;
+the project files install with a receipt and `keika integration remove` takes them out again. One line per host
+on the [plugins](docs/guide/plugins.md) page, every profile on the [integration](docs/guide/integration.md) page.
 
 ![Six stations of a change in a loop: arriving in a project with scan, graph and why; before a change, impact; while the agent edits, hooks give impact after each edit and check when it stops; review with triage; done with check; hand over with brief as a pull request comment.](docs/guide/figures/loop.svg)
 
-| Where | Install | What it gives |
-|---|---|---|
-| Any MCP host | `keika integration install --agent mcp`; `cursor`, `gemini`, `junie`, `roo`, `kiro`, `warp`, `factory` or `vscode` for the file that host reads | the questions as tools (`keika_impact`, `keika_triage`, `keika_check`, `keika_brief`, `keika_landed`, `keika_why`, `keika_scan`, `keika_graph`), served by `keika mcp`; see [MCP](docs/guide/mcp.md) |
-| Claude Code, Codex, Copilot, Cursor, Kiro | `--agent claude-hooks`, `codex-hooks`, `copilot-hooks`, `cursor-hooks`, `kiro-hooks` | after each edit, what the edited file reaches; when the agent stops, what the uncommitted work did to the structure; see [hooks](docs/guide/hooks.md) |
-| Every agent, for every project | the Keika plugin, from this repository: `copilot plugin install tianyi-zhang-02/keika`, `agy plugin install https://github.com/tianyi-zhang-02/keika`, Claude Code and Codex through their marketplaces, VS Code, Cursor and Kiro from the repository; one line per host in [plugins](docs/guide/plugins.md) | the skill and the tools in one install, and in Claude Code, Codex, Copilot and Antigravity the hooks, with their own copy of Keika and nothing written into the project |
-| Skills and instructions | `--agent claude`, `codex`, `copilot`; `agents` for the block in AGENTS.md | when to ask which question, as the agent's own skill; Copilot's code review reads the skill and the block too |
-| Copilot's cloud agent and code review | `--agent copilot-setup`, and the MCP JSON that `keika integration status` prints, pasted into the repository's settings | the tools in both, read-only; see [MCP](docs/guide/mcp.md) |
-| VS Code, and the editors built on it | the [Keika extension](editors/vscode/README.md) | a line over each file and a hover over each definition: maintainers, dependents, candidate tests; a panel with one card per moment: this change, what landed, the system; the questions as commands and as tools for the chat agent; see [in the editor](docs/guide/vscode.md) |
-| Every pull request | `--agent review` | the brief below, posted as a comment |
-| A weekly look | `--agent report` | the HTML report of the repository, on a schedule |
+| Host | One install, for every project | In the project, with a receipt | What arrives |
+|---|---|---|---|
+| Claude Code | the plugin: `claude plugin marketplace add tianyi-zhang-02/keika`, then `claude plugin install keika@keika` | `keika integration install --agent claude --agent mcp --agent claude-hooks` | the skill, the tools, the hooks |
+| Codex, and ChatGPT's app | the plugin: `codex plugin marketplace add tianyi-zhang-02/keika`, then `codex plugin add keika@keika` | `--agent codex --agent codex-hooks`; the server with `codex mcp add keika -- keika mcp` | the skill, the tools, the hooks |
+| Copilot: the CLI, VS Code, the app | the plugin: `copilot plugin install tianyi-zhang-02/keika` | `--agent copilot --agent mcp --agent copilot-hooks` | the skill, the tools, the hooks |
+| Copilot's cloud agent and code review | | `--agent copilot --agent copilot-setup --agent copilot-hooks`, and the MCP JSON that `keika integration status` prints, in the repository's settings | the skill, the tools (read-only), the hooks |
+| Cursor | the plugin, from a clone at `~/.cursor/plugins/local/keika` or a team marketplace | `--agent agents --agent cursor-hooks`; the entry `status` prints, in `.cursor/mcp.json` | the skill, the tools, the hooks |
+| Kiro | the plugin: *Powers*, *Import power from a repository URL* | `--agent agents --agent kiro-hooks`; the entry, in `.kiro/settings/mcp.json` | the skill, the tools, the hooks |
+| Antigravity | the plugin: `agy plugin install https://github.com/tianyi-zhang-02/keika` | | the skill, the tools, the hooks |
+| Any other MCP host: Junie, Roo Code, Warp, Factory, Windsurf, Zed | | `--agent agents`; the entry, in the host's own file, which `status` names | the tools, and the block in AGENTS.md |
+| VS Code, Cursor, Kiro, Antigravity's IDE | the [Keika extension](editors/vscode/README.md) | | a line over each file, a hover over each definition, the problems, a panel with one card per moment; see [in the editor](docs/guide/vscode.md) |
+| GitHub | | `--agent review`, `--agent report` | the brief below, on every pull request; the weekly report |
 
 ## The hand-off
 

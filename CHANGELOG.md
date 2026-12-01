@@ -4,6 +4,13 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- **One project file for the server, and the plugin for the rest.** `.mcp.json` carries `"type": "stdio"` now, the
+  standard's name for a command, which Claude Code, Copilot's CLI and VS Code's Copilot runtime all read. The seven
+  profiles that copied the entry into a host's own file (`cursor`, `gemini`, `junie`, `roo`, `kiro`, `warp`, `factory`)
+  are gone: Cursor, Kiro and Antigravity take the plugin, and for every other host `keika integration status` prints the
+  entry and the file to paste it into; a receipt that records one of them has to be removed with the previous version.
+  `vscode` stays, as the deprecated Local harness's `.vscode/mcp.json`; Gemini CLI, retired for individual use, is
+  listed as old, with Antigravity in its place. The README's table is one row per host.
 - **The VS Code extension has a panel.** In the activity bar, one card per moment: this change (files changed since
   the base, the file to read first, who can look, the findings, the candidate tests), what landed in the last 30 days
   (and how many changes a fix followed) and the system (files with no active owner, files nothing reaches, the bus
