@@ -22,10 +22,17 @@ into the repository.
   that closes a new cycle, a document or config still naming a deleted file, changed code nobody active maintains.
   Checked again after each save; the status bar counts them (`Keika: 1 block · 2 warn`) and opens the page.
 
+- **A panel** in the activity bar, one card per moment: *This change* (files changed since the base, the file to
+  read first, who can look, the findings, the candidate tests), *Landed* (the changes of the last 30 days, how
+  many a fix followed) and *The system* (files with no active owner, files nothing reaches, the bus factor). Each
+  card names its command and when it was asked, opens the page, and *Hand to the agent* copies the card as a
+  prompt. The cards are asked again after a save and when the panel comes back into view; the panel wears the
+  editor's own colours.
+
 - **Commands**, from the editor's or the explorer's context menu under *Keika*, or the command palette:
   *Why this file* (the evidence, as text), *What a change here can reach* (dependents, candidate tests, maintainers),
-  *Triage the change*, *What the change did to the structure* and *Review brief* (the change since the base,
-  as Markdown preview).
+  *Triage the change*, *What the change did to the structure*, *Review brief* (the change since the base, as
+  Markdown preview), *What landed* (the last 30 days) and *Scan the repository*.
 
 - **Tools for the chat agent**: `#keikaImpact`, `#keikaWhy`, `#keikaTriage`, `#keikaCheck`, `#keikaBrief`,
   `#keikaLanded`, `#keikaScan` and `#keikaGraph`. Agent mode picks them up by itself; a prompt can name one. Each returns the

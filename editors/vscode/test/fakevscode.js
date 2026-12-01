@@ -146,7 +146,9 @@ function make(root) {
       if (at >= 0) folders.splice(at, 1);
     },
     symbols: [], // what the symbol provider answers
-    registered: { commands: {}, tools: {}, hovers: [], lenses: [], content: {}, saves: [], folderChanges: [], configChanges: [] },
+    registered: { commands: {}, tools: {}, hovers: [], lenses: [], content: {}, views: {}, saves: [], folderChanges: [], configChanges: [] },
+    clipboard: null, // what the extension last copied
+    statusMessages: [],
     calls: [], // executeCommand calls the extension made that nobody registered
     messages: { warning: [], info: [], error: [] },
     shown: [],
@@ -232,6 +234,14 @@ function make(root) {
       showTextDocument: async (document, options) => {
         fake.shown.push({ document, options });
       },
+      registerWebviewViewProvider: (id, provider) => {
+        fake.registered.views[id] = provider;
+        return disposable;
+      },
+      setStatusBarMessage: (text) => {
+        fake.statusMessages.push(text);
+        return disposable;
+      },
     },
     lm: {
       registerTool: (name, tool) => {
@@ -239,9 +249,50 @@ function make(root) {
         return disposable;
       },
     },
-    env: { openExternal: async () => true },
+    env: {
+      openExternal: async () => true,
+      clipboard: {
+        writeText: async (text) => {
+          fake.clipboard = text;
+        },
+      },
+    },
   };
   return fake;
+}
+
+/** A webview view as the editor hands one to a provider: its `webview` takes options and HTML, and `receive` is a message from the page. */
+function webviewView() {
+  const listeners = { message: [], visibility: [], dispose: [] };
+  const disposable = { dispose: () => {} };
+  return {
+    visible: true,
+    webview: {
+      options: {},
+      html: "",
+      cspSource: "vscode-webview://fake",
+      onDidReceiveMessage: (l) => {
+        listeners.message.push(l);
+        return disposable;
+      },
+      postMessage: async () => true,
+    },
+    onDidChangeVisibility: (l) => {
+      listeners.visibility.push(l);
+      return disposable;
+    },
+    onDidDispose: (l) => {
+      listeners.dispose.push(l);
+      return disposable;
+    },
+    async receive(message) {
+      for (const l of listeners.message) await l(message);
+    },
+    show(visible) {
+      this.visible = visible;
+      for (const l of listeners.visibility) l();
+    },
+  };
 }
 
 /** Make `require("vscode")` return the fake, from now on in this process. */
@@ -254,4 +305,4 @@ function install(fake) {
   return fake;
 }
 
-module.exports = { make, install, Position, Range, Uri, SymbolKind, DiagnosticSeverity };
+module.exports = { make, install, webviewView, Position, Range, Uri, SymbolKind, DiagnosticSeverity };

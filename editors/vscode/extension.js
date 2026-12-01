@@ -1,6 +1,7 @@
 // Keika in the editor: a code lens over each code file, a hover over each definition, what the uncommitted work
-// did to the structure as problems on the files concerned, the questions as commands and as tools for the chat
-// agent. Everything shown comes from one `keika mcp` child per workspace folder, the same server an agent would
+// did to the structure as problems on the files concerned, a panel with one card per moment (this change, what
+// landed, the system), the questions as commands and as tools for the chat agent. Everything shown comes from
+// one `keika mcp` child per workspace folder, the same server an agent would
 // talk to, so the editor and the agent see the same numbers. The extension never edits code and never writes into
 // the repository.
 
@@ -9,11 +10,14 @@
 const vscode = require("vscode");
 const path = require("path");
 const { Client, ServerError } = require("./lib/client");
+const { Panel } = require("./lib/panel");
 const facts = require("./lib/facts");
 const problems = require("./lib/problems");
 const { TOOLS } = require("./lib/tools");
 
 const LANGUAGES = ["python", "javascript", "javascriptreact", "typescript", "typescriptreact"];
+const VIEW = "keika.panel"; // the panel in the activity bar
+const LANDED_DAYS = 30; // how far back the panel's and the command's `landed` look
 const SCHEME = "keika"; // the pages a command opens: read-only documents the editor can preview as Markdown
 const MEMO_MS = 60_000; // a file's facts are asked again after this, or at once after a save in its folder
 const PROBLEMS_DELAY_MS = 1500; // how long after a save (or activation) the structure of the change is checked again
@@ -391,6 +395,13 @@ function target(arg) {
   return { folder, uri, rel: relative(uri) };
 }
 
+/** The folder the panel shows: the active editor's when it is in the workspace, else the window's first. */
+function panelFolder() {
+  const folders = vscode.workspace.workspaceFolders || [];
+  const active = vscode.window.activeTextEditor && vscode.workspace.getWorkspaceFolder(vscode.window.activeTextEditor.document.uri);
+  return active || folders[0] || null;
+}
+
 /** The workspace folder a chat tool call is about. */
 function folderFor(rootName) {
   const folders = vscode.workspace.workspaceFolders || [];
@@ -415,6 +426,13 @@ function activate(context) {
   const lenses = new LensProvider(fileFacts);
   const structure = new Problems(servers, output);
   const selector = LANGUAGES.map((language) => ({ language, scheme: "file" }));
+  const panel = new Panel(servers, {
+    folder: panelFolder,
+    several: () => (vscode.workspace.workspaceFolders || []).length > 1,
+    sinceArgs,
+    open: (folder, kind) => openMoment(folder, kind),
+    log: (line) => output.appendLine(line),
+  });
 
   async function page(folder, name, args, title, ext) {
     let result;
@@ -438,6 +456,23 @@ function activate(context) {
     await vscode.window.showTextDocument(document, { preview: true, viewColumn: vscode.ViewColumn.Beside, preserveFocus: true });
   }
 
+  /** The folder a page of the repository is about: the active editor's, else the only one; a message otherwise. */
+  function folderForCommand() {
+    try {
+      return folderFor(undefined);
+    } catch (err) {
+      vscode.window.showInformationMessage(`Keika: ${err.message}.`);
+      return null;
+    }
+  }
+
+  /** The page of one moment, as the panel and the commands open it. */
+  function openMoment(folder, kind) {
+    if (kind === "landed") return page(folder, "keika_landed", { days: LANDED_DAYS }, "landed", "md");
+    if (kind === "scan") return page(folder, "keika_scan", {}, "scan", "md");
+    return page(folder, "keika_brief", sinceArgs(), "brief", "md");
+  }
+
   const commands = {
     "keika.why": async (arg) => {
       const t = target(arg);
@@ -459,11 +494,21 @@ function activate(context) {
       const t = target(arg);
       if (t) await page(t.folder, "keika_brief", sinceArgs(), "brief", "md");
     },
+    "keika.landed": async () => {
+      const folder = folderForCommand();
+      if (folder) await openMoment(folder, "landed");
+    },
+    "keika.scan": async () => {
+      const folder = folderForCommand();
+      if (folder) await openMoment(folder, "scan");
+    },
+    "keika.panel.refresh": () => panel.refresh().catch(() => {}),
     "keika.restart": () => {
       servers.restart();
       fileFacts.forget(null);
       lenses.refresh();
       structure.scheduleAll(0);
+      panel.forget();
     },
     "keika.showLog": () => output.show(true),
   };
@@ -472,6 +517,8 @@ function activate(context) {
     output,
     servers,
     structure,
+    panel,
+    vscode.window.registerWebviewViewProvider(VIEW, panel),
     vscode.workspace.registerTextDocumentContentProvider(SCHEME, pages),
     vscode.languages.registerHoverProvider(selector, hover),
     vscode.languages.registerCodeLensProvider(selector, lenses),
@@ -480,13 +527,17 @@ function activate(context) {
       const folder = vscode.workspace.getWorkspaceFolder(document.uri) || null;
       fileFacts.forget(folder);
       lenses.refresh();
-      if (folder && document.uri.scheme === "file") structure.schedule(folder);
+      if (folder && document.uri.scheme === "file") {
+        structure.schedule(folder);
+        if (panel.folder && panel.folder.uri.toString() === folder.uri.toString()) panel.schedule();
+      }
     }),
     vscode.workspace.onDidChangeWorkspaceFolders((event) => {
       for (const folder of event.removed) {
         servers.drop(folder);
         fileFacts.forget(folder);
         structure.clear(folder);
+        if (panel.folder && panel.folder.uri.toString() === folder.uri.toString()) panel.forget();
       }
       for (const folder of event.added) structure.schedule(folder);
     }),
@@ -495,6 +546,7 @@ function activate(context) {
       else if (event.affectsConfiguration("keika")) {
         lenses.refresh();
         if (event.affectsConfiguration("keika.since") || event.affectsConfiguration("keika.problems")) structure.scheduleAll(0);
+        if (event.affectsConfiguration("keika.since")) panel.forget();
       }
     }),
   );
@@ -526,9 +578,9 @@ function activate(context) {
     }
   }
 
-  return { servers, fileFacts, pages, hover, lenses, structure, commands, folderFor, definitionAt }; // for the tests
+  return { servers, fileFacts, pages, hover, lenses, structure, panel, commands, folderFor, definitionAt }; // for the tests
 }
 
 function deactivate() {}
 
-module.exports = { activate, deactivate, definitionAt, folderFor, LANGUAGES, SCHEME };
+module.exports = { activate, deactivate, definitionAt, folderFor, LANGUAGES, SCHEME, VIEW, LANDED_DAYS };

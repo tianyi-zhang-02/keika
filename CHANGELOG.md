@@ -4,6 +4,12 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- **The VS Code extension has a panel.** In the activity bar, one card per moment: this change (files changed since
+  the base, the file to read first, who can look, the findings, the candidate tests), what landed in the last 30 days
+  (and how many changes a fix followed) and the system (files with no active owner, files nothing reaches, the bus
+  factor). Each card names its command and when it was asked, opens the page, and *Hand to the agent* copies the card
+  as a prompt; the cards are asked again after a save. The panel wears the editor's colours and reads the same
+  server as the lens and the hover. Two commands come with it, *What landed* and *Scan the repository*.
 - **Copilot reads the skill, and its cloud agent and code review get the tools.** `keika integration install --agent
   copilot` now writes `.github/skills/keika/SKILL.md`, the skill Claude Code and Codex get, where Copilot's CLI, VS
   Code, app, cloud agent and code review read it; the path-scoped instructions file it wrote before
