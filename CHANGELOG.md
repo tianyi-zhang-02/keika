@@ -4,6 +4,10 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- The plugin has an icon, `assets/logo.svg`, which Antigravity's manifest names: Keika's hourglass, one silhouette with two
+  eyes and the grain that passed as a dot in the soft accent, in paper white on an ink tile, flat, so it reads on light and
+  on dark; Antigravity showed a generic icon before. The editor panel's activity-bar icon is the same hourglass, in one
+  colour.
 - **The landed page says its numbers in sentences.** `keika landed --format html` opens with one sentence that carries
   the headline numbers (`56 changes landed on HEAD in 30 days, 2 followed by a fix`), each section opens with one too
   (the busiest day, who brought the most, what the findings foretold, the changes), and under every figure a line in
