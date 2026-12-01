@@ -731,14 +731,14 @@ class ServerProfilesTest(Project):
     def test_install_into_an_empty_project_creates_the_files(self):
         doc = run(self.root, "install", ["mcp", "vscode", "copilot"])
         self.assertEqual(self.actions(doc), {"mcp": "create", "vscode": "create", "copilot": "create"})
-        self.assertEqual(json.loads((self.root / self.MCP).read_text()), {"mcpServers": {"keika": {"command": "keika", "args": ["mcp"]}}})
+        self.assertEqual(json.loads((self.root / self.MCP).read_text()), {"mcpServers": {"keika": {"type": "stdio", "command": "keika", "args": ["mcp"]}}})
         self.assertEqual(json.loads((self.root / self.VSCODE).read_text()), {"servers": {"keika": {"type": "stdio", "command": "keika", "args": ["mcp"]}}})
         self.assertEqual((self.root / self.COPILOT).read_text(), templates.SKILL)  # the skill Claude Code and Codex get, where Copilot's CLI, VS Code, cloud agent and code review read it
         note = next(n for n in doc["notes"] if n.startswith("copilot:"))
         self.assertIn('"mcpServers": {"keika": {"type": "local", "command": "keika", "args": ["mcp"], "tools": ["*"]}}', note)  # the JSON to paste into the repository's MCP settings
         self.assertIn("`copilot-setup`", note)
         by = {t["profile"]: t for t in self.receipt()["targets"]}
-        self.assertEqual((by["mcp"]["kind"], by["mcp"]["created"], json.loads(by["mcp"]["span"])), ("key", True, {"command": "keika", "args": ["mcp"]}))
+        self.assertEqual((by["mcp"]["kind"], by["mcp"]["created"], json.loads(by["mcp"]["span"])), ("key", True, {"type": "stdio", "command": "keika", "args": ["mcp"]}))
         self.assertEqual(by["vscode"]["dirs_created"], [".vscode"])
         self.assertEqual(by["copilot"]["dirs_created"], [".github", ".github/skills", ".github/skills/keika"])
         self.assertEqual({r["profile"]: r["state"] for r in status(self.root)["targets"]}, {"mcp": "installed-current", "vscode": "installed-current", "copilot": "installed-current"})
@@ -747,7 +747,7 @@ class ServerProfilesTest(Project):
         write_tree(self.root, {self.MCP: '{"mcpServers": {"other": {"command": "x"}}}\n'})
         doc = run(self.root, "install", ["mcp"])
         self.assertEqual(self.actions(doc), {"mcp": "update"})
-        self.assertEqual(json.loads((self.root / self.MCP).read_text()), {"mcpServers": {"other": {"command": "x"}, "keika": {"command": "keika", "args": ["mcp"]}}})
+        self.assertEqual(json.loads((self.root / self.MCP).read_text()), {"mcpServers": {"other": {"command": "x"}, "keika": {"type": "stdio", "command": "keika", "args": ["mcp"]}}})
         self.assertFalse(self.receipt()["targets"][0]["created"])
         run(self.root, "remove", None)
         self.assertEqual(json.loads((self.root / self.MCP).read_text()), {"mcpServers": {"other": {"command": "x"}}})
@@ -782,32 +782,28 @@ class ServerProfilesTest(Project):
         self.assertEqual(self.actions(run(self.root, "update", None)), {"vscode": "create"})
         self.assertEqual(json.loads((self.root / self.VSCODE).read_text())["servers"]["keika"]["command"], "keika")
 
-    PROJECT_FILES = {"cursor": ".cursor/mcp.json", "gemini": ".gemini/settings.json", "junie": ".junie/mcp/mcp.json", "roo": ".roo/mcp.json", "kiro": ".kiro/settings/mcp.json", "warp": ".warp/.mcp.json", "factory": ".factory/mcp.json"}
+    PASTE = '{"command": "keika", "args": ["mcp"]}'
 
-    def test_the_hosts_that_take_the_plain_entry_get_it_in_their_own_project_file(self):
-        write_tree(self.root, {".gemini/settings.json": '{"theme": "Default", "mcpServers": {"other": {"command": "x"}}}\n'})  # a settings file with more in it
-        doc = run(self.root, "install", list(self.PROJECT_FILES))
-        self.assertEqual(self.actions(doc), {name: ("update" if name == "gemini" else "create") for name in self.PROJECT_FILES})
-        for name, rel in self.PROJECT_FILES.items():
-            with self.subTest(profile=name):
-                data = json.loads((self.root / rel).read_text())
-                self.assertEqual(data["mcpServers"]["keika"], {"command": "keika", "args": ["mcp"]})
-        gemini = json.loads((self.root / ".gemini/settings.json").read_text())
-        self.assertEqual((gemini["theme"], gemini["mcpServers"]["other"]), ("Default", {"command": "x"}))  # the rest of the settings stay
+    def test_the_hosts_without_a_project_profile_get_the_plugin_or_the_entry_to_paste(self):
         hosts = {h["host"]: h for h in status(self.root)["hosts"]}
-        self.assertEqual(hosts["Cursor"], {"host": "Cursor", "instructions": None, "server": ".cursor/mcp.json", "next": "keika integration install --agent agents", "hooks": None})
-        self.assertEqual(hosts["Gemini CLI"]["server"], ".gemini/settings.json")
-        self.assertIn("GEMINI.md", hosts["Gemini CLI"]["next"])
-        self.assertTrue(hosts["Gemini CLI"]["next"].startswith("Gemini CLI reads"))  # no instruction profile to install for it
-        self.assertEqual(hosts["Windsurf"]["server"], None)
-        self.assertIn("mcp_config.json", hosts["Windsurf"]["next"])
-        for host, name in (("JetBrains Junie", "junie"), ("Roo Code", "roo"), ("Kiro", "kiro"), ("Warp", "warp"), ("Factory Droid", "factory")):
-            self.assertEqual(hosts[host]["server"], self.PROJECT_FILES[name], host)
-        run(self.root, "remove", None)
-        for name, rel in self.PROJECT_FILES.items():
-            if name != "gemini":
-                self.assertFalse((self.root / rel).exists(), rel)
-        self.assertEqual(json.loads((self.root / ".gemini/settings.json").read_text()), {"theme": "Default", "mcpServers": {"other": {"command": "x"}}})
+        self.assertEqual([h["host"] for h in status(self.root)["hosts"]], ["Claude Code", "Codex", "Copilot", "VS Code", "Cursor", "Kiro", "Antigravity", "JetBrains Junie", "Roo Code", "Warp", "Factory Droid", "Windsurf", "Gemini CLI (old)"])
+        self.assertEqual(hosts["Cursor"], {"host": "Cursor", "instructions": None, "server": None, "next": f"keika integration install --agent agents; install the plugin (a clone at ~/.cursor/plugins/local/keika, or a team marketplace), or put {self.PASTE} under `mcpServers` in .cursor/mcp.json", "hooks": None})
+        self.assertTrue(hosts["Kiro"]["next"].endswith(f"install the plugin (Powers, Import power from a repository URL), or put {self.PASTE} under `mcpServers` in .kiro/settings/mcp.json"), hosts["Kiro"]["next"])
+        self.assertEqual(hosts["Antigravity"], {"host": "Antigravity", "instructions": None, "server": None, "next": "install the plugin: `agy plugin install https://github.com/tianyi-zhang-02/keika` brings the skill, the tools and the hooks"})
+        for host, rel in (("JetBrains Junie", ".junie/mcp/mcp.json"), ("Roo Code", ".roo/mcp.json"), ("Warp", ".warp/.mcp.json"), ("Factory Droid", ".factory/mcp.json"), ("Windsurf", "~/.codeium/windsurf/mcp_config.json")):
+            self.assertIn(f"put {self.PASTE} under `mcpServers` in {rel}", hosts[host]["next"], host)
+            self.assertNotIn("hooks", hosts[host])
+        old = hosts["Gemini CLI (old)"]
+        self.assertTrue(old["next"].startswith("Gemini CLI was retired for individual use on 2026-06-18, and Antigravity takes the plugin"), old["next"])
+        self.assertIn(".gemini/settings.json", old["next"])
+        self.assertEqual(hosts["VS Code"]["next"], "keika integration install --agent copilot; keika integration install --agent mcp")
+        self.assertNotIn("type", self.PASTE)  # the hosts' own files take the plain entry; .mcp.json carries `type`
+        self.assertEqual(templates.MCP_SERVER, {**templates.PLAIN_SERVER, "type": "stdio"})
+        for gone in ("cursor", "gemini", "junie", "roo", "kiro", "warp", "factory"):
+            self.assertNotIn(gone, PROFILES)
+        code, out, _ = run_cli("integration", "status", str(self.root))
+        self.assertEqual(code, 0)
+        self.assertIn("Cursor: instructions none; server none; hooks none; next: keika integration install --agent agents; install the plugin", out)
 
     def test_status_says_what_each_host_has_and_what_is_next(self):
         hosts = {h["host"]: h for h in status(self.root)["hosts"]}
@@ -823,7 +819,7 @@ class ServerProfilesTest(Project):
         self.assertIn('"type": "local", "command": "keika", "args": ["mcp"], "tools": ["*"]', hosts["Copilot"]["next"])
         self.assertTrue(hosts["Copilot"]["next"].startswith("for the cloud agent and code review, paste into the repository's settings, Copilot, MCP servers:"), hosts["Copilot"]["next"])
         self.assertIn("--agent copilot-setup", hosts["Copilot"]["next"])
-        self.assertEqual(hosts["editors reading .vscode/mcp.json"]["next"], "keika integration install --agent vscode")
+        self.assertEqual(hosts["VS Code"], {"host": "VS Code", "instructions": "AGENTS.md", "server": self.MCP, "next": None, "hooks": None})
         from keika.integration import text
 
         self.assertIn(f"Claude Code: instructions {SKILL}; server .mcp.json; hooks none\n", text(doc))
@@ -952,7 +948,7 @@ class HookProfilesTest(Project):
         hosts = {h["host"]: h for h in status(self.root)["hosts"]}
         self.assertEqual(hosts["Claude Code"]["hooks"], self.CLAUDE)
         self.assertIsNone(hosts["Codex"]["hooks"])
-        self.assertNotIn("hooks", hosts["editors reading .vscode/mcp.json"])
+        self.assertNotIn("hooks", hosts["Antigravity"])
         code, out, _ = run_cli("integration", "status", str(self.root))
         self.assertEqual(code, 0)
         self.assertIn("; hooks .claude/settings.json", out)

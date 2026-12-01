@@ -146,22 +146,19 @@ is a conflict too.
 
 | Profile | Writes | Read by |
 | --- | --- | --- |
-| `mcp` | `.mcp.json`: `{"mcpServers": {"keika": {"command": "keika", "args": ["mcp"]}}}` | Claude Code (project scope; it asks you to approve the project's servers on first use), and other hosts that read `.mcp.json` |
-| `vscode` | `.vscode/mcp.json`: `{"servers": {"keika": {"type": "stdio", "command": "keika", "args": ["mcp"]}}}` | editors that read it in agent mode |
-| `cursor` | `.cursor/mcp.json`, the `.mcp.json` entry | Cursor |
-| `gemini` | `.gemini/settings.json`, the `.mcp.json` entry beside whatever else the settings hold | Gemini CLI |
-| `junie` | `.junie/mcp/mcp.json`, the `.mcp.json` entry | JetBrains Junie |
-| `roo` | `.roo/mcp.json`, the `.mcp.json` entry | Roo Code |
-| `kiro` | `.kiro/settings/mcp.json`, the `.mcp.json` entry | Kiro |
-| `warp` | `.warp/.mcp.json`, the `.mcp.json` entry | Warp |
-| `factory` | `.factory/mcp.json`, the `.mcp.json` entry | Factory Droid |
+| `mcp` | `.mcp.json`: `{"mcpServers": {"keika": {"type": "stdio", "command": "keika", "args": ["mcp"]}}}` | Claude Code (project scope; it asks you to approve the project's servers on first use), Copilot's CLI and VS Code's Copilot runtime, in a trusted folder |
+| `vscode` | `.vscode/mcp.json`: `{"servers": {"keika": {"type": "stdio", "command": "keika", "args": ["mcp"]}}}` | the editor-managed file of VS Code's deprecated Local harness, removed in 2027; its Copilot runtime reads `.mcp.json` |
 
-Hosts without a project file take the same entry in your own configuration: Windsurf under `mcpServers` in
-`~/.codeium/windsurf/mcp_config.json`, Claude Desktop in its `claude_desktop_config.json`, Codex with
-`codex mcp add keika -- keika mcp`, Zed as `context_servers` in its settings. Continue, OpenCode and the agent files
-of Amazon Q have shapes of their own, which their documentation gives. The paths above are each host's documentation
-as read on 2026-11-20; hosts move these files, so when one does not pick the server up, its documentation is the place
-to check, and `keika integration status` says which file was written for which host.
+The other hosts take the [plugin](plugins.md), which carries the server, or the same entry without `type` in a
+file of their own, which `keika integration status` prints for each: Cursor under `mcpServers` in
+`.cursor/mcp.json`, Kiro in `.kiro/settings/mcp.json`, JetBrains Junie in `.junie/mcp/mcp.json`, Roo Code in
+`.roo/mcp.json`, Warp in `.warp/.mcp.json`, Factory in `.factory/mcp.json`, Windsurf in
+`~/.codeium/windsurf/mcp_config.json`, Claude Desktop in its `claude_desktop_config.json`, Zed as
+`context_servers` in its settings. Gemini CLI, which was retired for individual use on 2026-06-18, still takes it in
+`.gemini/settings.json` on a business plan; Antigravity, which took its place, takes the plugin. Continue, OpenCode
+and the agent files of Amazon Q have shapes of their own, which their documentation gives. The paths are each host's
+documentation as read on 2026-11-30; hosts move these files, so when one does not pick the server up, its
+documentation is the place to check.
 
 Codex reads MCP servers from your own configuration, not the project's, so `keika integration status` prints the
 line to run instead of writing it: `codex mcp add keika -- keika mcp`. Copilot's cloud agent and code review share

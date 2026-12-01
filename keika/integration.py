@@ -75,16 +75,8 @@ PROFILES = {
     "codex": Profile("codex", ".agents/skills/keika/SKILL.md", "file", "restart Codex in this project so it discovers the skill"),
     "agents": Profile("agents", "AGENTS.md", "span", "hosts that read AGENTS.md pick the block up on their next read"),
     "copilot": Profile("copilot", ".github/skills/keika/SKILL.md", "file", "Copilot's CLI, VS Code and app read the skill from your next session, its cloud agent and code review from the head branch of their next run; those two get the tools once the repository's MCP settings (Settings, Copilot, MCP servers) carry " + json.dumps(templates.COPILOT_AGENT_SERVERS) + " and `copilot-setup` has installed Keika where they run"),
-    "mcp": Profile("mcp", ".mcp.json", "key", "a host that reads .mcp.json starts the server on its next session, after asking you to approve the project's servers", body="MCP_SERVER", key=("mcpServers", "keika")),
-    "vscode": Profile("vscode", ".vscode/mcp.json", "key", "an editor that reads .vscode/mcp.json starts the server on its next agent request", body="VSCODE_SERVER", key=("servers", "keika")),
-    # the hosts whose project file takes the `.mcp.json` entry as it is (each path from the host's documentation, read 2026-11-20)
-    "cursor": Profile("cursor", ".cursor/mcp.json", "key", "Cursor reads .cursor/mcp.json for this project and starts the server on its next agent session here", body="MCP_SERVER", key=("mcpServers", "keika")),
-    "gemini": Profile("gemini", ".gemini/settings.json", "key", "Gemini CLI reads .gemini/settings.json for this project and starts the server on its next start here", body="MCP_SERVER", key=("mcpServers", "keika")),
-    "junie": Profile("junie", ".junie/mcp/mcp.json", "key", "Junie reads .junie/mcp/mcp.json for this project and starts the server on its next task here", body="MCP_SERVER", key=("mcpServers", "keika")),
-    "roo": Profile("roo", ".roo/mcp.json", "key", "Roo Code reads .roo/mcp.json for this project and starts the server on its next session here", body="MCP_SERVER", key=("mcpServers", "keika")),
-    "kiro": Profile("kiro", ".kiro/settings/mcp.json", "key", "Kiro reads .kiro/settings/mcp.json for this project and starts the server on its next session here", body="MCP_SERVER", key=("mcpServers", "keika")),
-    "warp": Profile("warp", ".warp/.mcp.json", "key", "Warp reads .warp/.mcp.json for this folder and starts the server on its next agent session here", body="MCP_SERVER", key=("mcpServers", "keika")),
-    "factory": Profile("factory", ".factory/mcp.json", "key", "Factory Droid reads .factory/mcp.json for this project and starts the server on its next session here", body="MCP_SERVER", key=("mcpServers", "keika")),
+    "mcp": Profile("mcp", ".mcp.json", "key", "Claude Code, Copilot's CLI and VS Code's Copilot runtime read .mcp.json and start the server on their next session in a trusted folder (Claude Code asks you to approve the project's servers first)", body="MCP_SERVER", key=("mcpServers", "keika")),
+    "vscode": Profile("vscode", ".vscode/mcp.json", "key", "the editor-managed file of VS Code's deprecated Local harness (removed in 2027); its Copilot runtime reads .mcp.json, the `mcp` profile, instead", body="VSCODE_SERVER", key=("servers", "keika")),
     "claude-hooks": Profile("claude-hooks", ".claude/settings.json", "hooks", "Claude Code runs them from your next session in this project, once the folder's trust dialog is accepted; `/hooks` lists them", body="HOOKS"),
     "codex-hooks": Profile("codex-hooks", ".codex/hooks.json", "hooks", "Codex runs them once the project is trusted and the hooks are trusted in `/hooks`; a changed hook has to be trusted again", body="HOOKS"),
     # the hosts with a hooks file of their own shape (each from the host's documentation, read 2026-11-30); the command names the host
@@ -98,21 +90,23 @@ PROFILES = {
 }
 
 # Who reads what: the profiles that carry a host's instructions, the one that points it at the server and the one
-# with its hooks, in the order `status` tries them; a host with no project-side server configuration gets the
-# line to run instead.
+# with its hooks, in the order `status` tries them; a host with no project-side server profile gets the plugin to
+# install, the line to run or the entry to paste instead (each host's documentation, read 2026-11-30).
+PASTE = json.dumps(templates.PLAIN_SERVER)
 HOSTS = (
     ("Claude Code", ("claude", "agents"), "mcp", None, "claude-hooks"),
-    ("Codex", ("codex", "agents"), None, f"run `{templates.CODEX_MCP_COMMAND}` (Codex keeps MCP servers in your own configuration)", "codex-hooks"),
-    ("Copilot", ("copilot", "agents"), None, "for the cloud agent and code review, paste into the repository's settings, Copilot, MCP servers: " + json.dumps(templates.COPILOT_AGENT_SERVERS) + "; `keika integration install --agent copilot-setup` installs Keika where they run", "copilot-hooks"),
-    ("editors reading .vscode/mcp.json", ("agents", "copilot", "claude", "codex"), "vscode", None, None),
-    ("Cursor", ("agents",), "cursor", None, "cursor-hooks"),
-    ("Gemini CLI", (), "gemini", "Gemini CLI reads GEMINI.md: add `AGENTS.md` to `context.fileName` in .gemini/settings.json, or copy the block from AGENTS.md into GEMINI.md", None),
-    ("JetBrains Junie", ("agents",), "junie", None, None),
-    ("Roo Code", ("agents",), "roo", None, None),
-    ("Kiro", ("agents",), "kiro", None, "kiro-hooks"),
-    ("Warp", ("agents",), "warp", None, None),
-    ("Factory Droid", ("agents",), "factory", None, None),
-    ("Windsurf", ("agents",), None, "add the entry from .mcp.json under `mcpServers` in ~/.codeium/windsurf/mcp_config.json (Windsurf keeps MCP servers in your own configuration)", None),
+    ("Codex", ("codex", "agents"), None, f"run `{templates.CODEX_MCP_COMMAND}` (Codex keeps MCP servers in your own configuration), or install the plugin", "codex-hooks"),
+    ("Copilot", ("copilot", "agents"), "mcp", "for the cloud agent and code review, paste into the repository's settings, Copilot, MCP servers: " + json.dumps(templates.COPILOT_AGENT_SERVERS) + "; `keika integration install --agent copilot-setup` installs Keika where they run", "copilot-hooks"),
+    ("VS Code", ("copilot", "agents", "claude", "codex"), "mcp", None, "copilot-hooks"),
+    ("Cursor", ("agents",), None, f"install the plugin (a clone at ~/.cursor/plugins/local/keika, or a team marketplace), or put {PASTE} under `mcpServers` in .cursor/mcp.json", "cursor-hooks"),
+    ("Kiro", ("agents",), None, f"install the plugin (Powers, Import power from a repository URL), or put {PASTE} under `mcpServers` in .kiro/settings/mcp.json", "kiro-hooks"),
+    ("Antigravity", (), None, "install the plugin: `agy plugin install https://github.com/tianyi-zhang-02/keika` brings the skill, the tools and the hooks", None),
+    ("JetBrains Junie", ("agents",), None, f"put {PASTE} under `mcpServers` in .junie/mcp/mcp.json", None),
+    ("Roo Code", ("agents",), None, f"put {PASTE} under `mcpServers` in .roo/mcp.json", None),
+    ("Warp", ("agents",), None, f"put {PASTE} under `mcpServers` in .warp/.mcp.json", None),
+    ("Factory Droid", ("agents",), None, f"put {PASTE} under `mcpServers` in .factory/mcp.json", None),
+    ("Windsurf", ("agents",), None, f"put {PASTE} under `mcpServers` in ~/.codeium/windsurf/mcp_config.json (Windsurf keeps MCP servers in your own configuration)", None),
+    ("Gemini CLI (old)", (), None, f"Gemini CLI was retired for individual use on 2026-06-18, and Antigravity takes the plugin; a business plan's Gemini CLI still takes {PASTE} under `mcpServers` in .gemini/settings.json, and reads GEMINI.md: add `AGENTS.md` to `context.fileName` there", None),
 )
 
 

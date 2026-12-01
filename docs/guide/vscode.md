@@ -47,8 +47,9 @@ Windsurf and Kiro read. When `keika` is not on the editor's PATH, `keika.command
 with (empty: the default branch). Analysis options
 are Keika's own, in the repository's [`.keika.toml`](configuration.md).
 
-An editor that should reach the server without the extension takes the `.vscode/mcp.json` entry instead:
-`keika integration install --agent vscode`, on the [integration](integration.md) page.
+An editor that should reach the server without the extension takes the `.mcp.json` entry, which VS Code's Copilot
+runtime reads: `keika integration install --agent mcp`, on the [integration](integration.md) page (`--agent vscode`
+writes the deprecated Local harness's `.vscode/mcp.json`).
 
 ## Developing it
 
