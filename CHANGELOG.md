@@ -4,6 +4,11 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- **The landed page says its numbers in sentences.** `keika landed --format html` opens with one sentence that carries
+  the headline numbers (`56 changes landed on HEAD in 30 days, 2 followed by a fix`), each section opens with one too
+  (the busiest day, who brought the most, what the findings foretold, the changes), and under every figure a line in
+  the mono face names the command, the branch, the range and the window it comes from. The headline figures are a
+  strip rather than tiles and hairlines part the sections; the figures, the tables and the JSON are unchanged.
 - **One project file for the server, and the plugin for the rest.** `.mcp.json` carries `"type": "stdio"` now, the
   standard's name for a command, which Claude Code, Copilot's CLI and VS Code's Copilot runtime all read. The seven
   profiles that copied the entry into a host's own file (`cursor`, `gemini`, `junie`, `roo`, `kiro`, `warp`, `factory`)

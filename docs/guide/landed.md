@@ -91,15 +91,17 @@ person. The *foretold* table is honest about its size: with one change per kind 
 little; on a branch with many changes a month it fills in, and a kind that is followed by a fix no more often than
 the changes without it is a kind to read with less weight on that repository.
 
-**Open it as a page.** `--format html --out landed.html` renders the same result as one offline file: the headline
-figures as tiles; changes and lines of code per day as columns, per week over a range longer than 92 days; the
+**Open it as a page.** `--format html --out landed.html` renders the same result as one offline file. It opens with
+one sentence that carries the headline numbers (`56 changes landed on HEAD in 30 days, 2 followed by a fix`), and
+so does each section; the headline figures follow as a strip; changes and lines of code per day as columns, per week over a range longer than 92 days; the
 per-person table with a bar per count; each finding kind as a pair of bars, the changes carrying it over the changes
 without it, with the part followed by a fix in the darker step; the companions left untouched as a meter; and the
 changes newest first, each one's findings, definitions, companions and people folded away under *Evidence*, the rest
 beyond `--limit` under a counted disclosure. A column or bar names its numbers on hover and on keyboard focus, and
 every figure keeps them in text beside it or in a table under *As a table*, so nothing depends on a pointer; the whole
-JSON is escaped text at the end. The page fetches no font, script or image; its one script positions the tooltips
-and remembers the theme.
+JSON is escaped text at the end. Under every figure a line in the mono face names the command, the branch, the range
+and the window it comes from, and hairlines part the sections. The page fetches no font, script or image; its one
+script positions the tooltips and remembers the theme.
 
 ## What it reads, and what it costs
 

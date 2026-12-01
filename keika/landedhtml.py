@@ -2,7 +2,9 @@
 
 The page renders the JSON-ready result of `landed.compute` and reads nothing else, so it shows exactly what
 `--format json` carries: the headline figures, when the changes landed, who brought them, what each finding kind
-foretold, the changes one by one, and the whole result as text at the end. No fonts, no network requests, no
+foretold, the changes one by one, and the whole result as text at the end. The page opens with one sentence that
+carries the headline numbers, each section opens with one too, and under each figure a line in the mono face
+names the command, the branch, the range and the window the figure comes from. No fonts, no network requests, no
 external file; the one script positions the tooltips and remembers the theme, and every figure keeps its numbers in
 text beside it, so the page reads the same without it."""
 
@@ -39,14 +41,16 @@ STYLE = (
     ".brand{font-size:22px;font-weight:650;letter-spacing:-.5px}.brand span{color:var(--accent)}"
     "nav{display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:14px}"
     ".btn{font:inherit;font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--body);cursor:pointer}"
-    "h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,40px);font-weight:500;letter-spacing:-.02em;line-height:1.15;margin:30px 0 8px}"
-    "h2{font-size:20px;font-weight:550}h3{font-size:15px;font-weight:550}"
+    "h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,40px);font-weight:600;letter-spacing:-.02em;line-height:1.15;margin:30px 0 8px;max-width:32ch;text-wrap:balance}"
+    "h2{font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1.3;max-width:44ch;text-wrap:balance}h3{font-size:15px;font-weight:550}"
+    ".n{color:var(--accent);font-variant-numeric:tabular-nums}h2+.muted{margin-top:6px}"
+    ".src{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.06em;color:var(--muted);margin-top:12px;overflow-wrap:anywhere}"
     ".muted{color:var(--body);font-size:14px}.cap{color:var(--body);font-size:14px;margin-top:10px;max-width:80ch}"
     "section{margin:36px 0}"
-    ".tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}.tiles:first-of-type{margin-top:22px}"
-    ".tile{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px 16px}"
+    ".tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 0;margin:12px 0}.tiles:first-of-type{margin-top:26px}"
+    ".tile{border-left:1px solid var(--line);padding:4px 16px 4px 14px}"
     ".tile .label{color:var(--body);font-size:13px}.tile .value{font-size:30px;font-weight:600;line-height:1.2;margin:2px 0}.tile .note{color:var(--body);font-size:12.5px}"
-    ".card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin-top:14px}"
+    ".card{border-top:1px solid var(--line);padding:16px 0 0;margin-top:16px}"
     ".plot{position:relative;height:150px;margin:16px 0 28px 48px;border-bottom:1px solid var(--line)}.ylines{position:absolute;inset:0}"
     ".yl{position:absolute;left:0;right:0;border-top:1px solid var(--grid)}.yl.zero{border-top:0}"
     ".yl span{position:absolute;right:100%;margin-right:8px;top:-9px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}"
@@ -145,6 +149,25 @@ def _named(items: Sequence[str], what: str) -> str:
     return shown + (f" and {len(items) - NAMED} more {what}" if len(items) > NAMED else "")
 
 
+def _num(value: int) -> str:
+    """A number inside a heading sentence."""
+    return f'<b class="n">{landed._n(value)}</b>'
+
+
+def _count(n: int, one: str, many: str | None = None) -> str:
+    return f"{_num(n)} {one if n == 1 else many or one + 's'}"
+
+
+def _ask(st: dict) -> str:
+    """The command that gives this result, as the lines under the figures name it."""
+    return f"keika landed --days {st['days']}" + (f" --branch {st['branch']}" if st["branch"] != "HEAD" else "") + (f" --window {st['window_days']}" if st["window_days"] != landed.WINDOW_DAYS else "")
+
+
+def _src(*parts: str) -> str:
+    """The line under a figure that names the command and the evidence: the mono face, small, the page's quietest text."""
+    return '<p class="src">' + " · ".join(_e(p) for p in parts if p) + "</p>"
+
+
 # --- the sections -----------------------------------------------------------------------------------------------------
 
 
@@ -222,13 +245,17 @@ def _when(result: dict) -> str:
     count_tips = [[label(i), landed._plural(counts[i], "change"), *titles[i][:NAMED], *([f"… and {len(titles[i]) - NAMED} more"] if len(titles[i]) > NAMED else [])] for i in range(len(starts))]
     line_tips = [[label(i), f"{landed._n(lines[i])} lines of code in {landed._plural(counts[i], 'change')}"] for i in range(len(starts))]
     busiest, largest = counts.index(max(counts)), lines.index(max(lines))
+    sentence = f"{_count(counts[busiest], 'change')} landed on {_e(label(busiest))}, the busiest {unit}" + (
+        f", with {_num(lines[busiest])} lines of code." if busiest == largest else f"; {_num(lines[largest])} lines of code on {_e(label(largest))}."
+    )
     rows = "".join(f'<tr><td class="when">{_e(label(i))}</td><td class="num">{counts[i]}</td><td class="num">{landed._n(lines[i])}</td></tr>' for i in range(len(starts)) if counts[i])
     return (
-        f'<section id="when"><h2>When they landed</h2><p class="muted">Per {unit}, from the first change to the last; a column is a hover or keyboard target.</p>'
+        f'<section id="when"><h2>{sentence}</h2><p class="muted">Per {unit}, from the first change to the last; a column is a hover or keyboard target.</p>'
         f'<div class="card"><h3>Changes per {unit}</h3>{_columns(starts, counts, count_tips)}'
         f'<p class="cap">Most on {_e(label(busiest))}: {landed._plural(counts[busiest], "change")}.</p></div>'
         f'<div class="card"><h3>Lines of code per {unit}</h3>{_columns(starts, lines, line_tips)}'
-        f'<p class="cap">Most on {_e(label(largest))}: {landed._n(lines[largest])} lines in {landed._plural(counts[largest], "change")}.</p></div>'
+        f'<p class="cap">Most on {_e(label(largest))}: {landed._n(lines[largest])} lines in {landed._plural(counts[largest], "change")}.</p>'
+        + _src(_ask(st), f"first-parent line of {st['branch']}", f"{r['first']} to {r['last']}", f"per {unit}") + "</div>"
         f'<details><summary>As a table</summary><div class="scroll"><table><thead><tr><th>{unit.capitalize()}</th><th class="num">Changes</th><th class="num">Lines of code</th></tr></thead><tbody>{rows}</tbody></table></div></details>'
         "</section>"
     )
@@ -260,12 +287,16 @@ def _people(people: Sequence[dict], st: dict) -> str:
             f'<td class="num">{_bar(p["lines"], most_lines, lines_tip)}{landed._n(p["lines"])}</td>'
             f'<td>{areas}</td><td class="num">{findings}</td><td class="num">{p["no_tests"]}</td><td class="num">{outside}</td></tr>'
         )
+    humans = sum(1 for p in people if not p["bot"])
+    who = _count(humans, "person", "people") + (f" and {_count(len(people) - humans, 'bot')}" if len(people) > humans else "")
+    top = people[0]
+    sentence = f"{who} brought all of them: {_e(top['name'])}." if len(people) == 1 else f"{who} brought them, {_e(top['name'])} the most with {_count(top['changes'], 'change')}."
     return (
-        '<section id="people"><h2>Who brought them</h2><p class="muted">Review demand, not a leaderboard: ordered by changes brought, bots last.</p>'
+        f'<section id="people"><h2>{sentence}</h2><p class="muted">Review demand, not a leaderboard: ordered by changes brought, bots last.</p>'
         '<div class="card"><div class="scroll"><table><thead><tr><th>Person</th><th class="num">Changes</th><th class="num">Lines of code</th><th>Mostly in</th>'
         '<th class="num">With findings</th><th class="num">No test touched</th><th class="num">Outside own areas</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>"
         '<p class="cap">Mostly in: the modules or directories where most of the person’s changed lines fell. With findings: changes that carried a block or warn finding as they landed. '
-        "Outside own areas: lines changed in files the person had not held a listed share of before the change.</p></div></section>"
+        "Outside own areas: lines changed in files the person had not held a listed share of before the change.</p>" + _src(_ask(st), "per person, ordered by changes brought", "bots last") + "</div></section>"
     )
 
 
@@ -290,9 +321,12 @@ def _pair(name: str, carrying: dict, widest: int, window: int) -> str:
 
 def _foretold(fore: dict, st: dict) -> str:
     window = st["window_days"]
-    head = '<section id="foretold"><h2>What each finding kind foretold</h2>'
+    source = _src(_ask(st), f"changes whose {window}-day window has closed", "outcome: a fix or revert commit touching the changed files")
     if not fore["known_changes"]:
-        return head + f'<p class="cap">No change that touched code is old enough: its outcome is known once {window} days have passed.</p></section>'
+        return (
+            f'<section id="foretold"><h2>No outcome is known yet: the {window}-day window after the oldest change is still open.</h2>'
+            f'<p class="cap">No change that touched code is old enough: its outcome is known once {window} days have passed.</p>{source}</section>'
+        )
     co = fore["companions"]
     companions = ""
     if co["untouched"]:
@@ -307,16 +341,21 @@ def _foretold(fore: dict, st: dict) -> str:
     a = fore["any_finding"]
     if not fore["kinds"]:
         return (
-            head + f'<p class="cap">None of the {landed._plural(fore["known_changes"], "change")} that touched code and whose {window}-day window has closed carried a finding when it landed, so there is nothing to compare; '
-            f'{landed._share(a["others_fixed"], a["others"])} of them were followed by a fix or revert touching their files.</p><div class="card">{companions}</div></section>'
+            f'<section id="foretold"><h2>None of the {_count(fore["known_changes"], "change")} with a known outcome carried a finding as {"it" if fore["known_changes"] == 1 else "they"} landed; {_num(a["others_fixed"])} {"was" if a["others_fixed"] == 1 else "were"} followed by a fix.</h2>'
+            f'<p class="cap">Nothing to compare: no change that touched code and whose {window}-day window has closed carried a finding when it landed; '
+            f'{landed._share(a["others_fixed"], a["others"])} of them were followed by a fix or revert touching their files.</p>{source}<div class="card">{companions}</div></section>'
         )
     widest = max([k["changes"] for k in fore["kinds"]] + [k["others"] for k in fore["kinds"]] + [a["changes"], a["others"], 1])
     pairs = "".join(_pair(f'<code>{_e(k["kind"])}</code> <span class="sev {_e(k["severity"])}">{_e(k["severity"])}</span>', k, widest, window) for k in fore["kinds"])
     pairs += _pair("any block or warn", a, widest, window)
     note = f'<p class="cap">Fewer than {landed.MIN_CHANGES} changes carry any one kind: the counts say little yet.</p>' if not any(k["enough"] for k in fore["kinds"]) else ""
+    sentence = (
+        f"{_count(a['changes'], 'change')} carried a block or warn finding as {'it' if a['changes'] == 1 else 'they'} landed; "
+        f"{_num(a['fixed'])} {'was' if a['fixed'] == 1 else 'were'} followed by a fix, against {_num(a['others_fixed'])} of {_num(a['others'])} without one."
+    )
     return (
-        head + f'<p class="muted">Over the {landed._plural(fore["known_changes"], "change")} that touched code and whose {window}-day window has closed, counting a fix or revert commit touching the changed files as the outcome.</p>'
-        f'<div class="card"><div class="legend"><span><i class="f"></i>followed by a fix</span><span><i class="r"></i>not followed by one</span></div><div class="pairs">{pairs}</div>{note}</div>'
+        f'<section id="foretold"><h2>{sentence}</h2><p class="muted">Over the {landed._plural(fore["known_changes"], "change")} that touched code and whose {window}-day window has closed, counting a fix or revert commit touching the changed files as the outcome.</p>'
+        f'<div class="card"><div class="legend"><span><i class="f"></i>followed by a fix</span><span><i class="r"></i>not followed by one</span></div><div class="pairs">{pairs}</div>{note}{source}</div>'
         f'<div class="card">{companions}</div></section>'
     )
 
@@ -387,7 +426,7 @@ def _row(c: dict, most_lines: int) -> str:
     )
 
 
-def _changes(changes: Sequence[dict], limit: int) -> str:
+def _changes(changes: Sequence[dict], limit: int, s: dict, st: dict) -> str:
     most_lines = max(c["files"]["lines"] for c in changes)
     head = '<div class="scroll"><table class="changes"><thead><tr><th>Landed</th><th>Change</th><th>By</th><th>What</th><th>Findings as it landed</th><th>Afterwards</th></tr></thead><tbody>'
     shown = head + "".join(_row(c, most_lines) for c in changes[:limit]) + "</tbody></table></div>"
@@ -397,21 +436,28 @@ def _changes(changes: Sequence[dict], limit: int) -> str:
             f'<details class="more"><summary>{len(changes) - limit} more, older ({len(changes)} in all)</summary>'
             + head + "".join(_row(c, most_lines) for c in changes[limit:]) + "</tbody></table></div></details>"
         )
+    sentence = f"{_count(len(changes), 'change')}, newest first; {_num(s['with_findings'])} carried a block or warn finding as {'it' if len(changes) == 1 else 'they'} landed, {_num(s['no_tests'])} touched no test."
     return (
-        '<section id="changes"><h2>The changes</h2><p class="muted">Newest first. What: code files and lines, definitions touched, whether a test file was touched. '
+        f'<section id="changes"><h2>{sentence}</h2><p class="muted">What: code files and lines, definitions touched, whether a test file was touched. '
         "Findings: what <code>check</code> would have said as the change landed. Afterwards: a fix or revert commit touching its files within the window.</p>"
-        f'<div class="card">{shown}{more}</div></section>'
+        f'<div class="card">{shown}{more}' + _src(_ask(st), "check at each landing", f"fix window {st['window_days']} days", "newest first") + "</div></section>"
     )
 
 
 def render(result: dict, limit: int = landed.LISTED) -> str:
     """Render the JSON-ready result of `landed.compute` without changing its facts or rereading the repository."""
     s, st, r, changes = result["summary"], result["settings"], result["range"], result["changes"]
-    title = f"What landed on {st['branch']} in the last {st['days']} days"
+    days = f"{st['days']} {'day' if st['days'] == 1 else 'days'}"
     if changes:
-        body = _tiles(s, st, r, changes) + _when(result) + _people(result["people"], st) + _foretold(result["foretold"], st) + _changes(changes, limit)
+        outcome = f", {_num(s['fixed_after'])} followed by a fix" if s["known"] else ", none old enough for its outcome to be known"
+        headline = f"{_count(s['changes'], 'change')} landed on <code>{_e(st['branch'])}</code> in {days}{outcome}."
+        body = (
+            _tiles(s, st, r, changes) + _src(_ask(st), f"first-parent line of {st['branch']}", f"{r['first']} to {r['last']}", f"a fix or revert within {st['window_days']} days counts as the outcome")
+            + _when(result) + _people(result["people"], st) + _foretold(result["foretold"], st) + _changes(changes, limit, s, st)
+        )
     else:
-        body = f'<p class="empty">Nothing landed on <code>{_e(st["branch"])}</code> in the last {st["days"]} days.</p>'
+        headline = f"Nothing landed on <code>{_e(st['branch'])}</code> in {days}."
+        body = _src(_ask(st), f"first-parent line of {st['branch']}")
     notes = '<section id="care"><h2>Read this with care</h2><ul>' + "".join(f"<li>{_e(n)}</li>" for n in result["notes"]) + "</ul></section>"
     raw = f'<details id="json"><summary>The full result as JSON</summary><pre>{_e(json.dumps(result, ensure_ascii=False, indent=2))}</pre></details>'
     a = result["meta"]["analysis"]
@@ -420,8 +466,7 @@ def render(result: dict, limit: int = landed.LISTED) -> str:
         f'<title>What landed: {_e(result["repo"]["name"])}</title><style>{STYLE}</style></head><body><div class="wrap">'
         '<header><div class="brand">keika<span>.</span></div><nav aria-label="Sections"><a href="#when">When</a><a href="#people">People</a><a href="#foretold">Foretold</a>'
         '<a href="#changes">Changes</a><a href="#json">JSON</a><button class="btn" id="theme" type="button">Theme</button></nav></header>'
-        f'<main><h1>{_e(title)}</h1><p class="muted"><code>{_e(result["repo"]["name"])}</code> · generated {_e(result["generated_at"])} · '
-        f'a fix within {st["window_days"]} days counts as the outcome</p>{body}{notes}{raw}</main>'
+        f'<main><h1>{headline}</h1><p class="muted"><code>{_e(result["repo"]["name"])}</code> · generated {_e(result["generated_at"])}</p>{body}{notes}{raw}</main>'
         f'<footer>keika {_e(result["tool"]["version"])} · {a["evaluated"]} of {a["changes"]} changes evaluated in this run, {a["from_cache"]} read from the cache · '
         "No scripts beyond the tooltips and the theme, no network requests, no change to the repository.</footer>"
         f"</div><script>{SCRIPT}</script></body></html>"

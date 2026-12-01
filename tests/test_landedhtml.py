@@ -47,7 +47,7 @@ class PageTest(Branch):
         self.assertNotIn("http", page)  # no font, script, image or link outside the file
         self.assertEqual(page.count("@"), page.count("@media"))  # nobody's address, anywhere
         self.assertIn("<title>What landed: " + self.root.name + "</title>", page)
-        self.assertIn("<h1>What landed on HEAD in the last 60 days</h1>", page)
+        self.assertIn('<h1><b class="n">6</b> changes landed on <code>HEAD</code> in 60 days, <b class="n">2</b> followed by a fix.</h1>', page)
         # the headline figures
         self.assertIn('<div class="label">Changes</div><div class="value">6</div><div class="note">3 pull requests, 3 other commits', page)
         self.assertIn('<div class="label">People</div><div class="value">3</div><div class="note">brought them, and 1 bot</div>', page)
@@ -58,6 +58,27 @@ class PageTest(Branch):
         self.assertIn('<details id="json"><summary>The full result as JSON</summary><pre>{', page)
         self.assertIn('&quot;kind&quot;: &quot;landed&quot;', page)
         self.assertIn("4 of 6 changes evaluated in this run, 2 read from the cache" if result["meta"]["analysis"]["from_cache"] == 2 else f'{result["meta"]["analysis"]["evaluated"]} of 6 changes evaluated in this run', page)
+
+    def test_each_section_opens_with_a_sentence_and_closes_with_the_line_that_names_its_evidence(self):
+        result, page = self.page()
+        self.assertRegex(page, r'<h2><b class="n">1</b> change landed on \d{4}-\d{2}-\d{2}, the busiest day; <b class="n">[\d,]+</b> lines of code on \d{4}-\d{2}-\d{2}\.</h2>')
+        self.assertIn('<h2><b class="n">3</b> people and <b class="n">1</b> bot brought them, Alice Adams the most with <b class="n">3</b> changes.</h2>', page)
+        self.assertIn('<h2><b class="n">1</b> change carried a block or warn finding as it landed; <b class="n">1</b> was followed by a fix, against <b class="n">1</b> of <b class="n">3</b> without one.</h2>', page)
+        self.assertIn('<h2><b class="n">6</b> changes, newest first; <b class="n">1</b> carried a block or warn finding as they landed, <b class="n">3</b> touched no test.</h2>', page)
+        lines = [l[l.index('<p class="src">') + len('<p class="src">'):] for l in page.split('</p>') if '<p class="src">' in l]
+        r = result["range"]
+        self.assertEqual(lines, [
+            f"keika landed --days 60 · first-parent line of HEAD · {r['first']} to {r['last']} · a fix or revert within 30 days counts as the outcome",
+            f"keika landed --days 60 · first-parent line of HEAD · {r['first']} to {r['last']} · per day",
+            "keika landed --days 60 · per person, ordered by changes brought · bots last",
+            "keika landed --days 60 · changes whose 30-day window has closed · outcome: a fix or revert commit touching the changed files",
+            "keika landed --days 60 · check at each landing · fix window 30 days · newest first",
+        ])
+        self.assertEqual(page.count('<b class="n">') + page.count('<b class="lab"'), page.count('</b>'))  # every number in a sentence is one of these; the charts label a column each
+        _, page = self.page(window=100, branch="HEAD")
+        self.assertIn('<h2>No outcome is known yet: the 100-day window after the oldest change is still open.</h2>', page)
+        self.assertIn("keika landed --days 60 --window 100 · changes whose 100-day window has closed", page)
+        self.assertNotIn('class="tile" style', page)
 
     def test_when_they_landed_is_two_column_charts_and_their_table(self):
         result, page = self.page()
@@ -140,7 +161,8 @@ class PageTest(Branch):
 
     def test_nothing_landed(self):
         _, page = self.page(days=1)
-        self.assertIn('<p class="empty">Nothing landed on <code>HEAD</code> in the last 1 days.</p>', page)
+        self.assertIn('<h1>Nothing landed on <code>HEAD</code> in 1 day.</h1>', page)
+        self.assertIn('<p class="src">keika landed --days 1 · first-parent line of HEAD</p>', page)
         self.assertNotIn('class="slot"', page)
         self.assertIn("<h2>Read this with care</h2>", page)
 
