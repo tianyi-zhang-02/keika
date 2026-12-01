@@ -1,7 +1,7 @@
 # MCP: Keika as tools
 
 `keika mcp` is a Model Context Protocol server over standard input and output. An agent that speaks MCP
-(Claude Code, Codex, Copilot's coding agent and CLI, editors in agent mode) starts it as a subprocess and asks
+(Claude Code, Codex, Copilot's cloud agent and CLI, editors in agent mode) starts it as a subprocess and asks
 Keika's questions as tool calls, getting the same facts the command line prints, as data and as text, for one
 checkout or several. Nothing is installed with it and it needs no account: it reads the checkout and its git
 history, like every other command.
@@ -83,7 +83,7 @@ roots share one), the absolute `root`, and `git` as `meta.git` describes it (`av
 
 Every tool declares itself read-only (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`,
 `openWorldHint: false`): no file is written, no network is touched, and a host that runs tools without asking,
-such as Copilot's coding agent, can allow all of them.
+such as Copilot's cloud agent, can allow all of them.
 
 ## When a call cannot be answered
 
@@ -162,13 +162,14 @@ Hosts without a project file take the same entry in your own configuration: Wind
 of Amazon Q have shapes of their own, which their documentation gives. The paths above are each host's documentation
 as read on 2026-11-20; hosts move these files, so when one does not pick the server up, its documentation is the place
 to check, and `keika integration status` says which file was written for which host.
-| `copilot` | `.github/instructions/keika.instructions.md` with `applyTo: "**"` and the skill's text | Copilot, in projects that keep its own files rather than an `AGENTS.md` |
 
 Codex reads MCP servers from your own configuration, not the project's, so `keika integration status` prints the
-line to run instead of writing it: `codex mcp add keika -- keika mcp`. Copilot's coding agent takes its servers
-from the repository's settings page, so `status` prints that JSON (`mcpServers.keika` with `command`, `args` and
-`tools: ["*"]`) and reminds you that `pip install keika` belongs in `copilot-setup-steps.yml`. `status` then says,
-per host, which installed file carries its instructions, which one points it at the server, and what is left to do.
+line to run instead of writing it: `codex mcp add keika -- keika mcp`. Copilot's cloud agent and code review share
+the repository's MCP settings (Settings, Copilot, MCP servers), so `status` prints the JSON to paste there
+(`mcpServers.keika` with `type`, `command`, `args` and `tools: ["*"]`); code review uses only tools that declare
+themselves read-only, which all of Keika's do, and `keika integration install --agent copilot-setup` writes the
+workflow that installs Keika in the environment both run in. `status` then says, per host, which installed file
+carries its instructions, which one points it at the server, and what is left to do.
 
 The skill and the `AGENTS.md` block name the tools, so an agent that has either knows that `keika_why` and
 `keika why` are the same question.
