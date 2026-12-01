@@ -4,6 +4,13 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- **Another package can add a command to `keika`.** An installed package that declares an entry point in the
+  `keika.commands` group has its function called with the command line's subparsers, and adds the command of the entry
+  point's name; `keika --help` lists it and a refused word names it. The lookup happens only when the line names a word
+  `keika` does not have itself, so its own commands, the hooks and the server pay nothing for it; its own names win, and
+  a package that cannot be loaded is named on standard error and left out. `keika.cli` gives such a package `add_root`,
+  `root_given`, `root_of`, `positive` and `non_negative`. The first is keika-desk, the workstation built on Keika, which
+  adds `keika app`: one local page for the browser with what is in hand, a card per moment and the machine.
 - The plugin has an icon, `assets/logo.svg`, which Antigravity's manifest names: Keika's hourglass, one silhouette with two
   eyes and the grain that passed as a dot in the soft accent, in paper white on an ink tile, flat, so it reads on light and
   on dark; Antigravity showed a generic icon before. The editor panel's activity-bar icon is the same hourglass, in one

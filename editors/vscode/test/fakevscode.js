@@ -148,6 +148,7 @@ function make(root) {
     symbols: [], // what the symbol provider answers
     registered: { commands: {}, tools: {}, hovers: [], lenses: [], content: {}, views: {}, saves: [], folderChanges: [], configChanges: [] },
     clipboard: null, // what the extension last copied
+    opened: [], // the URIs the extension opened outside the editor
     statusMessages: [],
     calls: [], // executeCommand calls the extension made that nobody registered
     messages: { warning: [], info: [], error: [] },
@@ -250,7 +251,10 @@ function make(root) {
       },
     },
     env: {
-      openExternal: async () => true,
+      openExternal: async (uri) => {
+        fake.opened.push(uri);
+        return true;
+      },
       clipboard: {
         writeText: async (text) => {
           fake.clipboard = text;

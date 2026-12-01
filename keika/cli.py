@@ -1,12 +1,15 @@
 """Command line entry point: `keika` alone picks by the state of the repository (the brief of the change in hand, else
-what landed); `keika scan | why | graph | impact | triage | check | brief | landed | hook | integration | mcp` by name."""
+what landed); `keika scan | why | graph | impact | triage | check | brief | landed | hook | integration | mcp` by name.
+Another installed package adds a command of its own through an entry point in the `keika.commands` group."""
 
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 import json
 import sys
 from pathlib import Path
+from typing import Callable, Sequence
 
 from . import __version__, brief, briefhtml, cache, config, graphview, hook, htmlreport, integration, landed, landedhtml, modules, runs, sarifview, since, sinceview
 from .analyze import analyze
@@ -18,6 +21,8 @@ from .triage import TriageError, compute as triage_compute, markdown as triage_m
 SINCE_HELP = "compare with the point where REF and HEAD part, plus uncommitted work (default: the default branch, origin/HEAD else origin/main, origin/master, main or master; HEAD means only uncommitted work)"
 
 COMMANDS = ("scan", "why", "graph", "impact", "triage", "check", "brief", "landed", "hook", "mcp", "integration")
+GROUP = "keika.commands"  # the entry-point group in which another installed package adds a command to `keika`
+Register = Callable[[argparse._SubParsersAction], None]  # what an entry point names: it adds the parser of its own name
 
 DEFAULT_HELP = (
     "With no command, keika reads the state of the repository and picks: a change in hand (uncommitted work, or commits since the "
@@ -87,6 +92,39 @@ def _root(path: str) -> Path:
     if not root.is_dir():
         raise SystemExit(f"keika: {path}: not a directory")
     return root.resolve()
+
+
+# What a package that adds a command uses, under names that stay.
+add_root = _add_root
+root_given = _root_given
+root_of = _root
+positive = _positive
+non_negative = _non_negative
+
+
+def extras() -> list[tuple[str, Register]]:
+    """The commands other installed packages add, by name: one `(name, register)` per entry point of the
+    `keika.commands` group, where `register(sub)` adds the parser called `name` and sets its `func`. A name `keika`
+    has itself is left out, as is a second entry point of one name; one that cannot be loaded is named on standard
+    error and left out, so that a broken package never stops `keika`."""
+    try:
+        points = sorted(importlib.metadata.entry_points(group=GROUP), key=lambda p: p.name)
+    except Exception:  # noqa: BLE001 - unreadable metadata of some installed package
+        return []
+    found: list[tuple[str, Register]] = []
+    for point in points:
+        if point.name in COMMANDS or any(point.name == name for name, _ in found):
+            continue
+        try:
+            found.append((point.name, point.load()))
+        except Exception as exc:  # noqa: BLE001 - whatever importing the package raises
+            print(f"keika: the command `{point.name}` could not be loaded ({type(exc).__name__}: {exc})", file=sys.stderr)
+    return found
+
+
+def commands() -> tuple[str, ...]:
+    """Every command of this installation: keika's own, then those other packages add."""
+    return COMMANDS + tuple(name for name, _ in extras())
 
 
 def _emit(text: str, out_path: str | None) -> None:
@@ -251,7 +289,8 @@ def _cmd_integration(args: argparse.Namespace) -> int:
     return 1 if doc.get("conflicts") else 0
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser(added: Sequence[tuple[str, Register]] | None = None) -> argparse.ArgumentParser:
+    """The parser of keika's own commands and of `added`, the commands other packages add (`extras()` when None)."""
     parser = argparse.ArgumentParser(prog="keika", description="Keika: keep code understandable. How a codebase fits together, what a change can reach, who is able to review it and what nobody maintains, from code and git history, with the evidence for every claim.")
     parser.add_argument("--version", action="version", version=f"keika {__version__}")
     parser.epilog = DEFAULT_HELP
@@ -367,6 +406,8 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--agent", action="append", choices=tuple(integration.PROFILES), metavar="{" + ",".join(integration.PROFILES) + "}", help="profile to act on, repeatable (an agent's instructions, a host's server entry, `claude-hooks`, `codex-hooks`, `copilot-hooks`, `cursor-hooks` or `kiro-hooks` for the hooks a host runs, `config` for a starter .keika.toml, `copilot-setup` for the workflow that installs Keika where Copilot's cloud agent and code review run, `report` for a weekly scan workflow, `review` for the brief on every pull request); install needs at least one, update and remove default to every recorded profile")
             p.add_argument("--dry-run", action="store_true", help="show the plan without writing anything")
         p.set_defaults(func=_cmd_integration)
+    for _, register in extras() if added is None else added:
+        register(sub)
     return parser
 
 
@@ -404,12 +445,12 @@ def choose(root: Path) -> tuple[str, str]:
     return "landed", f"nothing in hand on {ref}: what landed in the last {landed.DAYS} days"
 
 
-def _default(argv: list[str]) -> list[str]:
+def _default(argv: list[str], known: Sequence[str] = COMMANDS) -> list[str]:
     """`keika [PATH] [options]` without a command: the same line with the command the state of the repository calls
-    for in front. A first word that is neither a command nor a directory is refused."""
+    for in front. A first word that is neither a command (`known` names them) nor a directory is refused."""
     if argv and not argv[0].startswith("-"):
         if not Path(argv[0]).expanduser().is_dir():
-            raise SystemExit(f"keika: `{argv[0]}` is neither a command ({', '.join(COMMANDS)}) nor a directory")
+            raise SystemExit(f"keika: `{argv[0]}` is neither a command ({', '.join(known)}) nor a directory")
         argv = ["--repo", argv[0]] + argv[1:]
     pre = argparse.ArgumentParser(add_help=False)
     pre.add_argument("--repo")
@@ -428,9 +469,18 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         _utf8(stream)
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv or (argv[0] not in COMMANDS and argv[0] not in ("-h", "--help", "--version")):
+    first = argv[0] if argv else None
+    added: list[tuple[str, Register]] | None = []  # other packages are asked only when the line may name one of theirs
+    if first in ("-h", "--help", "--version"):
+        added = None  # the help lists every command of this installation
+    elif first is None or first.startswith("-"):
         argv = _default(argv)
-    args = build_parser().parse_args(argv)
+    elif first not in COMMANDS:
+        added = extras()
+        names = [name for name, _ in added]
+        if first not in names:  # a directory, or a refusal that names every command
+            argv = _default(argv, (*COMMANDS, *names))
+    args = build_parser(added).parse_args(argv)
     try:
         return args.func(args)
     except config.ConfigError as exc:

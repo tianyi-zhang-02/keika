@@ -11,6 +11,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
+const http = require("http");
 const fakevscode = require("./fakevscode");
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
@@ -63,6 +64,59 @@ const api = extension.activate(context);
 test.after(() => {
   api.structure.dispose(); // its timers would otherwise start a server after the next line
   api.servers.dispose();
+  api.apps.dispose();
+});
+
+function getJson(url) {
+  return new Promise((resolve, reject) => {
+    http
+      .get(url, (res) => {
+        let text = "";
+        res.setEncoding("utf8");
+        res.on("data", (chunk) => (text += chunk));
+        res.on("end", () => resolve({ status: res.statusCode, json: JSON.parse(text) }));
+      })
+      .on("error", reject);
+  });
+}
+
+test("the workstation: hidden without the `app` command, and with it started once per folder and opened in the browser", async () => {
+  const FAKE = ["node", path.join(__dirname, "fakeapp.js")];
+  const view = fakevscode.webviewView();
+  api.panel.resolveWebviewView(view);
+  await api.panel.refresh();
+  try {
+    vscode.config.command = [...FAKE.slice(0, 2), "--missing"]; // a Keika without keika-desk
+    api.apps.restart();
+    assert.equal(await api.findWorkstation(), false);
+    assert.deepEqual(vscode.calls.filter((c) => c.id === "setContext").pop().args, ["keika.workstation", false]);
+    assert.doesNotMatch(view.webview.html, /data-act="app"/);
+    await vscode.registered.commands["keika.app"]();
+    assert.match(String(vscode.messages.info.pop()), /^Keika: the workstation is the `keika app` command, which keika-desk adds/);
+    assert.equal(vscode.opened.length, 0);
+    assert.equal(api.apps.children.size, 0);
+
+    vscode.config.command = FAKE; // and one with it
+    api.apps.restart();
+    assert.equal(await api.findWorkstation(), true);
+    assert.deepEqual(vscode.calls.filter((c) => c.id === "setContext").pop().args, ["keika.workstation", true]);
+    assert.match(view.webview.html, /data-act="app"[^>]*>Workstation</);
+    await vscode.registered.commands["keika.app"]();
+    const url = vscode.opened.pop().toString();
+    assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/$/);
+    const home = await getJson(`${url}home.json`);
+    assert.deepEqual([home.status, home.json.kind, home.json.repo.root, home.json.path], [200, "home", ROOT, "/home.json"]);
+    assert.equal(api.apps.children.size, 1);
+    await view.receive({ act: "app" }); // the panel's link: the same child, the same address
+    assert.equal(vscode.opened.pop().toString(), url);
+    assert.equal(api.apps.children.size, 1);
+    api.apps.stop(vscode.folder);
+    assert.equal(api.apps.children.size, 0);
+  } finally {
+    vscode.config.command = COMMAND;
+    api.apps.restart();
+    api.panel.dispose();
+  }
 });
 
 /** A repository with one commit and an uncommitted change that `check` has four things to say about. */
@@ -92,7 +146,7 @@ function changedRepository() {
 }
 
 test("activation registers the commands, the two providers for the five languages, the page scheme, the panel and the tools", () => {
-  assert.deepEqual(Object.keys(vscode.registered.commands).sort(), ["keika.brief", "keika.check", "keika.impact", "keika.landed", "keika.panel.refresh", "keika.restart", "keika.scan", "keika.showLog", "keika.triage", "keika.why"]);
+  assert.deepEqual(Object.keys(vscode.registered.commands).sort(), ["keika.app", "keika.brief", "keika.check", "keika.impact", "keika.landed", "keika.panel.refresh", "keika.restart", "keika.scan", "keika.showLog", "keika.triage", "keika.why"]);
   assert.ok(vscode.registered.views[extension.VIEW], "the panel");
   assert.deepEqual(vscode.registered.hovers[0].selector.map((s) => s.language), extension.LANGUAGES);
   assert.deepEqual(vscode.registered.lenses[0].selector.map((s) => s.language), extension.LANGUAGES);

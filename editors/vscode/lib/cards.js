@@ -150,6 +150,7 @@ body { margin: 0; padding: 8px 12px 16px; font-family: var(--vscode-font-family)
 header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 0 6px; }
 header .mark { font-size: 10px; font-weight: 600; letter-spacing: .14em; color: var(--vscode-descriptionForeground); }
 header .folder { font-size: 11px; color: var(--vscode-descriptionForeground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+header .links { display: flex; gap: 10px; flex: none; }
 .card { position: relative; padding: 12px 0 14px; border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-editorWidget-border, rgba(128,128,128,.35))); }
 .card:last-of-type { border-bottom: 0; }
 .head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -200,12 +201,12 @@ function cardHtml(card) {
 }
 
 /**
- * The panel's HTML. `state`: `{folder, cards, nonce, several}`; without a folder, the one line that says so.
+ * The panel's HTML. `state`: `{folder, cards, nonce, several, workstation}`; without a folder, the one line that says so.
  */
 function render(state) {
   const nonce = state.nonce;
   const body = state.folder
-    ? `<header><span class="mark">KEIKA</span>${state.several ? `<span class="folder" title="${escape(state.folder)}">${escape(state.folder)}</span>` : ""}<a href="#" data-act="refresh">Refresh</a></header>${(state.cards || []).map(cardHtml).join("")}`
+    ? `<header><span class="mark">KEIKA</span>${state.several ? `<span class="folder" title="${escape(state.folder)}">${escape(state.folder)}</span>` : ""}<span class="links">${state.workstation ? `<a href="#" data-act="app" title="Open the folder's page in the browser">Workstation</a>` : ""}<a href="#" data-act="refresh">Refresh</a></span></header>${(state.cards || []).map(cardHtml).join("")}`
     : `<header><span class="mark">KEIKA</span></header><p class="muted">Open a folder of a repository: the panel reads it.</p>`;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Keika</title><style nonce="${nonce}">${STYLE}</style></head><body>${body}<script nonce="${nonce}">${SCRIPT}</script></body></html>`;
 }
