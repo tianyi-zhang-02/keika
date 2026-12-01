@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "hooks": {
+    "PostToolUse": [
+      {
+        "type": "command",
+        "matcher": "Edit|Write",
+        "command": "python3 \"${PLUGIN_ROOT}/bin/keika\" hook --host copilot",
+        "timeoutSec": 60
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 \"${PLUGIN_ROOT}/bin/keika\" hook --host copilot",
+        "timeoutSec": 120
+      }
+    ]
+  }
+}

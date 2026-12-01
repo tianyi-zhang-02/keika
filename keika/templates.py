@@ -2,6 +2,8 @@
 The two workflows pin the Keika that installed them, so `integration status` says `installed-outdated` after an
 upgrade and `integration update` refreshes the pin."""
 
+import json
+
 from . import __version__
 
 CONFIG = """\
@@ -35,9 +37,10 @@ CONFIG = """\
 # Bots such as dependabot are ignored already. A .mailmap merges one person's addresses.
 # ignore_authors = ["release-script*", "*@ci.example.com"]
 
-# Agent hooks (`keika integration install --agent claude-hooks` or `codex-hooks`): where the
-# findings of `check` on the uncommitted work go when the agent stops. "inform" shows them to
-# you; "block" hands them to the agent first, once, and to you after that.
+# Agent hooks (the plugin, or `keika integration install --agent claude-hooks`, `codex-hooks`,
+# `copilot-hooks`): where the findings of `check` on the uncommitted work go when the agent stops.
+# "inform" shows them to you; "block" hands them to the agent first, once, and to you after that.
+# In Cursor, Kiro and Antigravity the stop hook can speak only to the agent, and does either way.
 # stop_hook = "inform"
 
 # Between runs, what the analyzers read from each file is kept in your cache directory, keyed by
@@ -73,10 +76,10 @@ When Keika is connected as an MCP server (`keika mcp`), the same questions are t
 `keika_why`, `keika_impact`, `keika_graph`, `keika_triage`, `keika_check`, `keika_brief` and `keika_landed`; each returns the command's
 JSON as structured content and its text as content, and `keika_repos` lists the checkouts the server reads.
 
-When the hooks are installed (the Keika plugin brings them; `keika integration install --agent claude-hooks`
-or `codex-hooks` writes them into the project), what a code file can reach arrives by itself after you edit it,
-once per file, and what the uncommitted work did to the structure when you stop; what arrives that way needs no
-command. Without them, ask with the commands above.
+When the hooks are installed (the Keika plugin brings them; `keika integration install --agent claude-hooks`,
+`codex-hooks`, `copilot-hooks`, `cursor-hooks` or `kiro-hooks` writes them into the project), what a code file
+can reach arrives by itself after you edit it, once per file, and what the uncommitted work did to the structure
+when you stop; what arrives that way needs no command. Without them, ask with the commands above.
 
 ## Run it
 
@@ -300,12 +303,42 @@ VSCODE_SERVER = {"type": "stdio", "command": "keika", "args": ["mcp"]}  # `.vsco
 COPILOT_AGENT_SERVERS = {"mcpServers": {"keika": {"type": "local", "command": "keika", "args": ["mcp"], "tools": ["*"]}}}
 CODEX_MCP_COMMAND = "codex mcp add keika -- keika mcp"  # Codex keeps MCP servers in the user's configuration, not the project's
 
-# The lifecycle hooks Claude Code (`.claude/settings.json`) and Codex (`.codex/hooks.json`) run. Both read this shape:
-# one matcher group per event, each running `keika hook`, which answers with the host's JSON or with nothing.
+# The lifecycle hooks, one file shape per host, each running `keika hook` with the host named (`--host`) so that the
+# answer comes back as that host's JSON, or as nothing. Claude Code (`.claude/settings.json`) and Codex
+# (`.codex/hooks.json`) read one shape, one matcher group per event, and Codex sends and takes Claude Code's fields,
+# so the command names no host there.
 HOOKS = {
     "PostToolUse": {"matcher": "Edit|Write", "hooks": [{"type": "command", "command": "keika hook", "timeout": 60}]},
     "Stop": {"hooks": [{"type": "command", "command": "keika hook", "timeout": 120}]},
 }
+# Copilot (the CLI, VS Code, the cloud agent) reads every `.github/hooks/*.json`, so this file is Keika's own. The
+# PascalCase event names ask for the fields Claude Code sends, and `Edit|Write` is read with Claude Code's matcher
+# rule (docs.github.com, hooks reference, read 2026-11-30).
+COPILOT_HOOKS = {
+    "version": 1,
+    "hooks": {
+        "PostToolUse": [{"type": "command", "matcher": "Edit|Write", "command": "keika hook --host copilot", "timeoutSec": 60}],
+        "Stop": [{"type": "command", "command": "keika hook --host copilot", "timeoutSec": 120}],
+    },
+}
+COPILOT_HOOKS_FILE = json.dumps(COPILOT_HOOKS, indent=2) + "\n"
+# Cursor reads `.cursor/hooks.json`, one shared file: `version` 1, then one list per camelCase event, where `Write` is
+# every edit of a file. Keika adds one entry per event next to yours (Cursor's documentation, read 2026-11-30).
+CURSOR_HOOKS = {
+    "postToolUse": {"command": "keika hook --host cursor", "matcher": "Write", "timeout": 60},
+    "stop": {"command": "keika hook --host cursor", "timeout": 120},
+}
+CURSOR_HOOKS_FILE = {"version": 1}  # what the file holds besides the hooks when Keika has to create it
+# Kiro (the IDE, the CLI, the Web) reads every `.kiro/hooks/*.json`: `version` "v1" and a list of hooks, `write` being
+# the category of its editing tools (Kiro's documentation, read 2026-11-30).
+KIRO_HOOKS = {
+    "version": "v1",
+    "hooks": [
+        {"name": "keika-after-edit", "description": "what the edited code file can reach, once per file and session", "trigger": "PostToolUse", "matcher": "write", "action": {"type": "command", "command": "keika hook --host kiro"}, "timeout": 60},
+        {"name": "keika-at-stop", "description": "what the uncommitted work did to the structure, once per finding and session", "trigger": "Stop", "action": {"type": "command", "command": "keika hook --host kiro"}, "timeout": 120},
+    ],
+}
+KIRO_HOOKS_FILE = json.dumps(KIRO_HOOKS, indent=2) + "\n"
 
 REPORT_WORKFLOW = """\
 # Keika's weekly report: the scan of the whole repository, as JSON and as one HTML page, kept as a workflow artifact

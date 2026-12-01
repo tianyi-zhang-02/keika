@@ -1,4 +1,4 @@
-"""`keika hook`: what a host's lifecycle hook gets back after an edit and when the agent stops."""
+"""`keika hook`: what a host's lifecycle hook gets back after an edit and when the agent stops, in each host's shape."""
 
 import contextlib
 import io
@@ -169,6 +169,114 @@ class RunTest(HookRepo):
         self.assertEqual(cli.build_parser().parse_args(["hook", "--repo", "x"]).repo, "x")
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             cli.build_parser().parse_args(["hook", "x"])
+
+
+class HostsTest(HookRepo):
+    """`--host`: the same two moments, read from each host's fields and answered in each host's JSON."""
+
+    def run_hook(self, event: dict, host: str) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch("sys.stdin", io.StringIO(json.dumps(event))), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.main(["hook", "--host", host])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_the_event_is_read_whatever_the_host_calls_its_fields(self):
+        seen = hook.read_event({"hook_event_name": "agentStop", "sessionId": "s", "cwd": "/w", "stop_hook_active": True}, "copilot")
+        self.assertEqual((seen.kind, seen.session, seen.cwd, seen.continued), ("stop", "s", "/w", True))
+        seen = hook.read_event({"hook_event_name": "postToolUse", "conversation_id": "c", "workspace_roots": ["/a", "/b"], "tool_input": {"file_path": "x.py"}}, "cursor")
+        self.assertEqual((seen.kind, seen.session, seen.cwd, seen.tool_input), ("edit", "c", "/a", {"file_path": "x.py"}))
+        seen = hook.read_event({"toolName": "edit", "toolArgs": json.dumps({"path": "x.py"}), "cwd": "/w"}, "copilot")  # its camelCase payload names no event; the fields do
+        self.assertEqual((seen.kind, seen.tool_input, seen.session), ("edit", {"path": "x.py"}, None))
+        seen = hook.read_event({"hookEventName": "PreInvocation", "conversationId": "a", "workspacePaths": [], "cwd": "/agent"}, "antigravity")
+        self.assertEqual((seen.kind, seen.session, seen.cwd), ("invocation", "a", "/agent"))
+        self.assertEqual(hook.read_event({"hook_event_name": "stop", "conversation_id": "c", "loop_count": 2}, "cursor").continued, True)
+        self.assertIsNone(hook.read_event({"session_id": "s"}, "claude").kind)
+        self.assertIsNone(hook.read_event({"toolArgs": "not json", "cwd": "/w"}, "copilot").tool_input)
+        self.assertTrue(all(hook._path_key(k) for k in ("file_path", "notebook_path", "path", "TargetFile", "filePath", "AbsolutePath", "relative_workspace_path")))
+        self.assertFalse(any(hook._path_key(k) for k in ("command", "content", "CodeContent", "old_string", "Description")))
+
+    def test_codex_is_claude_codes_shape_and_an_unknown_host_is_refused(self):
+        self.assertEqual(hook.respond(self.edit("pkg/core.py"), host="codex")["hookSpecificOutput"]["hookEventName"], "PostToolUse")
+        self.assertEqual(cli.build_parser().parse_args(["hook"]).host, "claude")
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            cli.build_parser().parse_args(["hook", "--host", "emacs"])
+        with self.assertRaises(hook.HookError):
+            hook.respond(self.edit("pkg/core.py"), host="emacs")
+
+    def test_copilot_reads_claude_codes_fields_and_takes_its_own_key(self):
+        # the PascalCase event names of `.github/hooks/keika.json` bring Claude Code's fields; the answer is Copilot's top-level key
+        event = {**self.edit("pkg/core.py"), "timestamp": "2026-11-30T10:00:00Z", "tool_result": {"result_type": "success", "text_result_for_llm": "ok"}}
+        answer = hook.respond(event, host="copilot")
+        self.assertEqual(set(answer), {"additionalContext"})
+        self.assertTrue(answer["additionalContext"].startswith("Keika, on `pkg/core.py`: 2 code files depend on it"), answer)
+        camel = {"sessionId": "c2", "cwd": str(self.root), "toolName": "edit", "toolArgs": json.dumps({"path": "pkg/core.py", "old_str": "1", "new_str": "2"})}
+        self.assertIn("`pkg/core.py`", hook.respond(camel, host="copilot")["additionalContext"])
+        self.assertEqual(self.run_hook(self.edit("pkg/alone.py", session="c3"), "copilot"), (0, "", ""))
+
+    def test_copilot_warns_the_person_at_a_stop_and_tells_the_agent_on_request(self):
+        (self.root / "pkg/core.py").unlink()
+        code, out, err = self.run_hook(self.stop(), "copilot")  # exit 2: Copilot shows stderr as a warning and goes on
+        self.assertEqual((code, out), (2, ""))
+        self.assertTrue(err.startswith("Keika, on the uncommitted work: `pkg/core.py` was deleted but is still imported"), err)
+        self.assertEqual(self.run_hook(self.stop(), "copilot"), (0, "", ""))  # said once
+        write_tree(self.root, {".keika.toml": 'stop_hook = "block"\n'})
+        first = hook.respond(self.stop(session="s2"), host="copilot")
+        self.assertEqual((first["decision"], set(first)), ("block", {"decision", "reason"}))
+        self.assertIsInstance(hook.respond(self.stop(session="s2", active=True), host="copilot"), hook.Warn)
+
+    def test_cursor_speaks_its_own_fields_and_keys_and_its_stop_hook_reaches_the_agent(self):
+        common = {"conversation_id": "c1", "generation_id": "g1", "workspace_roots": [str(self.root)], "cursor_version": "2.0"}
+        edit = {**common, "hook_event_name": "postToolUse", "tool_name": "Write", "tool_input": {"file_path": str(self.root / "pkg/core.py")}, "tool_output": "{}", "cwd": str(self.root)}
+        answer = hook.respond(edit, host="cursor")
+        self.assertEqual(set(answer), {"additional_context"})
+        self.assertIn("`pkg/core.py`", answer["additional_context"])
+        self.assertIsNone(hook.respond(edit, host="cursor"))  # the conversation is the session
+        self.assertEqual(self.run_hook(edit, "cursor"), (0, "{}\n", ""))  # nothing to add is the empty object, which Cursor does not log as a failure
+        (self.root / "pkg/core.py").unlink()
+        stop = {**common, "hook_event_name": "stop", "status": "completed", "loop_count": 0}
+        answer = hook.respond(stop, host="cursor")
+        self.assertEqual(set(answer), {"followup_message"})  # the one thing Cursor's stop hook carries, so the agent hears it
+        self.assertTrue(answer["followup_message"].startswith("Keika, on the uncommitted work:"), answer)
+        self.assertIsNone(hook.respond({**stop, "loop_count": 1}, host="cursor"))
+        write_tree(self.root, {".keika.toml": 'stop_hook = "inform"\n'})  # no person to inform at Cursor's stop: the agent still hears it
+        self.assertEqual(set(hook.respond({**stop, "conversation_id": "c2"}, host="cursor")), {"followup_message"})
+
+    def test_kiro_hears_the_text_as_it_is_and_keeps_working_on_a_decision(self):
+        edit = {"hook_event_name": "PostToolUse", "cwd": str(self.root), "session_id": "k1", "tool_name": "fs_write", "tool_input": {"command": "create", "path": str(self.root / "pkg/core.py")}, "tool_response": {"success": True}}
+        answer = hook.respond(edit, host="kiro")
+        self.assertIsInstance(answer, str)  # what the command prints is added to the agent's context as it is
+        self.assertTrue(answer.startswith("Keika, on `pkg/core.py`:"), answer)
+        code, out, err = self.run_hook({**edit, "session_id": "k2"}, "kiro")
+        self.assertEqual((code, err), (0, ""))
+        self.assertTrue(out.startswith("Keika, on"), out)
+        self.assertEqual(self.run_hook({**edit, "session_id": "k2"}, "kiro"), (0, "", ""))
+        (self.root / "pkg/core.py").unlink()
+        stop = {"hook_event_name": "Stop", "cwd": str(self.root), "session_id": "k1"}
+        answer = hook.respond(stop, host="kiro")
+        self.assertEqual(answer["decision"], "block")  # Kiro's word for "keep working"; the agent is its stop hook's one audience
+        self.assertIn("`pkg/core.py` was deleted but is still imported", answer["reason"])
+        self.assertIsNone(hook.respond(stop, host="kiro"))
+
+    def test_antigravity_queues_an_edit_for_the_next_invocation_and_never_takes_its_own_directory_for_the_project(self):
+        common = {"conversationId": "a1", "workspacePaths": [str(self.root)], "modelName": "m"}  # an older CLI: no event name, no cwd
+        edit = {**common, "toolCall": {"name": "write_to_file", "args": {"TargetFile": str(self.root / "pkg/core.py"), "CodeContent": "x"}}, "stepIdx": 3}
+        self.assertIsNone(hook.respond(edit, host="antigravity"))  # PostToolUse carries nothing back
+        self.assertEqual(self.run_hook(edit, "antigravity"), (0, "{}\n", ""))
+        before = {**common, "hookEventName": "PreInvocation", "invocationNum": 1, "initialNumSteps": 4, "cwd": str(self.root)}
+        answer = hook.respond(before, host="antigravity")
+        (step,) = answer["injectSteps"]
+        self.assertTrue(step["systemMessage"]["systemMessage"].startswith("Keika, on `pkg/core.py`: 2 code files depend on it"), answer)
+        self.assertIsNone(hook.respond(before, host="antigravity"))  # delivered once
+        self.assertEqual(self.run_hook(before, "antigravity"), (0, "{}\n", ""))
+        with mock.patch.object(hook.Path, "cwd", side_effect=AssertionError("the plugin's directory was taken for the project")):
+            self.assertIsNone(hook.respond({"conversationId": "a2", "toolCall": {"name": "write_to_file", "args": {"TargetFile": "pkg/core.py"}}}, host="antigravity"))
+            self.assertIsNone(hook.respond({"conversationId": "a2", "fullyIdle": True, "terminationReason": "model_stop"}, host="antigravity"))
+        (self.root / "pkg/core.py").unlink()
+        stop = {**common, "executionNum": 1, "terminationReason": "model_stop", "fullyIdle": True}
+        answer = hook.respond(stop, host="antigravity")
+        self.assertEqual(answer["decision"], "continue")  # its word for "keep working"; the reason is injected as a system message
+        self.assertIn("`pkg/core.py` was deleted but is still imported", answer["reason"])
+        self.assertIsNone(hook.respond({**stop, "continuation_active": True}, host="antigravity"))
 
 
 class MemoryTest(unittest.TestCase):

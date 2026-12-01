@@ -764,7 +764,7 @@ class ServerProfilesTest(Project):
         gemini = json.loads((self.root / ".gemini/settings.json").read_text())
         self.assertEqual((gemini["theme"], gemini["mcpServers"]["other"]), ("Default", {"command": "x"}))  # the rest of the settings stay
         hosts = {h["host"]: h for h in status(self.root)["hosts"]}
-        self.assertEqual(hosts["Cursor"], {"host": "Cursor", "instructions": None, "server": ".cursor/mcp.json", "next": "keika integration install --agent agents"})
+        self.assertEqual(hosts["Cursor"], {"host": "Cursor", "instructions": None, "server": ".cursor/mcp.json", "next": "keika integration install --agent agents", "hooks": None})
         self.assertEqual(hosts["Gemini CLI"]["server"], ".gemini/settings.json")
         self.assertIn("GEMINI.md", hosts["Gemini CLI"]["next"])
         self.assertTrue(hosts["Gemini CLI"]["next"].startswith("Gemini CLI reads"))  # no instruction profile to install for it
@@ -785,10 +785,12 @@ class ServerProfilesTest(Project):
         doc = status(self.root)
         hosts = {h["host"]: h for h in doc["hosts"]}
         self.assertEqual(hosts["Claude Code"], {"host": "Claude Code", "instructions": SKILL, "server": self.MCP, "next": None, "hooks": None})
-        self.assertNotIn("hooks", hosts["Copilot coding agent"])  # no hooks to install for a host that runs none
+        self.assertIsNone(hosts["Copilot"]["hooks"])
+        self.assertNotIn("hooks", hosts["Windsurf"])  # no hooks to install for a host that runs none
         self.assertEqual((hosts["Codex"]["instructions"], hosts["Codex"]["server"]), ("AGENTS.md", None))
         self.assertIn("run `codex mcp add keika -- keika mcp`", hosts["Codex"]["next"])
-        self.assertIn('"type": "local", "command": "keika", "args": ["mcp"], "tools": ["*"]', hosts["Copilot coding agent"]["next"])
+        self.assertIn('"type": "local", "command": "keika", "args": ["mcp"], "tools": ["*"]', hosts["Copilot"]["next"])
+        self.assertTrue(hosts["Copilot"]["next"].startswith("for the cloud agent, paste"), hosts["Copilot"]["next"])
         self.assertEqual(hosts["editors reading .vscode/mcp.json"]["next"], "keika integration install --agent vscode")
         from keika.integration import text
 
@@ -797,12 +799,49 @@ class ServerProfilesTest(Project):
 
 
 class HookProfilesTest(Project):
-    """The `claude-hooks` and `codex-hooks` profiles add one matcher group per event to a hooks file a host reads."""
+    """The hooks profiles: `claude-hooks` and `codex-hooks` add one matcher group per event to a hooks file a host reads;
+    `copilot-hooks` and `kiro-hooks` write a file of Keika's own, `cursor-hooks` one entry per event in Cursor's shared file."""
 
     CLAUDE = ".claude/settings.json"
     CODEX_HOOKS = ".codex/hooks.json"
     MINE = {"matcher": "Bash", "hooks": [{"type": "command", "command": "echo mine"}]}
     INSTALLED = {"hooks": {"PostToolUse": [{"matcher": "Edit|Write", "hooks": [{"type": "command", "command": "keika hook", "timeout": 60}]}], "Stop": [{"hooks": [{"type": "command", "command": "keika hook", "timeout": 120}]}]}}
+
+    COPILOT = ".github/hooks/keika.json"
+    CURSOR = ".cursor/hooks.json"
+    KIRO = ".kiro/hooks/keika.json"
+
+    def test_copilot_and_kiro_get_a_file_of_their_own_and_cursor_one_entry_per_event(self):
+        doc = run(self.root, "install", ["copilot-hooks", "cursor-hooks", "kiro-hooks"])
+        self.assertEqual(self.actions(doc), {"copilot-hooks": "create", "cursor-hooks": "create", "kiro-hooks": "create"})
+        self.assertEqual(self.read(self.COPILOT), templates.COPILOT_HOOKS)
+        self.assertEqual(self.read(self.KIRO), templates.KIRO_HOOKS)
+        self.assertEqual(self.read(self.CURSOR), {"version": 1, "hooks": {"postToolUse": [templates.CURSOR_HOOKS["postToolUse"]], "stop": [templates.CURSOR_HOOKS["stop"]]}})
+        for name in ("copilot-hooks", "cursor-hooks", "kiro-hooks"):
+            self.assertIn("keika hook --host " + name.split("-")[0], (self.root / PROFILES[name].path).read_text(), name)  # each file names its host
+        by = {t["profile"]: t for t in self.receipt()["targets"]}
+        self.assertEqual((by["copilot-hooks"]["kind"], by["cursor-hooks"]["kind"], by["kiro-hooks"]["kind"]), ("file", "hooks", "file"))
+        self.assertEqual((by["copilot-hooks"]["dirs_created"], by["cursor-hooks"]["dirs_created"], by["kiro-hooks"]["dirs_created"]), ([".github", ".github/hooks"], [".cursor"], [".kiro", ".kiro/hooks"]))
+        doc = status(self.root)
+        hosts = {h["host"]: h for h in doc["hosts"]}
+        self.assertEqual((hosts["Copilot"]["hooks"], hosts["Cursor"]["hooks"], hosts["Kiro"]["hooks"]), (self.COPILOT, self.CURSOR, self.KIRO))
+        self.assertEqual({r["state"] for r in doc["targets"]}, {"installed-current"})
+        self.assertEqual(self.actions(run(self.root, "update", None)), {name: "unchanged" for name in ("copilot-hooks", "cursor-hooks", "kiro-hooks")})
+        run(self.root, "remove", None)
+        for rel in (self.COPILOT, self.CURSOR, self.KIRO, ".github/hooks", ".cursor", ".kiro", RECEIPT):
+            self.assertFalse((self.root / rel).exists(), rel)  # Cursor's `version` alone is the empty file
+
+    def test_cursors_shared_file_keeps_your_hooks_and_its_version_and_a_file_already_there_is_a_conflict(self):
+        mine = {"version": 1, "hooks": {"afterFileEdit": [{"command": "./format.sh"}]}}
+        write_tree(self.root, {self.CURSOR: json.dumps(mine) + "\n"})
+        self.assertEqual(self.actions(run(self.root, "install", ["cursor-hooks"])), {"cursor-hooks": "update"})
+        now = self.read(self.CURSOR)
+        self.assertEqual((now["version"], now["hooks"]["afterFileEdit"], now["hooks"]["stop"]), (1, mine["hooks"]["afterFileEdit"], [templates.CURSOR_HOOKS["stop"]]))
+        run(self.root, "remove", None)
+        self.assertEqual(self.read(self.CURSOR), mine)
+        write_tree(self.root, {self.COPILOT: "{}\n", self.KIRO: "{}\n"})
+        self.assertEqual(self.conflicts(run(self.root, "install", ["copilot-hooks", "kiro-hooks"])), {"copilot-hooks": "unmanaged", "kiro-hooks": "unmanaged"})
+        self.assertEqual({r["profile"]: r["state"] for r in status(self.root)["targets"]}, {"copilot-hooks": "unmanaged", "kiro-hooks": "unmanaged"})
 
     def read(self, rel: str) -> dict:
         return json.loads((self.root / rel).read_text())

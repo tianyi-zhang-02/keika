@@ -1,6 +1,7 @@
 """The plugin at the repository root: the Agent Plugins manifest and server file that Codex, Copilot, VS Code, Cursor
 and Kiro read, Claude Code's and Antigravity's own manifests beside them, the marketplace files that let Claude Code
-and Codex install from this repository, the hooks, and the launcher all of them run."""
+and Codex install from this repository, the hooks (Claude Code's and Codex's, Copilot's, Antigravity's), and the
+launcher all of them run."""
 
 import json
 import os
@@ -104,6 +105,30 @@ class HooksTest(unittest.TestCase):
             (group,) = groups[event]
             expected = {**template, "hooks": [{**h, "command": h["command"].replace("keika hook", HOOK_COMMAND)} for h in template["hooks"]]}
             self.assertEqual(group, expected, event)
+
+    def test_copilot_reads_its_own_hooks_file_from_its_namespace(self):
+        """Agent Plugins 1.0 has no hooks; Copilot reads them from `com.github.copilot/hooks/hooks.json`, in the shape of its
+        `.github/hooks/*.json`, with the plugin's directory as `${PLUGIN_ROOT}` (docs.github.com, plugin reference, read 2026-11-30)."""
+        doc = load("com.github.copilot/hooks/hooks.json")
+        plugin_command = 'python3 "${PLUGIN_ROOT}/bin/keika" hook --host copilot'
+        self.assertEqual(doc, json.loads(json.dumps(templates.COPILOT_HOOKS).replace("keika hook --host copilot", plugin_command.replace('"', '\\"'))))
+
+    def test_antigravity_reads_a_root_hooks_file_of_its_own_shape(self):
+        """Named groups of events: PreToolUse and PostToolUse wrap handlers in matcher groups, the others take them flat; the
+        commands are relative, since a plugin's hooks run in the plugin's directory (antigravity.google/docs, read 2026-11-30).
+        The Agent Plugins 1.1 draft reserves the same path for a file of another shape; Antigravity reads this one as its own
+        because `.antigravity-plugin/plugin.json` takes precedence over the root manifest."""
+        doc = load("hooks.json")
+        self.assertEqual(set(doc), {"keika"})
+        group = doc["keika"]
+        self.assertEqual(set(group), {"PostToolUse", "PreInvocation", "Stop"})
+        command = "python3 ./bin/keika hook --host antigravity"
+        (post,) = group["PostToolUse"]
+        self.assertEqual(post["matcher"], "write_to_file|replace_file_content|multi_replace_file_content")  # its editing tools
+        self.assertEqual(post["hooks"], [{"type": "command", "command": command, "timeout": 60}])
+        self.assertEqual(group["PreInvocation"], [{"type": "command", "command": command, "timeout": 20}])  # carries what PostToolUse cannot
+        self.assertEqual(group["Stop"], [{"type": "command", "command": command, "timeout": 120}])
+        self.assertNotIn("PLUGIN_ROOT", json.dumps(doc))  # older CLIs do not set it, and the directory is the plugin's anyway
 
 
 class LauncherTest(unittest.TestCase):

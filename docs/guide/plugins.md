@@ -15,20 +15,21 @@ manifests sit beside them, so the same checkout installs in each.
 |---|---|---|
 | Claude Code | `claude plugin marketplace add tianyi-zhang-02/keika`, then `claude plugin install keika@keika` (in a session: `/plugin marketplace add tianyi-zhang-02/keika`, then `/plugin`) | the skill, the tools, the hooks |
 | Codex, and ChatGPT's desktop app | `codex plugin marketplace add tianyi-zhang-02/keika`, then `codex plugin add keika@keika` (in a session: `/plugins`); the app lists a marketplace the CLI added under *Plugins* | the skill, the tools, the hooks |
-| Copilot CLI | `copilot plugin install tianyi-zhang-02/keika` (in a session: `/plugin install tianyi-zhang-02/keika`) | the skill, the tools |
-| VS Code, Copilot Chat | *Chat: Install Plugin from Source* with `tianyi-zhang-02/keika`, or `/plugin install tianyi-zhang-02/keika` in the chat | the skill, the tools |
-| The Copilot app | *Customize*, the marketplace control, add `https://github.com/tianyi-zhang-02/keika`, then *Install* | the skill, the tools |
+| Copilot CLI | `copilot plugin install tianyi-zhang-02/keika` (in a session: `/plugin install tianyi-zhang-02/keika`) | the skill, the tools, the hooks |
+| VS Code, Copilot Chat | *Chat: Install Plugin from Source* with `tianyi-zhang-02/keika`, or `/plugin install tianyi-zhang-02/keika` in the chat | the skill, the tools, the hooks |
+| The Copilot app | *Customize*, the marketplace control, add `https://github.com/tianyi-zhang-02/keika`, then *Install* | the skill, the tools, the hooks |
 | Cursor | a clone of the repository at `~/.cursor/plugins/local/keika` (with local plugin imports allowed), or the repository imported as a team marketplace and installed from *Customize*; `agent --plugin-dir <checkout>` for one CLI session | the skill, the tools |
 | Kiro | *Powers*, *Add Custom Power*, *Import power from a repository URL*, `https://github.com/tianyi-zhang-02/keika`; the CLI installs a clone with `kiro-cli powers install <checkout>` | the skill, the tools |
-| Antigravity: the app, `agy`, the IDE | `agy plugin install https://github.com/tianyi-zhang-02/keika` | the skill, the tools |
+| Antigravity: the app, `agy`, the IDE | `agy plugin install https://github.com/tianyi-zhang-02/keika` | the skill, the tools, and in the app and `agy` the hooks |
 
 Each host sees the plugin from its next session. `claude plugin update keika@keika`, `codex plugin marketplace upgrade keika`
 and `copilot plugin update keika` bring a new release; the plugin's `version` is Keika's, so an update arrives when a
 release does, not with every commit.
 
-The hooks reach Claude Code and Codex, which read `hooks/hooks.json`. The other hosts want hooks in a place and a
-shape of their own and do not read that file; for them, `keika integration install` writes the project-side forms
-that exist today ([hooks](hooks.md)).
+The hooks reach Claude Code and Codex (`hooks/hooks.json`), Copilot (`com.github.copilot/hooks/hooks.json`, its
+own shape under its namespace) and Antigravity's app and CLI (`hooks.json` at the root, its own shape; its IDE runs
+no plugin hooks). Cursor runs hooks only from plugins in its own format and Kiro's powers carry none, so for those
+two `keika integration install --agent cursor-hooks` or `kiro-hooks` writes the project's file ([hooks](hooks.md)).
 
 ## Which checkout the tools read
 
@@ -45,7 +46,7 @@ that is answered with the sentence that says so, never with the plugin's own fil
 |---|---|
 | the skill, `skills/keika/SKILL.md` | Claude Code: `/keika:keika`, and the agent reads it when a task matches its description; the Agent Plugins hosts and Antigravity discover it from `skills/` as the Agent Skills standard says |
 | the tools, one `keika mcp` server | Claude Code: `python3 <plugin>/bin/keika mcp --root <project>`; the others: `./bin/keika mcp --plugin`, run in the plugin's directory (Antigravity: `python3 ${PLUGIN_ROOT}/bin/keika mcp --plugin`). Kiro names the server `power-keika-keika` and Antigravity `keika_keika`; the tools keep their names |
-| the hooks, `hooks/hooks.json` | Claude Code: after `Edit` and `Write`, and at `Stop`; Codex: listed under `/hooks`, where you trust them, since a plugin's hooks are not trusted by being installed |
+| the hooks: `hooks/hooks.json`, `com.github.copilot/hooks/hooks.json`, `hooks.json` | after an edit and at a stop, in each host's JSON, as the [hooks page](hooks.md) lays out per host; Codex lists them under `/hooks`, where you trust them, since a plugin's hooks are not trusted by being installed; Antigravity runs them in the plugin's directory and hears what an edit reached at its next `PreInvocation` |
 
 The nine tools, their arguments and what each returns are on the [MCP page](mcp.md); what the hooks say, once
 each per session, is on the [hooks page](hooks.md).
@@ -101,6 +102,8 @@ hooks and the launcher to what the hosts expect.
 | `.agents/plugins/marketplace.json` | Codex: the marketplace, with the plugin at `./` |
 | `.antigravity-plugin/plugin.json`, `mcp_config.json` | Antigravity: its manifest, the portable one's fields plus a display name and three suggested prompts, which takes precedence over the root one; and its server file, since `mcp.json` is not read there |
 | `hooks/hooks.json` | Claude Code and Codex: the same two hooks `integration` installs, through the launcher |
+| `com.github.copilot/hooks/hooks.json` | Copilot: the two hooks in its own shape, through the launcher with `--host copilot`; the standard keeps a host's own components under its reverse-domain directory |
+| `hooks.json` | Antigravity: one named group with `PostToolUse`, `PreInvocation` and `Stop`, run in the plugin's directory with `--host antigravity`. The Agent Plugins 1.1 draft reserves this path for a file of another shape; Antigravity reads it as its own because its manifest takes precedence |
 | `bin/keika` | all of them: `keika` from this checkout, without installing it |
 
 The manifests name `python3`. Where that is not a command (most Windows installs of Python answer to `python`),

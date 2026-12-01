@@ -24,10 +24,10 @@ When Keika is connected as an MCP server (`keika mcp`), the same questions are t
 `keika_why`, `keika_impact`, `keika_graph`, `keika_triage`, `keika_check`, `keika_brief` and `keika_landed`; each returns the command's
 JSON as structured content and its text as content, and `keika_repos` lists the checkouts the server reads.
 
-When the hooks are installed (the Keika plugin brings them; `keika integration install --agent claude-hooks`
-or `codex-hooks` writes them into the project), what a code file can reach arrives by itself after you edit it,
-once per file, and what the uncommitted work did to the structure when you stop; what arrives that way needs no
-command. Without them, ask with the commands above.
+When the hooks are installed (the Keika plugin brings them; `keika integration install --agent claude-hooks`,
+`codex-hooks`, `copilot-hooks`, `cursor-hooks` or `kiro-hooks` writes them into the project), what a code file
+can reach arrives by itself after you edit it, once per file, and what the uncommitted work did to the structure
+when you stop; what arrives that way needs no command. Without them, ask with the commands above.
 
 ## Run it
 
