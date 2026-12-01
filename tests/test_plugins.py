@@ -22,7 +22,7 @@ MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
 ANTIGRAVITY_SCHEMA = "https://antigravity.google/schemas/v1/plugin.json"
 # antigravity.google/docs/build-plugins, read 2026-11-30: the manifest's schema is closed too; these are the keys it shares with
 # the portable one plus the two the Marketplace shows; `name` must be kebab-case under --strict
-ANTIGRAVITY_KEYS = {"$schema", "name", "displayName", "version", "description", "author", "homepage", "repository", "license", "keywords", "suggestedPrompts"}
+ANTIGRAVITY_KEYS = {"$schema", "name", "displayName", "logo", "version", "description", "author", "homepage", "repository", "license", "keywords", "suggestedPrompts"}
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 # agent-plugins.org, 1.0.0: both schemas say `additionalProperties: false`
 PLUGIN_KEYS = {"$schema", "name", "version", "description", "author", "homepage", "repository", "license", "keywords", "extensions"}
@@ -67,6 +67,18 @@ class ManifestTest(unittest.TestCase):
         self.assertLessEqual(len(manifest["suggestedPrompts"]), 3)
         servers = load("mcp_config.json")
         self.assertEqual(servers, {"mcpServers": {"keika": {"command": "python3", "args": ["${PLUGIN_ROOT}/bin/keika", "mcp", "--plugin"]}}})
+
+    def test_the_logo_is_a_square_svg_inside_the_plugin_that_reads_on_both_themes(self):
+        """Antigravity's manifest wants a 1:1 icon of 128 px or more with transparent padding, inside the plugin, as a relative
+        path; it shows a generic icon without one (antigravity.google/docs/build-plugins, read 2026-11-30)."""
+        rel = load(".antigravity-plugin/plugin.json")["logo"]
+        self.assertEqual(rel, "assets/logo.svg")
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("<svg ") and 'viewBox="0 0 256 256"' in text and 'width="256" height="256"' in text, text[:120])
+        self.assertIn('rx="48"', text)  # a filled, rounded tile carries its own ground, so the mark reads on light and on dark
+        self.assertTrue(text.index('x="26"') and 'width="204"' in text)  # about ten percent of transparent padding
+        self.assertNotIn("http://www.w3.org/1999/xlink", text)
+        self.assertNotIn("<script", text)
 
     def test_claude_code_starts_the_launcher_on_the_project(self):
         servers = load(".claude-plugin/plugin.json")["mcpServers"]
