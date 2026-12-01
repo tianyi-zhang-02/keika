@@ -75,7 +75,10 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(rel, "assets/logo.svg")
         text = (ROOT / rel).read_text(encoding="utf-8")
         self.assertTrue(text.startswith("<svg ") and 'viewBox="0 0 256 256"' in text and 'width="256" height="256"' in text, text[:120])
-        self.assertIn('rx="48"', text)  # a filled, rounded tile carries its own ground, so the mark reads on light and on dark
+        self.assertIn('rx="30"', text)  # a filled tile carries its own ground, so the mark reads on light and on dark
+        self.assertEqual(set(re.findall(r"#[0-9a-f]{6}", text)), {"#17151e", "#f0eef6", "#b0a0ff"})  # ink, paper, the soft accent of the grain: no other colour
+        self.assertEqual(text.count("<path "), 1)  # one silhouette, then the two eyes and the grain: no outline, no limbs
+        self.assertEqual(text.count("<ellipse "), 2)
         self.assertTrue(text.index('x="26"') and 'width="204"' in text)  # about ten percent of transparent padding
         self.assertNotIn("http://www.w3.org/1999/xlink", text)
         self.assertNotIn("<script", text)

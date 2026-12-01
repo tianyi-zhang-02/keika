@@ -101,7 +101,7 @@ hooks and the launcher to what the hosts expect.
 | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | Claude Code: name, version, the server (inline); the marketplace, with the plugin at `./`, which Codex and Copilot read as well |
 | `.agents/plugins/marketplace.json` | Codex: the marketplace, with the plugin at `./` |
 | `.antigravity-plugin/plugin.json`, `mcp_config.json` | Antigravity: its manifest, the portable one's fields plus a display name, a logo and three suggested prompts, which takes precedence over the root one; and its server file, since `mcp.json` is not read there |
-| `assets/logo.svg` | Antigravity: the plugin's icon, a square with its own ground so it reads on light and on dark; the Agent Plugins 1.1 draft would read `assets/icon.png` instead |
+| `assets/logo.svg` | Antigravity: the plugin's icon, Keika's hourglass (one silhouette, two eyes, the grain that passed in the soft accent) in paper white on an ink tile, so it reads on light and on dark; the Agent Plugins 1.1 draft would read `assets/icon.png` instead |
 | `hooks/hooks.json` | Claude Code and Codex: the same two hooks `integration` installs, through the launcher |
 | `com.github.copilot/hooks/hooks.json` | Copilot: the two hooks in its own shape, through the launcher with `--host copilot`; the standard keeps a host's own components under its reverse-domain directory |
 | `hooks.json` | Antigravity: one named group with `PostToolUse`, `PreInvocation` and `Stop`, run in the plugin's directory with `--host antigravity`. The Agent Plugins 1.1 draft reserves this path for a file of another shape; Antigravity reads it as its own because its manifest takes precedence |
