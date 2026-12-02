@@ -4,6 +4,10 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- **Another package can hear the hooks.** An installed package that declares an entry point in the `keika.hooks` group is
+  handed each event `keika hook` was run for, after the hook's own answer is settled: the host, the kind of event, the
+  session, the directory, the project's root and the files an edit touched. Nothing is read for it unless such a
+  package is installed; a listener cannot change the answer, and one that fails is passed over in silence.
 - **Another package can add a command to `keika`.** An installed package that declares an entry point in the
   `keika.commands` group has its function called with the command line's subparsers, and adds the command of the entry
   point's name; `keika --help` lists it and a refused word names it. The lookup happens only when the line names a word

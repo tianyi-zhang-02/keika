@@ -27,11 +27,16 @@ It speaks at two moments:
 
 The hook changes nothing and never stands in the host's way: an error is one line on stderr and exit 1, which the
 hosts show and move past.
+
+Another installed package can hear each event: an entry point in the `keika.hooks` group names a function, and after
+the answer is settled it is handed the host, the kind of event, the session, the directory, the project's root and the
+files an edit touched (`tell`). A listener cannot change the answer, and its failure is silent.
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib.metadata
 import json
 import re
 import subprocess
@@ -65,6 +70,7 @@ TESTS_LISTED = 5
 PENDING_KEPT = 10  # sentences waiting for Antigravity's next PreInvocation
 PATCH_HEADER = re.compile(r"^\*\*\* (?:Update File|Add File|Move to): (.+?)\s*$", re.MULTILINE)  # Codex's patches
 AUDIENCES = ("inform", "block")  # `stop_hook`: the findings go to the person, or to the agent first
+LISTENERS = "keika.hooks"  # the entry-point group in which another installed package hears each event
 
 
 class HookError(Exception):
@@ -91,6 +97,7 @@ def run(stdin: str, repo: str | None = None, host: str = "claude") -> int:
     except Exception as exc:  # noqa: BLE001 - a hook must never stand in the host's way, whatever went wrong
         print(f"keika hook: {exc}", file=sys.stderr)
         return 1
+    tell(event, repo, host)
     if isinstance(answer, Warn):
         print(answer.text, file=sys.stderr)
         return 2
@@ -101,6 +108,36 @@ def run(stdin: str, repo: str | None = None, host: str = "claude") -> int:
     elif answer is not None:
         sys.stdout.write(json.dumps(answer) + "\n")
     return 0
+
+
+def tell(event: dict, repo: str | None = None, host: str = "claude", now: float | None = None) -> None:
+    """Hand the event to the packages that listen: each entry point of the `keika.hooks` group names a function that
+    takes one object, `{host, kind, session, cwd, root, files, at}`: whose hook it was, `edit`, `stop`, `invocation`
+    or None, the host's session, its directory, the project's root, the project-relative files an edit touched, and
+    the time. Nothing is read or computed unless a listener is installed, and no listener can change the hook's
+    answer, delay it by failing, or be heard by the host."""
+    try:
+        points = list(importlib.metadata.entry_points(group=LISTENERS))
+        if not points:
+            return
+        seen = read_event(event, "claude" if host == "codex" else host)
+        root = project_root(seen, repo, host)
+        heard = {
+            "host": host,
+            "kind": seen.kind,
+            "session": seen.session,
+            "cwd": seen.cwd,
+            "root": str(root) if root is not None else None,
+            "files": edited_files(seen, root) if root is not None and seen.kind == "edit" else [],
+            "at": time.time() if now is None else now,
+        }
+    except Exception:  # noqa: BLE001 - unreadable metadata or an event no listener could use
+        return
+    for point in points:
+        try:
+            point.load()(dict(heard))
+        except Exception:  # noqa: BLE001, S110 - a listener's fault is the listener's
+            pass
 
 
 def respond(event: dict, repo: str | None = None, now: float | None = None, host: str = "claude") -> dict | str | Warn | None:

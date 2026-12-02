@@ -279,6 +279,74 @@ class HostsTest(HookRepo):
         self.assertIsNone(hook.respond({**stop, "continuation_active": True}, host="antigravity"))
 
 
+class Point:
+    """An entry point as `importlib.metadata` hands one out."""
+
+    def __init__(self, name, loaded=None, error=None):
+        self.name, self._loaded, self._error = name, loaded, error
+
+    def load(self):
+        if self._error:
+            raise self._error
+        return self._loaded
+
+
+class ListenersTest(HookRepo):
+    """Another installed package hears each event through the `keika.hooks` entry points."""
+
+    def listen(self, *points):
+        return mock.patch.object(hook.importlib.metadata, "entry_points", return_value=list(points))
+
+    def run_hook(self, event, host="claude"):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = hook.run(json.dumps(event), None, host=host)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_a_listener_hears_the_edit_and_the_stop_with_the_project_and_the_files(self):
+        heard = []
+        with self.listen(Point("desk", heard.append)) as asked:
+            code, out, _ = self.run_hook(self.edit("pkg/core.py"), host="codex")
+            self.assertEqual(code, 0)
+            self.assertIn("additionalContext", out)  # the answer is the hook's own, as without a listener
+            self.run_hook(self.stop())
+            self.run_hook({"hook_event_name": "SessionStart", "session_id": "s1", "cwd": str(self.root)})
+        asked.assert_called_with(group="keika.hooks")
+        edit, stop, other = heard
+        self.assertEqual({k: edit[k] for k in ("host", "kind", "session", "cwd", "root", "files")}, {"host": "codex", "kind": "edit", "session": "s1", "cwd": str(self.root), "root": str(self.root), "files": ["pkg/core.py"]})
+        self.assertAlmostEqual(edit["at"], time.time(), delta=60)
+        self.assertEqual((stop["host"], stop["kind"], stop["files"]), ("claude", "stop", []))
+        self.assertEqual((other["kind"], other["session"], other["root"]), (None, "s1", str(self.root)))
+
+    def test_a_listener_cannot_change_the_answer_or_fail_the_hook(self):
+        quiet = self.run_hook(self.edit("pkg/core.py", session="a"))
+        heard = []
+
+        def spoil(event):
+            event["kind"] = "spoiled"  # its own copy
+            raise RuntimeError("the listener's own fault")
+
+        with self.listen(Point("bad", spoil), Point("gone", error=ImportError("no such module")), Point("good", heard.append)):
+            loud = self.run_hook(self.edit("pkg/core.py", session="b"))
+        self.assertEqual(loud, quiet)  # the same exit code, the same answer, nothing on stderr
+        self.assertEqual([e["kind"] for e in heard], ["edit"])
+
+    def test_without_a_listener_nothing_more_is_read(self):
+        with self.listen() as asked, mock.patch.object(hook, "read_event", wraps=hook.read_event) as read:
+            hook.tell(self.edit("pkg/core.py"), None, "claude")
+            self.assertEqual(read.call_count, 0)
+        asked.assert_called_once_with(group="keika.hooks")
+        with mock.patch.object(hook.importlib.metadata, "entry_points", side_effect=OSError("unreadable")):
+            hook.tell(self.edit("pkg/core.py"), None, "claude")  # and unreadable metadata is no event at all
+
+    def test_a_hook_that_failed_tells_no_one(self):
+        heard = []
+        with self.listen(Point("desk", heard.append)):
+            code, _, err = self.run_hook(self.stop(), host="emacs")
+        self.assertEqual((code, heard), (1, []))
+        self.assertIn("--host must be one of", err)
+
+
 class MemoryTest(unittest.TestCase):
     def setUp(self):
         self.repo = TempRepo()

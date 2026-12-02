@@ -92,6 +92,15 @@ repository's hooks in a trusted folder, and its cloud agent only once the file i
 trusted workspace and watches its hooks files, so they take effect without a restart; Kiro activates them when a session
 starts. The hooks files are ordinary JSON: read the entries before you commit them, as you would any hook.
 
+## Another package can listen
+
+An installed package that declares an entry point in the `keika.hooks` group hears every event the hook was run for,
+after the hook's own answer is settled: one object with the host, the kind of event (`edit`, `stop`, `invocation`, or
+none for any other), the host's session, its directory, the project's root, the project-relative files an edit
+touched, and the time. Nothing is read for it unless such a package is installed, a listener cannot change what the
+host gets back, and one that fails is passed over in silence. keika-desk uses it to know which project a session
+works in.
+
 ## By hand
 
 `keika hook` reads one event on stdin, so it is easy to try in a repository (`--host cursor`, `--host kiro` and so
