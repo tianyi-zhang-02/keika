@@ -308,10 +308,12 @@ CODEX_MCP_COMMAND = "codex mcp add keika -- keika mcp"  # Codex keeps MCP server
 # The lifecycle hooks, one file shape per host, each running `keika hook` with the host named (`--host`) so that the
 # answer comes back as that host's JSON, or as nothing. Claude Code (`.claude/settings.json`) and Codex
 # (`.codex/hooks.json`) read one shape, one matcher group per event, and Codex sends and takes Claude Code's fields,
-# so the command names no host there.
+# so the command names no host there. `PreCompact` gets no answer: it is run so that a package listening to the hooks
+# (`keika.hooks`) hears the conversation before the host shortens it.
 HOOKS = {
     "PostToolUse": {"matcher": "Edit|Write", "hooks": [{"type": "command", "command": "keika hook", "timeout": 60}]},
     "Stop": {"hooks": [{"type": "command", "command": "keika hook", "timeout": 120}]},
+    "PreCompact": {"hooks": [{"type": "command", "command": "keika hook", "timeout": 30}]},
 }
 # Copilot (the CLI, VS Code, the cloud agent) reads every `.github/hooks/*.json`, so this file is Keika's own. The
 # PascalCase event names ask for the fields Claude Code sends, and `Edit|Write` is read with Claude Code's matcher
@@ -321,6 +323,7 @@ COPILOT_HOOKS = {
     "hooks": {
         "PostToolUse": [{"type": "command", "matcher": "Edit|Write", "command": "keika hook --host copilot", "timeoutSec": 60}],
         "Stop": [{"type": "command", "command": "keika hook --host copilot", "timeoutSec": 120}],
+        "PreCompact": [{"type": "command", "command": "keika hook --host copilot", "timeoutSec": 30}],
     },
 }
 COPILOT_HOOKS_FILE = json.dumps(COPILOT_HOOKS, indent=2) + "\n"

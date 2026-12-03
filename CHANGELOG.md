@@ -4,6 +4,16 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- **A listening package hears the transcript and the compaction.** The object a `keika.hooks` listener is handed carries
+  the path of the session's transcript as the host sent it (`transcript_path`), and a new kind, `compact`: Claude
+  Code's, Codex's and Copilot's hooks files, and the plugin's, now also run `keika hook` before the host compacts the
+  conversation (`PreCompact`), where Keika says nothing and the listener hears the transcript while it is still whole.
+  `keika integration update` adds the event to a hooks file installed before.
+- **Another package can add MCP tools.** An installed package that declares an entry point in the `keika.tools` group
+  adds tools to `keika mcp`, after Keika's own: each a dict with a name, a description, the arguments' schema and a
+  `run(arguments, call)`, where `call` holds the checkout resolved as for Keika's own tools, the client as it named
+  itself and the call's `_meta`. Keika's tools keep their names; a package's tool is not declared read-only unless it
+  says so; one that does not fit, or a package that cannot be loaded, is left out with one line on standard error.
 - **Another package can hear the hooks.** An installed package that declares an entry point in the `keika.hooks` group is
   handed each event `keika hook` was run for, after the hook's own answer is settled: the host, the kind of event, the
   session, the directory, the project's root and the files an edit touched. Nothing is read for it unless such a

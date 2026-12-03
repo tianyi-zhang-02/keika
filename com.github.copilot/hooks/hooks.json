@@ -15,6 +15,13 @@
         "command": "python3 \"${PLUGIN_ROOT}/bin/keika\" hook --host copilot",
         "timeoutSec": 120
       }
+    ],
+    "PreCompact": [
+      {
+        "type": "command",
+        "command": "python3 \"${PLUGIN_ROOT}/bin/keika\" hook --host copilot",
+        "timeoutSec": 30
+      }
     ]
   }
 }

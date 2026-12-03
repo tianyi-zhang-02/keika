@@ -95,11 +95,16 @@ starts. The hooks files are ordinary JSON: read the entries before you commit th
 ## Another package can listen
 
 An installed package that declares an entry point in the `keika.hooks` group hears every event the hook was run for,
-after the hook's own answer is settled: one object with the host, the kind of event (`edit`, `stop`, `invocation`, or
-none for any other), the host's session, its directory, the project's root, the project-relative files an edit
-touched, and the time. Nothing is read for it unless such a package is installed, a listener cannot change what the
-host gets back, and one that fails is passed over in silence. keika-desk uses it to know which project a session
-works in.
+after the hook's own answer is settled: one object with the host, the kind of event (`edit`, `stop`, `invocation`,
+`compact`, or none for any other), the host's session, its directory, the project's root, the project-relative files
+an edit touched, the path of the session's transcript exactly as the host sent it (`transcript_path`; none when the
+host sends none, and Keika never opens it), and the time. Nothing is read for it unless such a package is installed, a
+listener cannot change what the host gets back, and one that fails is passed over in silence. keika-desk uses it to
+know which project a session works in.
+
+Claude Code's, Codex's and Copilot's hooks files, and the plugin's for those three, also run `keika hook` before the
+host compacts the conversation (`PreCompact`). Keika has nothing to say there and prints nothing; the moment is for a
+listening package, which hears it while the transcript is still whole.
 
 ## By hand
 

@@ -25,12 +25,16 @@ It speaks at two moments:
   then goes to the person. Cursor's, Kiro's and Antigravity's stop hooks can speak only to the agent (a follow-up
   message, a decision), so there the agent hears the findings whatever `stop_hook` says.
 
+Before the host compacts the conversation (`PreCompact`) it has nothing to say; the event is there for the packages
+that listen, which hear it while the transcript is still whole.
+
 The hook changes nothing and never stands in the host's way: an error is one line on stderr and exit 1, which the
 hosts show and move past.
 
 Another installed package can hear each event: an entry point in the `keika.hooks` group names a function, and after
-the answer is settled it is handed the host, the kind of event, the session, the directory, the project's root and the
-files an edit touched (`tell`). A listener cannot change the answer, and its failure is silent.
+the answer is settled it is handed the host, the kind of event, the session, the directory, the project's root, the
+files an edit touched and the path of the session's transcript as the host gave it (`tell`). A listener cannot change
+the answer, and its failure is silent.
 """
 
 from __future__ import annotations
@@ -53,7 +57,7 @@ from .explain import TargetError
 STATE_DIR = Path(tempfile.gettempdir()) / "keika-hooks"  # what each session was already told; one small file per session
 STATE_DAYS = 7  # a session file older than this is dropped
 HOSTS = ("claude", "codex", "copilot", "cursor", "kiro", "antigravity")  # `--host`: whose JSON the answer is; Codex reads Claude Code's
-EVENTS = {"PostToolUse": "edit", "postToolUse": "edit", "Stop": "stop", "stop": "stop", "agentStop": "stop", "PreInvocation": "invocation"}
+EVENTS = {"PostToolUse": "edit", "postToolUse": "edit", "Stop": "stop", "stop": "stop", "agentStop": "stop", "PreInvocation": "invocation", "PreCompact": "compact", "preCompact": "compact"}
 AGENT_ONLY = ("cursor", "kiro", "antigravity")  # hosts whose stop hook has one audience, the agent
 EMPTY = {"cursor": {}, "antigravity": {}}  # hosts that log a hook with no output as a failure get the empty object instead
 
@@ -112,9 +116,10 @@ def run(stdin: str, repo: str | None = None, host: str = "claude") -> int:
 
 def tell(event: dict, repo: str | None = None, host: str = "claude", now: float | None = None) -> None:
     """Hand the event to the packages that listen: each entry point of the `keika.hooks` group names a function that
-    takes one object, `{host, kind, session, cwd, root, files, at}`: whose hook it was, `edit`, `stop`, `invocation`
-    or None, the host's session, its directory, the project's root, the project-relative files an edit touched, and
-    the time. Nothing is read or computed unless a listener is installed, and no listener can change the hook's
+    takes one object, `{host, kind, session, cwd, root, files, transcript, at}`: whose hook it was, `edit`, `stop`,
+    `invocation`, `compact` or None, the host's session, its directory, the project's root, the project-relative files
+    an edit touched, the path of the session's transcript exactly as the host sent it (or None; Keika never opens it),
+    and the time. Nothing is read or computed unless a listener is installed, and no listener can change the hook's
     answer, delay it by failing, or be heard by the host."""
     try:
         points = list(importlib.metadata.entry_points(group=LISTENERS))
@@ -129,6 +134,7 @@ def tell(event: dict, repo: str | None = None, host: str = "claude", now: float 
             "cwd": seen.cwd,
             "root": str(root) if root is not None else None,
             "files": edited_files(seen, root) if root is not None and seen.kind == "edit" else [],
+            "transcript": seen.transcript,
             "at": time.time() if now is None else now,
         }
     except Exception:  # noqa: BLE001 - unreadable metadata or an event no listener could use
@@ -161,11 +167,12 @@ def respond(event: dict, repo: str | None = None, now: float | None = None, host
 
 @dataclass(frozen=True)
 class Event:
-    kind: str | None  # "edit", "stop", "invocation", or None for an event the hook has nothing to say at
+    kind: str | None  # "edit", "stop", "invocation", "compact", or None for an event no one has a use for
     session: str | None
     cwd: str | None  # the host's working directory, or its first workspace
     tool_input: object  # the editing tool's arguments, as an object when the host sent one
     continued: bool  # the host already continued once at this hook's word
+    transcript: str | None = None  # the session's transcript file, as the host named it; for the listeners only
 
 
 def _first_str(raw: dict, *keys: str) -> str | None:
@@ -179,7 +186,8 @@ def _first_str(raw: dict, *keys: str) -> str | None:
 def read_event(raw: dict, host: str) -> Event:
     """One reading of the five hosts' events: Claude Code's and Codex's snake_case fields, Copilot's PascalCase
     alias (the same fields) or camelCase payload, Cursor's `conversation_id` and `workspace_roots`, Kiro's Claude
-    Code-like fields, Antigravity's camelCase `conversationId`, `workspacePaths` and `toolCall`."""
+    Code-like fields, Antigravity's camelCase `conversationId`, `workspacePaths` and `toolCall`. The transcript is
+    `transcript_path` (Claude Code's spelling, which Codex and Copilot's PascalCase events share) or `transcriptPath`."""
     name = _first_str(raw, "hook_event_name", "hookEventName")
     if name is None and host == "antigravity":  # before its CLI named the event (1.5.4), the fields say which it is
         name = "PostToolUse" if "toolCall" in raw else "Stop" if "fullyIdle" in raw or "terminationReason" in raw else "PreInvocation" if "invocationNum" in raw else None
@@ -202,7 +210,8 @@ def read_event(raw: dict, host: str) -> Event:
             tool_input = None
     loops = raw.get("loop_count")
     continued = bool(raw.get("stop_hook_active") or raw.get("continuation_active")) or (isinstance(loops, int) and loops > 0)
-    return Event(EVENTS.get(name or ""), session, cwd, tool_input, continued)
+    transcript = _first_str(raw, "transcript_path", "transcriptPath")
+    return Event(EVENTS.get(name or ""), session, cwd, tool_input, continued, transcript)
 
 
 # --- the repository and the session ---------------------------------------------------------------------------------

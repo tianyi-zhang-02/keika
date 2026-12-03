@@ -85,6 +85,30 @@ Every tool declares itself read-only (`readOnlyHint: true`, `destructiveHint: fa
 `openWorldHint: false`): no file is written, no network is touched, and a host that runs tools without asking,
 such as Copilot's cloud agent, can allow all of them.
 
+## Another package can add tools
+
+An installed package that declares an entry point in the `keika.tools` group adds tools to the same server, after
+Keika's own. The entry point names a function that returns the tools, each a dict:
+
+```python
+def tools():
+    return [{
+        "name": "memory_recall",                 # letters, digits, `_`, `-` and `.`; a name Keika's tools have is refused
+        "description": "What is remembered about this project.",
+        "properties": {"root": {"type": "string"}, "query": {"type": "string"}},
+        "required": ["query"],
+        "run": recall,                           # recall(arguments, call) -> (text, object)
+        "annotations": {"readOnlyHint": True},   # optional; none are assumed for a package's tool
+    }]
+```
+
+`call` holds `root`, the checkout resolved exactly as for Keika's own tools when the tool takes a `root` argument (and
+None when it does not), `client`, what the client called itself in `initialize`, and `meta`, the call's `_meta`, so
+that a package records where a call came from without taking the agent's word for it. A `ValueError` from `run` is a
+mistake in the call and comes back with `isError`; anything else it raises, or a result other than `(text, object)`,
+is an internal error, and the server stays up. A tool that does not fit, whose name is taken, or whose package cannot
+be loaded is left out with one line on standard error. The list is read once, when the server starts.
+
 ## When a call cannot be answered
 
 A mistake in the arguments is a tool result with `isError: true` whose `content` is the sentence the command
