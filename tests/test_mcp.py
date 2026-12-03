@@ -486,6 +486,85 @@ class HostRootsTest(TempRepo):
         self.assertEqual(written[2]["result"]["structuredContent"]["repos"][0]["root"], str(self.a.resolve()))
 
 
+class Point:
+    """An entry point as `importlib.metadata` hands one out."""
+
+    def __init__(self, name, loaded=None, error=None):
+        self.name, self._loaded, self._error = name, loaded, error
+
+    def load(self):
+        if self._error:
+            raise self._error
+        return self._loaded
+
+
+class AddedToolsTest(Repo):
+    """Another installed package adds tools through the `keika.tools` entry points."""
+
+    def adding(self, *points):
+        return unittest.mock.patch.object(mcp.importlib.metadata, "entry_points", return_value=list(points))
+
+    def test_a_package_adds_a_tool_that_knows_the_checkout_the_client_and_the_call(self):
+        seen = []
+
+        def recall(args, call):
+            seen.append((args, call))
+            return f"{len(args['query'])} letters\n", {"kind": "recall", "query": args["query"]}
+
+        spec = {"name": "memory_recall", "title": "Recall", "description": "What is remembered about this project.", "properties": {"root": {"type": "string"}, "query": {"type": "string"}}, "required": ["query"], "run": recall, "annotations": {"readOnlyHint": True}}
+        with self.adding(Point("memory", lambda: [spec])) as asked:
+            server = Server([self.root])
+        asked.assert_called_once_with(group="keika.tools")
+        server.handle(request(0, "initialize", {"protocolVersion": LEGACY[0], "capabilities": {}, "clientInfo": {"name": "claude-code", "version": "2.1"}}))
+        listed = server.handle(request(1, "tools/list"))["result"]["tools"]
+        self.assertEqual([t["name"] for t in listed], [t.name for t in TOOLS] + ["memory_recall"])  # Keika's own first
+        added = listed[-1]
+        self.assertEqual((added["title"], added["inputSchema"]["required"]), ("Recall", ["query"]))
+        self.assertEqual(added["inputSchema"]["properties"]["root"], mcp.ROOT)  # a checkout means what it means for Keika's own tools
+        self.assertEqual(added["annotations"], {"readOnlyHint": True})
+        result = server.handle(request(2, "tools/call", {"name": "memory_recall", "arguments": {"query": "cache"}, "_meta": {"progressToken": 7}}))["result"]
+        self.assertEqual((result["content"][0]["text"], result["structuredContent"], result["isError"]), ("5 letters\n", {"kind": "recall", "query": "cache"}, False))
+        ((args, called),) = seen
+        self.assertEqual(args, {"query": "cache"})
+        self.assertEqual(called, {"root": str(server.checkouts[0].root), "client": {"name": "claude-code", "version": "2.1"}, "meta": {"progressToken": 7}})
+        result = call(server, "memory_recall", {"query": "x", "root": "elsewhere"})["result"]
+        self.assertTrue(result["isError"])  # the same sentence as Keika's own tools for a root it does not serve
+        self.assertIn("is not a root this server was started with", result["content"][0]["text"])
+
+    def test_what_a_package_gets_wrong_stays_its_own(self):
+        def mistaken(args, call):
+            raise ValueError("no memory called x")
+
+        specs = [
+            {"name": "keika_scan", "description": "taken", "run": lambda a, c: ("", {})},
+            {"name": "bad name!", "description": "d", "run": lambda a, c: ("", {})},
+            {"name": "norun", "description": "d"},
+            {"name": "mistaken", "description": "d", "run": mistaken},
+            {"name": "broken", "description": "d", "run": lambda a, c: "text only"},
+            {"name": "fine", "description": "d", "properties": {"n": {}}, "run": lambda a, c: ("ok\n", {"n": a.get("n"), "root": c["root"]})},
+        ]
+        err = io.StringIO()
+        with self.adding(Point("b-pkg", lambda: specs), Point("a-gone", error=ImportError("no such module"))), contextlib.redirect_stderr(err):
+            server = Server([self.root])
+        self.assertEqual([t.name for t in server.tools][len(TOOLS):], ["mistaken", "broken", "fine"])
+        self.assertIs(server.by_name["keika_scan"], mcp.BY_NAME["keika_scan"])  # Keika's own keep their names
+        lines = err.getvalue().splitlines()
+        self.assertEqual(len(lines), 4, lines)  # the package that would not load, the taken name, the bad name, the missing run
+        self.assertTrue(lines[0].startswith("keika mcp: the tools of a-gone were left out"), lines[0])
+        listed = {t["name"]: t for t in server.handle(request(1, "tools/list"))["result"]["tools"]}
+        self.assertNotIn("annotations", listed["fine"])  # not declared read-only on the package's behalf
+        self.assertEqual(listed["keika_scan"]["annotations"], mcp.ANNOTATIONS)
+        self.assertEqual(call(server, "mistaken")["result"], {"content": [{"type": "text", "text": "no memory called x"}], "isError": True})
+        self.assertEqual(call(server, "broken")["error"]["code"], mcp.INTERNAL_ERROR)  # the server stays up and says so
+        self.assertEqual(call(server, "fine", {"other": 1})["error"]["code"], mcp.INVALID_PARAMS)
+        self.assertEqual(call(server, "fine", {"n": [1, "a"]})["result"]["structuredContent"], {"n": [1, "a"], "root": None})  # no type given, none checked
+
+    def test_without_a_package_the_tools_are_keikas_own(self):
+        with unittest.mock.patch.object(mcp.importlib.metadata, "entry_points", side_effect=OSError("unreadable")):
+            server = Server([self.root])
+        self.assertEqual([t.name for t in server.tools], [t.name for t in TOOLS])
+
+
 class ProcessTest(Repo):
     def test_stdout_carries_only_responses_and_eof_ends_the_server(self):
         lines = [

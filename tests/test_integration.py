@@ -833,7 +833,7 @@ class HookProfilesTest(Project):
     CLAUDE = ".claude/settings.json"
     CODEX_HOOKS = ".codex/hooks.json"
     MINE = {"matcher": "Bash", "hooks": [{"type": "command", "command": "echo mine"}]}
-    INSTALLED = {"hooks": {"PostToolUse": [{"matcher": "Edit|Write", "hooks": [{"type": "command", "command": "keika hook", "timeout": 60}]}], "Stop": [{"hooks": [{"type": "command", "command": "keika hook", "timeout": 120}]}]}}
+    INSTALLED = {"hooks": {"PostToolUse": [{"matcher": "Edit|Write", "hooks": [{"type": "command", "command": "keika hook", "timeout": 60}]}], "Stop": [{"hooks": [{"type": "command", "command": "keika hook", "timeout": 120}]}], "PreCompact": [{"hooks": [{"type": "command", "command": "keika hook", "timeout": 30}]}]}}
 
     COPILOT = ".github/hooks/keika.json"
     CURSOR = ".cursor/hooks.json"

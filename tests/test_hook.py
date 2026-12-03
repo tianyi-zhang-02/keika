@@ -347,6 +347,23 @@ class ListenersTest(HookRepo):
         self.assertIn("--host must be one of", err)
 
 
+    def test_a_listener_hears_the_transcript_and_the_compaction_while_the_transcript_is_whole(self):
+        heard = []
+        transcript = str(self.root / "session.jsonl")  # a path only: neither Keika nor the test opens it
+        with self.listen(Point("memory", heard.append)):
+            before = self.run_hook({"hook_event_name": "PreCompact", "session_id": "s1", "cwd": str(self.root), "transcript_path": transcript, "trigger": "auto"})
+            self.run_hook({**self.stop(), "transcript_path": transcript})
+            camel = self.run_hook({"hookEventName": "PreCompact", "sessionId": "s2", "cwd": str(self.root), "transcriptPath": transcript}, host="copilot")
+            self.run_hook(self.edit("pkg/core.py", session="s3"))
+        self.assertEqual(before, (0, "", ""))  # nothing to say before a compaction, to the host or the person
+        self.assertEqual(camel, (0, "", ""))
+        compact, stop, copilot, edit = heard
+        self.assertEqual((compact["kind"], compact["session"], compact["root"], compact["transcript"]), ("compact", "s1", str(self.root), transcript))
+        self.assertEqual((stop["kind"], stop["transcript"]), ("stop", transcript))
+        self.assertEqual((copilot["host"], copilot["kind"], copilot["session"], copilot["transcript"]), ("copilot", "compact", "s2", transcript))
+        self.assertIsNone(edit["transcript"])  # a host that names none
+
+
 class MemoryTest(unittest.TestCase):
     def setUp(self):
         self.repo = TempRepo()

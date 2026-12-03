@@ -19,13 +19,25 @@ offers `roots` is asked for them (`roots/list`, once it says it is ready, and ag
 a `file:` root that is a directory becomes a checkout; Codex offers none but names the workspaces of the turn in
 each call's `_meta`, which are taken the same way; until either arrives, the directory the server was started in.
 A plugin's server is started in the plugin's own directory, which is no checkout, so the plugins start it with
-`--plugin`: it then serves nothing until the host has spoken, and a call may name any checkout by its absolute path."""
+`--plugin`: it then serves nothing until the host has spoken, and a call may name any checkout by its absolute path.
+
+Another installed package can add tools: an entry point in the `keika.tools` group names a function that returns its
+tools, each a dict with `name`, `description`, `properties` (JSON Schema of the arguments), `required`, `run` and
+optionally `title` and `annotations` (none are assumed: a package's tool is not declared read-only unless it says so).
+`run(arguments, call)` returns the text and the JSON object, as Keika's own tools do; `call` holds the checkout (`root`,
+resolved as for Keika's own tools when the tool takes a `root` argument, else None), the client as it named itself in
+`initialize` (`client`) and the call's `_meta` (`meta`), so that the package records where a call came from without
+taking the agent's word for it. A `ValueError` is a mistake in the call, returned with `isError`. Keika's own tools keep
+their names; a tool whose name is taken, or that does not fit, is left out with one line on standard error, and so is a
+package that cannot be loaded. The list is read once, when the server starts."""
 
 from __future__ import annotations
 
 import hashlib
+import importlib.metadata
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -53,6 +65,8 @@ TTL_MS = 3_600_000  # how long a client may cache `server/discover`; the tool li
 REUSE_SECONDS = 3600  # how long an analysis of an unchanged checkout is reused: ages are day-granular, so an hour costs nothing
 CONFIG_FILES = (".keika.toml", "pyproject.toml")  # what `config.load` reads; usually tracked, but stat'd regardless
 ROOTS_ID = "keika-roots-"  # the ids of this server's own requests, `roots/list`, numbered from 1
+TOOLS_GROUP = "keika.tools"  # the entry-point group in which another installed package adds tools to this server
+TOOL_NAME = re.compile(r"[A-Za-z0-9_.-]{1,128}")  # what the protocol allows in a tool's name
 CODEX_META = "x-codex-turn-metadata"  # Codex: each call's `_meta` names the turn's `workspaces`, keyed by path (read 2026-11-24)
 
 PARSE_ERROR, INVALID_REQUEST, METHOD_NOT_FOUND, INVALID_PARAMS, INTERNAL_ERROR = -32700, -32600, -32601, -32602, -32603
@@ -130,12 +144,17 @@ class Tool:
     properties: dict[str, dict]
     required: tuple[str, ...]
     run: Callable[["Server", dict], tuple[str, dict]]  # (text as the command prints it, the command's JSON object)
+    annotations: dict | None = None  # None: Keika's own, read-only; a package's tool says its own or none
 
     def schema(self) -> dict:
         return {"type": "object", "properties": self.properties, "required": list(self.required), "additionalProperties": False}
 
     def listing(self) -> dict:
-        return {"name": self.name, "title": self.title, "description": self.description, "inputSchema": self.schema(), "annotations": dict(ANNOTATIONS)}
+        listed = {"name": self.name, "title": self.title, "description": self.description, "inputSchema": self.schema()}
+        annotations = ANNOTATIONS if self.annotations is None else self.annotations
+        if annotations:
+            listed["annotations"] = dict(annotations)
+        return listed
 
 
 def _git_block(root: Path) -> dict:
@@ -316,6 +335,77 @@ TOOLS: tuple[Tool, ...] = (
 BY_NAME = {t.name: t for t in TOOLS}
 
 
+def _added_run(run: Callable[[dict, dict], Any], takes_root: bool) -> Callable[["Server", dict], tuple[str, dict]]:
+    """A package's `run(arguments, call)` as one of this server's tools: the checkout resolved as for Keika's own
+    tools, a `ValueError` turned into the sentence of a mistake, anything but `(text, object)` a fault of the tool."""
+
+    def tool_run(server: "Server", args: dict) -> tuple[str, dict]:
+        root = server.checkout(args) if takes_root else None
+        call = {"root": str(root) if root is not None else None, "client": server.client, "meta": server.call_meta}
+        try:
+            result = run(dict(args), call)
+        except ValueError as exc:
+            raise Mistake(str(exc)) from exc
+        if not (isinstance(result, tuple) and len(result) == 2 and isinstance(result[0], str) and isinstance(result[1], dict)):
+            raise TypeError("the tool returned something other than (text, object)")
+        return result
+
+    return tool_run
+
+
+def _added_tool(spec: Any) -> Tool:
+    """One tool a package describes, checked; a ValueError says why it cannot be served."""
+    if not isinstance(spec, dict):
+        raise ValueError("a tool is a dict")
+    name, description, run = spec.get("name"), spec.get("description"), spec.get("run")
+    if not isinstance(name, str) or not TOOL_NAME.fullmatch(name):
+        raise ValueError(f"name {name!r} is not a tool name")
+    if not isinstance(description, str) or not description or not callable(run):
+        raise ValueError(f"{name}: a description and a callable `run` are required")
+    properties = spec.get("properties", {})
+    required = spec.get("required", [])
+    annotations = spec.get("annotations", {})
+    title = spec.get("title", name)
+    if not isinstance(properties, dict) or not all(isinstance(k, str) and isinstance(v, dict) for k, v in properties.items()):
+        raise ValueError(f"{name}: `properties` maps names to schemas")
+    if not isinstance(required, (list, tuple)) or not all(isinstance(r, str) and r in properties for r in required):
+        raise ValueError(f"{name}: `required` lists names among the properties")
+    if not isinstance(annotations, dict) or not isinstance(title, str):
+        raise ValueError(f"{name}: `annotations` is a dict and `title` a string")
+    properties = dict(properties)
+    if "root" in properties:
+        properties["root"] = ROOT  # a checkout means what it means for Keika's own tools
+    return Tool(name, title, description, properties, tuple(required), _added_run(run, "root" in properties), dict(annotations))
+
+
+def added_tools(taken: Sequence[str]) -> list[Tool]:
+    """The tools other installed packages add through the `keika.tools` entry points, in the order of the entry points'
+    names; what cannot be served is left out with one line on standard error, and never stops the server."""
+    try:
+        points = sorted(importlib.metadata.entry_points(group=TOOLS_GROUP), key=lambda p: p.name)
+    except Exception:  # noqa: BLE001 - unreadable metadata adds nothing
+        return []
+    names, found = set(taken), []
+    for point in points:
+        try:
+            specs = list(point.load()())
+        except Exception as exc:  # noqa: BLE001 - a package's fault is the package's
+            print(f"keika mcp: the tools of {point.name} were left out: {type(exc).__name__}: {exc}", file=sys.stderr)
+            continue
+        for spec in specs:
+            try:
+                tool = _added_tool(spec)
+            except ValueError as exc:
+                print(f"keika mcp: a tool of {point.name} was left out: {exc}", file=sys.stderr)
+                continue
+            if tool.name in names:
+                print(f"keika mcp: a tool of {point.name} was left out: the name {tool.name} is taken", file=sys.stderr)
+                continue
+            names.add(tool.name)
+            found.append(tool)
+    return found
+
+
 def _type_ok(value: Any, kind: str) -> bool:
     if kind == "null":
         return value is None
@@ -341,11 +431,14 @@ def validate(tool: Tool, args: Any) -> str | None:
         spec = tool.properties.get(name)
         if spec is None:
             return f"unknown argument `{name}`; the tool takes {', '.join(tool.properties) or 'none'}"
-        kinds = spec["type"] if isinstance(spec["type"], list) else [spec["type"]]
-        if not any(_type_ok(value, k) for k in kinds):
+        kind = spec.get("type")  # a package's schema may leave a type out
+        kinds = kind if isinstance(kind, list) else [kind] if isinstance(kind, str) else []
+        if kinds and not any(_type_ok(value, k) for k in kinds):
             return f"`{name}` must be {' or '.join(kinds)}"
-        if "items" in spec and isinstance(value, list) and not all(_type_ok(item, spec["items"]["type"]) for item in value):
-            return f"`{name}` must be an array of {spec['items']['type']}s"
+        items = spec.get("items")
+        item_kind = items.get("type") if isinstance(items, dict) else None
+        if isinstance(item_kind, str) and isinstance(value, list) and not all(_type_ok(item, item_kind) for item in value):
+            return f"`{name}` must be an array of {item_kind}s"
         if "enum" in spec and value not in spec["enum"]:
             return f"`{name}` must be one of {', '.join(spec['enum'])}"
         if "minimum" in spec and value is not None and value < spec["minimum"]:
@@ -422,6 +515,10 @@ class Server:
         self.client_roots = False  # the client's `initialize` offered `roots`
         self.outbox: list[dict] = []  # this server's own requests to the client, written after the response in hand
         self.asked = 0  # how many times `roots/list` was asked; the pending request is the last
+        self.client: dict | None = None  # the client as it named itself in `initialize` (`clientInfo`), for a package's tools
+        self.call_meta: dict | None = None  # the `_meta` of the call in hand, for a package's tools
+        self.tools = (*TOOLS, *added_tools([t.name for t in TOOLS]))  # Keika's own, then what installed packages add
+        self.by_name = {t.name: t for t in self.tools}
 
     # --- the checkout a call is about ---------------------------------------------------------------------------
 
@@ -534,26 +631,30 @@ class Server:
             self.version = asked if asked in LEGACY else LEGACY[0]
             capabilities = params.get("capabilities")
             self.client_roots = isinstance(capabilities, dict) and isinstance(capabilities.get("roots"), dict)
+            info = params.get("clientInfo")
+            self.client = dict(info) if isinstance(info, dict) else None
             return {"protocolVersion": self.version, "capabilities": {"tools": {"listChanged": False}}, "serverInfo": {"name": "keika", "version": __version__}, "instructions": INSTRUCTIONS}
         if method == "server/discover":
             return {"supportedVersions": list(SUPPORTED), "capabilities": {"tools": {}}, "_meta": {SERVER_KEY: {"name": "keika", "version": __version__}}, "instructions": INSTRUCTIONS, "ttlMs": TTL_MS, "cacheScope": "public"}
         if method == "ping":
             return {}
         if method == "tools/list":
-            return {"tools": [t.listing() for t in TOOLS]}
+            return {"tools": [t.listing() for t in self.tools]}
         if method == "tools/call":
             if not self.given:
                 spaces = codex_workspaces(params.get("_meta"))
                 if spaces:
                     self._adopt(spaces)
-            return self.call(params.get("name"), params.get("arguments"))
+            meta = params.get("_meta")
+            return self.call(params.get("name"), params.get("arguments"), meta if isinstance(meta, dict) else None)
         raise _Invalid(METHOD_NOT_FOUND, f"unknown method {method!r}")
 
-    def call(self, name: Any, args: Any) -> dict:
+    def call(self, name: Any, args: Any, meta: dict | None = None) -> dict:
         """One tool call as a result object: the text and the JSON, or `isError` with the sentence."""
-        tool = BY_NAME.get(name) if isinstance(name, str) else None
+        tool = self.by_name.get(name) if isinstance(name, str) else None
         if tool is None:
-            raise _Invalid(INVALID_PARAMS, f"unknown tool {name!r}; the tools are {', '.join(BY_NAME)}")
+            raise _Invalid(INVALID_PARAMS, f"unknown tool {name!r}; the tools are {', '.join(self.by_name)}")
+        self.call_meta = meta
         args = {} if args is None else args
         problem = validate(tool, args)
         if problem:
