@@ -190,16 +190,17 @@ def places(project: str) -> list[str]:
     """The directories that are one project: the one given, and every checkout git lists for its repository, the
     main one first. A call through the model door names the main checkout, and a session heard by the hooks names
     the worktree it ran in; both are this project's. Where git has nothing to say, the directory alone."""
-    found = [project]
+    found = {os.path.normcase(project): project}
     try:
         done = subprocess.run(["git", "-c", "core.quotepath=false", "-C", project, "worktree", "list", "--porcelain"], capture_output=True, timeout=30, check=False)  # noqa: S603, S607
     except (OSError, subprocess.SubprocessError):
-        return found
+        return [project]
     if done.returncode == 0:
         for line in done.stdout.decode("utf-8", "replace").splitlines():
-            if line.startswith("worktree ") and line[len("worktree "):] not in found:
-                found.append(line[len("worktree "):])
-    return found
+            if line.startswith("worktree "):
+                checkout = str(Path(line[len("worktree "):]))
+                found.setdefault(os.path.normcase(checkout), checkout)
+    return list(found.values())
 
 
 COUNTS = ("calls", "errors", "tokens_in", "tokens_out", "tokens_cache_read", "tokens_cache_write", "tools", "edits", "prompts", "held")
@@ -324,7 +325,8 @@ def summary(days: int | None = 7, by: str = "project", project: str | None = Non
     cells = [c for c in cells if (change is None or c["change"] == change) and (session is None or c["session"] == session)]
     doc["unattributed"] = _figures([c for c in cells if c["project"] is None])
     if project is not None:
-        cells = [c for c in cells if c["project"] in doc["among"]]
+        places_in_scope = {os.path.normcase(place) for place in doc["among"]}
+        cells = [c for c in cells if c["project"] is not None and os.path.normcase(c["project"]) in places_in_scope]
     if by == "change":
         doc["rows"] = _by_change(cells, project)
     else:

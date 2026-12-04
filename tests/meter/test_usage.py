@@ -10,6 +10,7 @@ import sqlite3
 import subprocess
 import time
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
@@ -184,7 +185,7 @@ class StoreTest(Store):
     def test_only_the_stores_fields_are_kept(self):
         store.switch(True, NOW)
         self.assertEqual(self.keep(export("claude-code", CLAUDE_CALL, CLAUDE_TOOL, CLAUDE_PROMPT), export("codex", CODEX_CALL, CODEX_COST)), 5)
-        with sqlite3.connect(store.database()) as db:
+        with closing(sqlite3.connect(store.database())) as db, db:
             columns = [row[1] for row in db.execute("PRAGMA table_info(event)")]
             everything = json.dumps(db.execute("SELECT * FROM event").fetchall() + db.execute("SELECT * FROM session").fetchall())
         self.assertEqual(columns, ["id", *store.FIELDS])
@@ -192,7 +193,7 @@ class StoreTest(Store):
             self.assertNotIn(kept_out, everything)
         self.assertEqual(store.record([{"kind": "thought", "agent": "claude", "at": NOW}, {"kind": "call", "agent": 7, "at": NOW}, {"kind": "call", "agent": "claude", "at": "now"}]), 0)
         self.assertEqual(store.record([{"kind": "call", "agent": "claude", "at": NOW, "tokens_in": -5, "tokens_out": True, "cost_usd": "9", "ok": "yes", "model": ""}]), 1)
-        with sqlite3.connect(store.database()) as db:
+        with closing(sqlite3.connect(store.database())) as db, db:
             self.assertEqual(db.execute("SELECT tokens_in, tokens_out, cost_usd, ok, model FROM event ORDER BY id DESC LIMIT 1").fetchone(), (0, None, None, 1, None))
 
     def test_a_session_gets_its_project_from_the_hook_whenever_that_comes(self):
@@ -207,7 +208,7 @@ class StoreTest(Store):
         self.assertEqual([(r["key"], r["calls"], r["tokens_in"], r["tokens_cache_read"], r["edits"], r["sessions"]) for r in doc["rows"]], [("/w/app", 1, 1200, 50000, 2, 1), ("/w/lib", 1, 2000, 7000, 0, 1)])
         self.assertEqual((doc["sessions"], doc["projects"], doc["agents"]), (2, 2, ["claude", "codex"]))
         self.assertEqual((doc["total"]["calls"], doc["total"]["tokens_out"], round(doc["total"]["cost_usd"], 4)), (2, 700, 0.0721))
-        with sqlite3.connect(store.database()) as db:
+        with closing(sqlite3.connect(store.database())) as db, db:
             self.assertEqual(db.execute("SELECT path FROM event WHERE kind = 'edit' ORDER BY id").fetchall(), [("a.py",), ("pkg/b.py",)])
 
     def test_the_groupings_the_window_and_one_project(self):
@@ -423,22 +424,20 @@ class RunsTest(Store):
 
     def test_a_store_from_before_keeps_what_it_has_and_gains_the_columns(self):
         self.home.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(store.database()) as db:
+        with closing(sqlite3.connect(store.database())) as db, db:
             db.execute("CREATE TABLE event (id INTEGER PRIMARY KEY, at REAL NOT NULL, source TEXT NOT NULL, agent TEXT NOT NULL, session TEXT, project TEXT, kind TEXT NOT NULL, model TEXT, tool TEXT, ok INTEGER, duration_ms REAL, tokens_in INTEGER, tokens_out INTEGER, tokens_cache_read INTEGER, tokens_cache_write INTEGER, cost_usd REAL, path TEXT)")
             db.execute("CREATE TABLE session (agent TEXT NOT NULL, session TEXT NOT NULL, project TEXT, first REAL NOT NULL, last REAL NOT NULL, PRIMARY KEY (agent, session))")
             db.execute("INSERT INTO event (at, source, agent, session, project, kind, model, tokens_in, tokens_out, cost_usd) VALUES (?, 'otlp', 'claude', 's1', ?, 'call', 'claude-sonnet-5', 1200, 300, 0.0421)", (NOW, APP))
             db.execute("INSERT INTO event (at, source, agent, session, project, kind, model, tokens_in, tokens_out) VALUES (?, 'otlp', 'keika-models', NULL, NULL, 'call', 'qwen2.5-coder-0.5b', 25, 8)", (NOW,))
             db.execute("PRAGMA user_version=1")
-        db.close()
         store.switch(True, NOW)
         doc = store.summary(7, "change", APP, NOW + 60)
         self.assertEqual([(r["key"], r["calls"], r["cost_usd"], r["cost_basis"]) for r in doc["rows"]], [(None, 1, 0.0421, ["estimated"])])  # what it kept names no change, and its cost was an agent's own estimate
         self.assertEqual((doc["unattributed"]["calls"], doc["unattributed"]["cost_usd"]), (1, None))
         self.keep(door_call(APP, "branch/a", "s1", cost=0.0, basis="local"), at=NOW + 1)
         self.assertEqual(store.summary(7, "change", APP, NOW + 60)["rows"][0]["key"], "branch/a")
-        with sqlite3.connect(store.database()) as db:
+        with closing(sqlite3.connect(store.database())) as db, db:
             self.assertEqual(([row[1] for row in db.execute("PRAGMA table_info(event)")], db.execute("PRAGMA user_version").fetchone()[0]), (["id", *store.FIELDS], store.SCHEMA))
-        db.close()
 
 
 class AskedTest(Store):
@@ -476,20 +475,18 @@ class AskedTest(Store):
 
     def test_a_store_of_schema_two_gains_the_column_and_its_rows_say_not_known(self):
         self.home.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(store.database()) as db:
+        with closing(sqlite3.connect(store.database())) as db, db:
             db.execute("CREATE TABLE event (id INTEGER PRIMARY KEY, at REAL NOT NULL, source TEXT NOT NULL, agent TEXT NOT NULL, session TEXT, project TEXT, kind TEXT NOT NULL, model TEXT, tool TEXT, ok INTEGER, duration_ms REAL, tokens_in INTEGER, tokens_out INTEGER, tokens_cache_read INTEGER, tokens_cache_write INTEGER, cost_usd REAL, path TEXT, change TEXT, cost_basis TEXT)")
             db.execute("CREATE TABLE session (agent TEXT NOT NULL, session TEXT NOT NULL, project TEXT, first REAL NOT NULL, last REAL NOT NULL, PRIMARY KEY (agent, session))")
             db.execute("INSERT INTO event (at, source, agent, session, project, kind, model, tokens_in, tokens_out, cost_usd, change, cost_basis) VALUES (?, 'otlp', 'keika-models', 's1', ?, 'call', 'qwen2.5-coder-0.5b', 25, 8, 0.0, 'branch/a', 'local')", (NOW, APP))
             db.execute("PRAGMA user_version=2")
-        db.close()
         store.switch(True, NOW)
         self.keep(door_call(APP, "branch/a", "s1", asked="default", cost=0.0, basis="local"), at=NOW + 1)
         (model,) = store.summary(7, "change", APP, NOW + 60)["rows"][0]["runs"][0]["models"]
         self.assertEqual((model["calls"], model["asked_for"]), (2, [{"model": "default", "calls": 1, "errors": 0}, {"model": None, "calls": 1, "errors": 0}]))  # the old row kept, its model asked for not known
-        with sqlite3.connect(store.database()) as db:
+        with closing(sqlite3.connect(store.database())) as db, db:
             self.assertEqual(([row[1] for row in db.execute("PRAGMA table_info(event)")], db.execute("PRAGMA user_version").fetchone()[0]), (["id", *store.FIELDS], store.SCHEMA))
             self.assertEqual(db.execute("SELECT asked_for FROM event ORDER BY at").fetchall(), [(None,), ("default",)])
-        db.close()
 
 
 class SeamsTest(Store):
@@ -703,7 +700,7 @@ class ListenerTest(Store):
         with mock.patch.object(hook, "entry_points", return_value=[Point()]):
             hook.tell(event, None, "claude", now=NOW)
             hook.tell({"hook_event_name": "Stop", "session_id": "s7", "cwd": str(project)}, None, "claude", now=NOW + 1)
-        with sqlite3.connect(store.database()) as db:
+        with closing(sqlite3.connect(store.database())) as db, db:
             self.assertEqual(db.execute("SELECT source, agent, session, project, kind, path FROM event ORDER BY id").fetchall(), [("hook", "claude", "s7", str(project), "edit", "pkg/a.py"), ("hook", "claude", "s7", str(project), "stop", None)])
             self.assertEqual(db.execute("SELECT agent, session, project FROM session").fetchall(), [("claude", "s7", str(project))])
 

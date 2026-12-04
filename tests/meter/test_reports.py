@@ -4,6 +4,7 @@ import json
 import sqlite3
 import time
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
@@ -32,9 +33,8 @@ class ReportsTest(Store):
         self.assertEqual(status, 200)  # and posted to the address as well
         self.assertEqual(usage.take(reported("b" * 32, now - 4, cost=0.0, basis="local")), 1)
         self.assertEqual(store.summary(7, "change", APP)["total"]["calls"], 2)
-        with sqlite3.connect(store.database()) as db:
+        with closing(sqlite3.connect(store.database())) as db, db:
             self.assertEqual(sorted(row[0] for row in db.execute("SELECT report FROM event")), ["a" * 32, "b" * 32])
-        db.close()
 
     def test_nothing_is_taken_while_usage_is_not_recorded_and_a_store_that_cannot_be_written_raises(self):
         doc = reported("c" * 32, time.time(), cost=0.0, basis="local")
@@ -47,20 +47,18 @@ class ReportsTest(Store):
 
     def test_a_store_of_schema_three_gains_the_column_and_its_rows_have_no_id(self):
         self.home.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(store.database()) as db:
+        with closing(sqlite3.connect(store.database())) as db, db:
             db.execute("CREATE TABLE event (id INTEGER PRIMARY KEY, at REAL NOT NULL, source TEXT NOT NULL, agent TEXT NOT NULL, session TEXT, project TEXT, kind TEXT NOT NULL, model TEXT, tool TEXT, ok INTEGER, duration_ms REAL, tokens_in INTEGER, tokens_out INTEGER, tokens_cache_read INTEGER, tokens_cache_write INTEGER, cost_usd REAL, path TEXT, change TEXT, cost_basis TEXT, asked_for TEXT)")
             db.execute("CREATE TABLE session (agent TEXT NOT NULL, session TEXT NOT NULL, project TEXT, first REAL NOT NULL, last REAL NOT NULL, PRIMARY KEY (agent, session))")
             for _ in range(2):
                 db.execute("INSERT INTO event (at, source, agent, session, project, kind, model, tokens_in, tokens_out) VALUES (?, 'otlp', 'keika-models', 's1', ?, 'call', 'm', 1, 1)", (time.time() - 60, APP))
             db.execute("PRAGMA user_version=3")
-        db.close()
         store.switch(True)
         self.assertEqual(usage.take(reported("d" * 32, time.time() - 5)), 1)
         self.assertEqual(store.summary(7, "project", APP)["total"]["calls"], 3)  # the two old rows, which had no id, both stay
-        with sqlite3.connect(store.database()) as db:
+        with closing(sqlite3.connect(store.database())) as db, db:
             self.assertEqual(([row[1] for row in db.execute("PRAGMA table_info(event)")], db.execute("PRAGMA user_version").fetchone()[0]), (["id", *store.FIELDS], store.SCHEMA))
             self.assertIn("event_report", [row[1] for row in db.execute("PRAGMA index_list(event)")])
-        db.close()
 
     def test_the_budget_trusts_its_own_receiver_in_the_door(self):
         store.switch(True)
