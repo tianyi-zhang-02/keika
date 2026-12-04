@@ -41,7 +41,7 @@ jobs:
       - name: Run the suite
         env:
           PYTHONDONTWRITEBYTECODE: "1"
-        run: python -W error::ResourceWarning -m unittest discover -s tests
+        run: python tools/test_all.py
 
   vscode-extension:
     name: vscode extension

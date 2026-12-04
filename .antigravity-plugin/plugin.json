@@ -4,7 +4,7 @@
   "displayName": "Keika",
   "logo": "assets/logo.svg",
   "version": "0.4.0",
-  "description": "Keep code understandable while the agent works: what a change can reach, who can review it and what nobody maintains, with the evidence for every claim. The questions as tools, a skill for when to ask them, and hooks that answer after each edit and when the agent stops. Zero dependencies.",
+  "description": "Evidence, project memory, tool-call rules and reported usage for coding agents. One local open-source plugin, through MCP, skills and host hooks. No Keika IDE or model gateway required.",
   "author": {
     "name": "Tianyi Zhang",
     "url": "https://github.com/tianyi-zhang-02"
@@ -23,8 +23,8 @@
     "hooks"
   ],
   "suggestedPrompts": [
-    "What can a change to this file reach?",
-    "Which files of my change deserve a reviewer first, and who can look?",
-    "What did my uncommitted work do to the structure?"
+    "What should I review first in this change?",
+    "Recall what this project learned before.",
+    "Show the usage this project has reported."
   ]
 }

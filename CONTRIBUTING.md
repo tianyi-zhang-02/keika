@@ -1,5 +1,8 @@
 # Contributing
 
+The current product is one plugin: see [scope](docs/design/unified-plugin.md). Run every component suite with
+`python3 tools/test_all.py`; a core-only unittest discovery does not run the imported component suites.
+
 Keika is a small Python package with no dependencies, and the shape of a change matters as much as the change.
 
 ## What the code keeps

@@ -95,7 +95,7 @@ class LegacyProtocolTest(Repo):
         self.assertIsNone(self.server.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}))
         self.assertEqual(self.server.handle(request(2, "ping"))["result"], {})
         listed = self.server.handle(request(3, "tools/list"))["result"]["tools"]
-        self.assertEqual([t["name"] for t in listed], ["keika_repos", "keika_scan", "keika_why", "keika_impact", "keika_graph", "keika_triage", "keika_check", "keika_brief", "keika_landed"])
+        self.assertEqual([t["name"] for t in listed], ["keika_repos", "keika_scan", "keika_why", "keika_impact", "keika_graph", "keika_triage", "keika_check", "keika_brief", "keika_landed", "guard_check", "memory_recall", "memory_write", "usage_summary"])
         answer = call(self.server, "keika_why", {"path": "pkg/core.py"}, rid=4)["result"]
         self.assertFalse(answer["isError"])
         self.assertNotIn("resultType", answer)
@@ -502,7 +502,7 @@ class AddedToolsTest(Repo):
     """Another installed package adds tools through the `keika.tools` entry points."""
 
     def adding(self, *points):
-        return unittest.mock.patch.object(mcp.importlib.metadata, "entry_points", return_value=list(points))
+        return unittest.mock.patch.object(mcp, "entry_points", return_value=list(points))
 
     def test_a_package_adds_a_tool_that_knows_the_checkout_the_client_and_the_call(self):
         seen = []
@@ -560,7 +560,7 @@ class AddedToolsTest(Repo):
         self.assertEqual(call(server, "fine", {"n": [1, "a"]})["result"]["structuredContent"], {"n": [1, "a"], "root": None})  # no type given, none checked
 
     def test_without_a_package_the_tools_are_keikas_own(self):
-        with unittest.mock.patch.object(mcp.importlib.metadata, "entry_points", side_effect=OSError("unreadable")):
+        with unittest.mock.patch.object(mcp, "entry_points", side_effect=OSError("unreadable")):
             server = Server([self.root])
         self.assertEqual([t.name for t in server.tools], [t.name for t in TOOLS])
 

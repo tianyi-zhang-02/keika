@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "keika"
 version = "0.4.0"
-description = "Keep code understandable. How a codebase fits together, what a change can reach, who can review it and what nobody maintains, with the evidence for every claim. Zero dependencies."
+description = "Evidence, memory, tool-call rules and reported usage for coding agents, in one local open-source plugin."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

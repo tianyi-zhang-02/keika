@@ -1,0 +1,35 @@
+[
+  {
+    "repository": "keika",
+    "commit": "3c5238ff34e2a2cbca2a254d30df22b346a6a125",
+    "imported": [
+      "existing core, manifests, skill, editor extension and tests; branch base"
+    ]
+  },
+  {
+    "repository": "keika-memory",
+    "commit": "5797c584ceaa2ad5453d48a8aa2ca3c2ab72833c",
+    "imported": [
+      "keika_memory",
+      "tests",
+      "docs"
+    ]
+  },
+  {
+    "repository": "keika-meter",
+    "commit": "d97e5c5315b1867eb79dfbfa94bcd4273b097ed7",
+    "imported": [
+      "keika_meter",
+      "tests",
+      "docs"
+    ]
+  },
+  {
+    "repository": "keika-host",
+    "commit": "9cf95acb967cf78fd9b94f83d6dfbeccf4f5b2c9",
+    "imported": [
+      "keika_host/guard.py",
+      "docs/guard.md"
+    ]
+  }
+]

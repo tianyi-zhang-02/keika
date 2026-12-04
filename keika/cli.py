@@ -5,10 +5,11 @@ Another installed package adds a command of its own through an entry point in th
 from __future__ import annotations
 
 import argparse
-import importlib.metadata
 import json
 import sys
 from pathlib import Path
+
+from .extensions import entry_points
 from typing import Callable, Sequence
 
 from . import __version__, brief, briefhtml, cache, config, graphview, hook, htmlreport, integration, landed, landedhtml, modules, runs, sarifview, since, sinceview
@@ -108,7 +109,7 @@ def extras() -> list[tuple[str, Register]]:
     has itself is left out, as is a second entry point of one name; one that cannot be loaded is named on standard
     error and left out, so that a broken package never stops `keika`."""
     try:
-        points = sorted(importlib.metadata.entry_points(group=GROUP), key=lambda p: p.name)
+        points = sorted(entry_points(group=GROUP), key=lambda p: p.name)
     except Exception:  # noqa: BLE001 - unreadable metadata of some installed package
         return []
     found: list[tuple[str, Register]] = []

@@ -22,7 +22,7 @@ test("the client speaks to the server: tools, a call, a mistake, a protocol erro
   const tools = await client.tools();
   assert.deepEqual(
     tools.map((x) => x.name),
-    ["keika_repos", "keika_scan", "keika_why", "keika_impact", "keika_graph", "keika_triage", "keika_check", "keika_brief", "keika_landed"],
+    ["keika_repos", "keika_scan", "keika_why", "keika_impact", "keika_graph", "keika_triage", "keika_check", "keika_brief", "keika_landed", "guard_check", "memory_recall", "memory_write", "usage_summary"],
   );
   assert.equal(client.serverInfo.name, "keika");
 

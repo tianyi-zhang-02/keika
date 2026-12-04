@@ -2,8 +2,9 @@
 
 An agent that speaks MCP starts this as a subprocess and asks Keika's questions as tool calls. Each tool is one
 command: its result carries the command's `--format json` object as `structuredContent` and the command's text or
-Markdown as `content`, both from one analysis, so the agent sees what the terminal shows. Nothing is written and no
-network is touched. Every call sees the checkout as it is: an analysis is reused for a later call only while the
+Markdown as `content`, both from one analysis, so the agent sees what the terminal shows. Analysis tools read
+only. Bundled memory tools may write their local store when enabled, as their annotations declare. Every call sees
+the checkout as it is: an analysis is reused for a later call only while the
 checkout's fingerprint (HEAD, the paths git reports as changed or untracked with their sizes and modification
 times, the configuration files) is unchanged, and for at most an hour; a change query (`triage`, `check`, `brief`)
 always reads afresh.
@@ -34,7 +35,6 @@ package that cannot be loaded. The list is read once, when the server starts."""
 from __future__ import annotations
 
 import hashlib
-import importlib.metadata
 import json
 import os
 import re
@@ -46,6 +46,8 @@ from pathlib import Path
 from typing import Any, Callable, Sequence, TextIO
 from urllib.parse import unquote, urlparse
 from urllib.request import url2pathname
+
+from .extensions import entry_points
 
 from . import __version__, brief, cache, config, gitlog, graphview, landed, modules, runs, since, sinceview
 from .analyze import Analysis, analyze
@@ -82,7 +84,9 @@ INSTRUCTIONS = (
     "cleanup. Paths are repository-relative with `/`; `root` names the checkout (keika_repos lists them) and is "
     "optional when the server serves one; a plugin's server the host has not pointed at a checkout takes `root` as the "
     "absolute path of the repository. Each result holds the command's JSON as structuredContent and its text as "
-    "content. Reachability is static: a file nothing reaches is a candidate, not a verdict; read keika_why first."
+    "content. Reachability is static: a file nothing reaches is a candidate, not a verdict; read keika_why first. "
+    "Bundled tools add project memory (off until enabled), an advisory guard_check that does not intercept other "
+    "tools, and usage_summary of reported activity. memory_write is a write, not a read-only analysis."
 )
 
 ANNOTATIONS = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
@@ -382,7 +386,7 @@ def added_tools(taken: Sequence[str]) -> list[Tool]:
     """The tools other installed packages add through the `keika.tools` entry points, in the order of the entry points'
     names; what cannot be served is left out with one line on standard error, and never stops the server."""
     try:
-        points = sorted(importlib.metadata.entry_points(group=TOOLS_GROUP), key=lambda p: p.name)
+        points = sorted(entry_points(group=TOOLS_GROUP), key=lambda p: p.name)
     except Exception:  # noqa: BLE001 - unreadable metadata adds nothing
         return []
     names, found = set(taken), []

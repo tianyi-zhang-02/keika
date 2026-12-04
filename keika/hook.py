@@ -40,7 +40,6 @@ the answer, and its failure is silent.
 from __future__ import annotations
 
 import hashlib
-import importlib.metadata
 import json
 import re
 import subprocess
@@ -49,6 +48,8 @@ import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
+
+from .extensions import entry_points
 
 from . import cache, config, modules, since
 from .analyze import analyze
@@ -122,7 +123,7 @@ def tell(event: dict, repo: str | None = None, host: str = "claude", now: float 
     and the time. Nothing is read or computed unless a listener is installed, and no listener can change the hook's
     answer, delay it by failing, or be heard by the host."""
     try:
-        points = list(importlib.metadata.entry_points(group=LISTENERS))
+        points = list(entry_points(group=LISTENERS))
         if not points:
             return
         seen = read_event(event, "claude" if host == "codex" else host)
