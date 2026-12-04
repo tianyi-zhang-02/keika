@@ -295,7 +295,7 @@ class ListenersTest(HookRepo):
     """Another installed package hears each event through the `keika.hooks` entry points."""
 
     def listen(self, *points):
-        return mock.patch.object(hook.importlib.metadata, "entry_points", return_value=list(points))
+        return mock.patch.object(hook, "entry_points", return_value=list(points))
 
     def run_hook(self, event, host="claude"):
         out, err = io.StringIO(), io.StringIO()
@@ -336,7 +336,7 @@ class ListenersTest(HookRepo):
             hook.tell(self.edit("pkg/core.py"), None, "claude")
             self.assertEqual(read.call_count, 0)
         asked.assert_called_once_with(group="keika.hooks")
-        with mock.patch.object(hook.importlib.metadata, "entry_points", side_effect=OSError("unreadable")):
+        with mock.patch.object(hook, "entry_points", side_effect=OSError("unreadable")):
             hook.tell(self.edit("pkg/core.py"), None, "claude")  # and unreadable metadata is no event at all
 
     def test_a_hook_that_failed_tells_no_one(self):

@@ -5,21 +5,21 @@
       {
         "type": "command",
         "matcher": "Edit|Write",
-        "command": "python3 \"${PLUGIN_ROOT}/bin/keika\" hook --host copilot",
+        "command": "python3 \"${PLUGIN_ROOT}/scripts/keika\" hook --host copilot",
         "timeoutSec": 60
       }
     ],
     "Stop": [
       {
         "type": "command",
-        "command": "python3 \"${PLUGIN_ROOT}/bin/keika\" hook --host copilot",
+        "command": "python3 \"${PLUGIN_ROOT}/scripts/keika\" hook --host copilot",
         "timeoutSec": 120
       }
     ],
     "PreCompact": [
       {
         "type": "command",
-        "command": "python3 \"${PLUGIN_ROOT}/bin/keika\" hook --host copilot",
+        "command": "python3 \"${PLUGIN_ROOT}/scripts/keika\" hook --host copilot",
         "timeoutSec": 30
       }
     ]

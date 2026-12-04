@@ -1,5 +1,7 @@
 # MCP: Keika as tools
 
+The unified plugin also bundles `memory_recall`, `memory_write`, `guard_check` and `usage_summary`. Memory writes are declared writes and require opt-in; Guard checks are advisory. See [platforms](platforms.md). The read-only analysis descriptions below apply to the original analysis tools.
+
 `keika mcp` is a Model Context Protocol server over standard input and output. An agent that speaks MCP
 (Claude Code, Codex, Copilot's cloud agent and CLI, editors in agent mode) starts it as a subprocess and asks
 Keika's questions as tool calls, getting the same facts the command line prints, as data and as text, for one

@@ -6,6 +6,8 @@ page *Which command, when* says how.
 
 ## Start
 
+- [Platforms and the unified plugin](platforms.md): MCP, native packaging, hooks and verification boundaries.
+
 - [Getting started](getting-started.md): install, run, or build a single-file copy.
 - [Which command, when](when.md): the moment, the command, the MCP tool, and the first thing to read in the output.
 

@@ -3,7 +3,7 @@
   "mcpServers": {
     "keika": {
       "type": "stdio",
-      "command": "./bin/keika",
+      "command": "./scripts/keika",
       "args": ["mcp", "--plugin"]
     }
   }

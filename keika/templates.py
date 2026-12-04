@@ -267,6 +267,14 @@ cannot see that.
 - Delete anything from a single scan without step 2 and step 3.
 - Treat DORMANT or low activity as proof that code is unused. Reachability supplies cleanup candidates within its coverage.
 - Remove files a library exports to its users; list them under `keep` instead.
+
+## Shared memory, rules and reported usage
+
+Use `memory_recall` at the start of work, or `keika memory list`; memory is off in a project until the person enables it with `keika memory use` (read) or `keika memory learn` (read and write). Use `memory_write` only for a durable lesson, convention or decision with its source; cross-project personal entries wait for confirmation. No background transcript distillation is registered by the consolidated plugin.
+
+Use `guard_check` to inspect a proposed tool call. It returns a rule verdict; it does not intercept other tools. Do not claim a held or refused action was blocked by the platform unless an enforcing host adapter ran before it. The host owns execution, approvals and the sandbox.
+
+Use `usage_summary` or `keika usage` for reported activity. Reporting is opt-in (`keika usage on`); host OTLP JSON can be ingested with `keika usage import FILE`. Missing costs stay unknown. A report is neither a provider invoice nor proof that a budget was enforced.
 """
 
 AGENTS_BLOCK = """\

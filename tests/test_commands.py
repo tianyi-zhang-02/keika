@@ -31,7 +31,7 @@ def register_hello(sub):
 
 
 def points(*found):
-    return mock.patch.object(cli.importlib.metadata, "entry_points", return_value=list(found))
+    return mock.patch.object(cli, "entry_points", return_value=list(found))
 
 
 def run(argv):
@@ -73,7 +73,7 @@ class ExtrasTest(unittest.TestCase):
             with contextlib.redirect_stderr(err):
                 self.assertEqual(cli.extras(), [("hello", register_hello)])
         self.assertEqual(err.getvalue(), "keika: the command `broken` could not be loaded (ImportError: no module named desk)\n")
-        with mock.patch.object(cli.importlib.metadata, "entry_points", side_effect=OSError("unreadable")):
+        with mock.patch.object(cli, "entry_points", side_effect=OSError("unreadable")):
             self.assertEqual(cli.extras(), [])
 
     def test_an_unknown_word_is_refused_with_every_command_named(self):

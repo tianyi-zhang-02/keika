@@ -1,22 +1,102 @@
 # keika.
 
-[![Tests](https://github.com/tianyi-zhang-02/keika/actions/workflows/tests.yml/badge.svg)](https://github.com/tianyi-zhang-02/keika/actions/workflows/tests.yml) ![Python 3.11 or newer](https://img.shields.io/badge/python-3.11%2B-5a46c2) ![No dependencies](https://img.shields.io/badge/dependencies-none-5a46c2) [![MIT](https://img.shields.io/badge/license-MIT-5a46c2)](LICENSE)
+**Review evidence and project memory for the coding agent you already use.**
 
-**Keep code understandable.**
+Keika reads code and git, carries what a project learned between agent sessions, checks proposed tool calls against
+rules, and records the activity a host reports. One open-source plugin, one Python distribution, no runtime
+dependencies. Python 3.11 or newer and git.
 
-Agents write more of the code; people still have to stand behind it. Keika reads code and git, offline, and puts
-what a person needs to see on one page: before a change is handed over, on the pull request, and after it landed.
+```text
+Your editor or agent ── MCP tools / skill / host hooks ── Keika
+                                                        ├─ review evidence
+                                                        ├─ project memory
+                                                        ├─ tool-call rules
+                                                        └─ reported usage
+```
 
-| The moment | Run | One page |
-|---|---|---|
-| A change in hand | `keika` | the brief: what to look at first, who can look, what it did to the structure, what still needs a person |
-| On the pull request | `keika integration install --agent review` | the same brief, posted as a comment and updated on every push |
-| After it landed | `keika landed` | every change of the month judged as it landed, who brought it, and what followed |
+The host keeps the editor, the conversation, the model, execution, approvals and the sandbox. Keika adds facts and
+state to that workflow. [Scope and consolidation](docs/design/unified-plugin.md) records what ships and what was
+left out; [platforms](docs/guide/platforms.md) distinguishes protocol support from a live-host check.
 
-`keika` alone reads the state of the repository: uncommitted work, or a branch away from the default branch, is a
-change in hand; a clean checkout on the default branch gets what landed. `--format html --out page.html` makes any
-of them one offline page, the figures first. The system itself is the fourth page, `keika scan .`: what nothing
-reaches and who maintains what.
+## Try this checkout
+
+```bash
+python3 scripts/keika --help
+python3 scripts/keika brief --since main
+python3 scripts/keika mcp --root /absolute/path/to/your/repository
+```
+
+`python3` must be Python 3.11 or newer. Replace it with `python3.12` or your environment's interpreter if needed.
+The plugin launcher uses the code beside it: no separate Memory, Meter or Guard installation is needed.
+
+To install this checkout as one distribution:
+
+```bash
+python3 -m pip install .
+keika brief --since main
+```
+
+This repository is the maintained source for the unified plugin. To install it in Claude Code, run
+`/plugin install keika --marketplace tianyi-zhang-02/keika`. The root manifests package the same source for other plugin hosts. A host without a
+native plugin format can start `keika mcp --root /absolute/path/to/repository` as a local stdio MCP server.
+
+## Four capabilities
+
+| Need | CLI | MCP | Boundary |
+|---|---|---|---|
+| Review a change with evidence | `impact`, `triage`, `check`, `brief`, `landed`, `why` | `keika_impact`, `keika_triage`, `keika_check`, `keika_brief`, `keika_landed`, `keika_why` | static reachability and git evidence; a clean result is not proof |
+| Carry knowledge between agents | `memory list`, `memory add`, `memory use`, `memory learn` | `memory_recall`, `memory_write` | off per project until enabled; source attached; personal entries from agents wait for confirmation |
+| Check a proposed tool call | `guard list`, `guard check` | `guard_check` | advisory until a host calls it before execution and enforces the verdict |
+| Read reported usage | `usage`, `usage on`, `usage import FILE` | `usage_summary` | opt-in; only reported activity; missing cost stays unknown |
+
+`scan` and `graph` explain the repository itself. Each analysis command can write JSON; `brief` can write a
+self-contained HTML page. The existing [guide](docs/guide/README.md) explains the analysis, its sources and limits.
+
+## Memory
+
+```bash
+keika memory --project /path/to/project use       # agents may recall
+keika memory --project /path/to/project learn     # agents may recall and write durable entries
+keika memory --project /path/to/project off
+```
+
+Memory keeps sources, code spans, corrections and an audit in a local store outside repositories. Worktrees share
+their project's identity. A project works without a project registry or a running service. The old registry can
+still supply optional module groups; project and personal memory need none.
+
+The plugin does not register background transcript distillation: enabling memory does not start a model or submit
+transcripts. The imported manual distillation and panel APIs remain internal compatibility code, outside the
+supported plugin workflow. [Memory API and storage](docs/memory/memory.md).
+
+## Rules and usage
+
+```bash
+printf '%s\n' '{"kind":"execute","commands":["git push origin main"]}' | keika guard check
+keika usage on
+keika usage import /path/to/host-otlp-export.json
+keika usage --project /path/to/project --format json
+```
+
+Guard's exit code is 0 for no matching rule, 1 for hold/refuse, and 2 for invalid input or rules. A result always
+says `enforced: false`: merely installing an MCP server cannot intercept another tool. Native pre-execution
+adapters are follow-up work. The imported [rules specification](docs/guard/rules.md) describes the rule format;
+its historical Host UI and runner sections are not shipped here.
+
+Hooks record edit/stop events while usage is enabled. Token and cost reports require actual host data: importing a
+JSON export does not infer missing calls. No telemetry receiver or model gateway starts, and usage limits do not
+enforce a platform's spend. [Meter's storage and parsing](docs/meter/usage.md) includes historical gateway/panel
+integration; the CLI import and MCP summary above are the supported paths in this plugin.
+
+## Develop
+
+```bash
+python3 tools/test_all.py
+node --test editors/vscode/test/*.test.js
+```
+
+The suites isolate their stores in temporary directories. Model-facing tests use stand-ins; no model inference,
+model download, paid API call or platform configuration is needed. The VS Code extension is an optional view in an
+existing editor, not an editor maintained by Keika.
 
 ## Try a complete review
 
@@ -42,7 +122,7 @@ This is a worked example, not a production incident. From a Keika checkout, repr
 For a change in your own repository:
 
 ```bash
-uvx keika brief --since main --format html --out brief.html
+keika brief --since main --format html --out brief.html
 ```
 
 Open `brief.html` offline. Expand each file's reason, owners and definitions, each finding's evidence, and the
@@ -55,74 +135,6 @@ the system [scan](docs/guide/scan.md), [the modules](docs/guide/graph.md), [who 
 and [what one change can reach](docs/guide/impact.md). What static analysis cannot see stays explicit in
 [the limits](docs/guide/limits.md). There is no composite risk score.
 
-## Install
-
-```bash
-pip install keika
-```
-
-Python 3.11 or newer, no dependencies. To run it once without installing: `uvx keika scan .`
-
-## In an agent's loop
-
-The same questions, where the agent and the reviewer already are. The plugin is one install for every project;
-the project files install with a receipt and `keika integration remove` takes them out again. One line per host
-on the [plugins](docs/guide/plugins.md) page, every profile on the [integration](docs/guide/integration.md) page.
-
-![Six stations of a change in a loop: arriving in a project with scan, graph and why; before a change, impact; while the agent edits, hooks give impact after each edit and check when it stops; review with triage; done with check; hand over with brief as a pull request comment.](docs/guide/figures/loop.svg)
-
-| Host | One install, for every project | In the project, with a receipt | What arrives |
-|---|---|---|---|
-| Claude Code | the plugin: `claude plugin marketplace add tianyi-zhang-02/keika`, then `claude plugin install keika@keika` | `keika integration install --agent claude --agent mcp --agent claude-hooks` | the skill, the tools, the hooks |
-| Codex, and ChatGPT's app | the plugin: `codex plugin marketplace add tianyi-zhang-02/keika`, then `codex plugin add keika@keika` | `--agent codex --agent codex-hooks`; the server with `codex mcp add keika -- keika mcp` | the skill, the tools, the hooks |
-| Copilot: the CLI, VS Code, the app | the plugin: `copilot plugin install tianyi-zhang-02/keika` | `--agent copilot --agent mcp --agent copilot-hooks` | the skill, the tools, the hooks |
-| Copilot's cloud agent and code review | | `--agent copilot --agent copilot-setup --agent copilot-hooks`, and the MCP JSON that `keika integration status` prints, in the repository's settings | the skill, the tools (read-only), the hooks |
-| Cursor | the plugin, from a clone at `~/.cursor/plugins/local/keika` or a team marketplace | `--agent agents --agent cursor-hooks`; the entry `status` prints, in `.cursor/mcp.json` | the skill, the tools, the hooks |
-| Kiro | the plugin: *Powers*, *Import power from a repository URL* | `--agent agents --agent kiro-hooks`; the entry, in `.kiro/settings/mcp.json` | the skill, the tools, the hooks |
-| Antigravity | the plugin: `agy plugin install https://github.com/tianyi-zhang-02/keika` | | the skill, the tools, the hooks |
-| Any other MCP host: Junie, Roo Code, Warp, Factory, Windsurf, Zed | | `--agent agents`; the entry, in the host's own file, which `status` names | the tools, and the block in AGENTS.md |
-| VS Code, Cursor, Kiro, Antigravity's IDE | the [Keika extension](editors/vscode/README.md) | | a line over each file, a hover over each definition, the problems, a panel with one card per moment; see [in the editor](docs/guide/vscode.md) |
-| GitHub | | `--agent review`, `--agent report` | the brief below, on every pull request; the weekly report |
-
-## The hand-off
-
-A change is done, by an agent or by a person. `keika brief --since <base>` is the page the reviewer gets; this one
-is from [a pull request of this repository](https://github.com/tianyi-zhang-02/keika/pull/13), where the `review`
-workflow posted it as a comment, shortened here to the first sections:
-
-```text
-`origin/release-0.3.0` (base 922381dac) to HEAD 788f979b5. 6 code files changed (0 added, 6 modified, 0 deleted), **186** lines; 5 other files (122 lines of config, docs and the like).
-
-1 commit on the way, by Tianyi Zhang, in their words:
-
-- `788f979b5` The review brief on every pull request: `keika integration install --agent review` (Tianyi Zhang)
-
-## Look first
-
-| # | File | Why | This change | Owners | Flags |
-|---:|---|---|---|---|---|
-| 1 | `keika/cli.py` | 15 commits in 90 days | +2 -2 | Tianyi Zhang 100% | - |
-| 2 | `keika/templates.py` | 12 commits in 90 days | +81 -3 | Tianyi Zhang 100% | - |
-| 3 | `tests/test_integration.py` | 5 commits in 90 days | +83 -1 | Tianyi Zhang 100% | test file |
-| 4 | `keika/integration.py` | 5 commits in 90 days | +3 -2 | Tianyi Zhang 100% | - |
-
-Nobody other than the authors maintains the changed files, as far as history shows.
-
-## What it did to the structure
-
-No structural findings: the change adds no orphan, cycle, dangling import or unowned code that this analysis can see.
-
-Code outside the change that imports it: **1 file** directly, 0 files through one more step (by area: `keika` 1).
-
-## Validation
-
-Candidate tests, nearest first: `tests/test_brief.py`, `tests/test_htmlreport.py`, `tests/test_integration.py`, `tests/test_mcp.py`, `tests/test_meta.py` and 3 more (15 in all). They reach the changed files; they are paths, not results.
-
-Checks the host ran: none recorded. Record each with `--ran "<command>: <result, exit code>"`, or hand over a test report with `--report` or a coverage report with `--coverage`.
-```
-
-The page goes on with what is open for a person and what to read with care; the JSON carries the whole `triage`
-and `check` objects, so a list shortened on the page hides nothing there.
 
 ## A complete example
 
@@ -154,108 +166,11 @@ Static analysis of this repository under the selected edge policy and hop limit:
 That's it. `keika why keika/graph.py` shows the evidence behind any line of it, and `--edges imports` keeps to
 the recognized imports and leaves the string references at the frontier.
 
-## How does it work?
 
-![One pass over the files and the history: inventory, the analyzers for Python and JavaScript with the names found in configs and docs, and the graph go into one analysis; gitlog and ownership join it; scan, why, graph, impact, triage, check and brief are views of that one picture.](docs/guide/figures/pipeline.svg)
+## Project
 
-Keika lists the files, parses Python with Python's own parser and JavaScript/TypeScript with its own scanner,
-builds the import graph, reads who changed what from git, and answers every question from that one picture. No
-model, no network, no service, and it never edits your code. What it read from each file it keeps in your cache
-directory, keyed by the file's content, so the next run parses only what changed and answers the same. The order `triage` puts files in was
-[backtested on real history](docs/guide/backtest.md), and the composite risk score we tried did not beat its parts,
-so there is none.
+MIT, including the consolidated modules. [Contributing](CONTRIBUTING.md), [changelog](CHANGELOG.md),
+[source revisions](docs/design/unified-plugin-sources.json), [security](SECURITY.md).
 
-## Getting started
-
-`keika` in any repository picks by its state: the brief of the change in hand, or what landed when there is none.
-`keika scan .` is the system itself, and `--format html --out page.html` makes any of them one page to open. Then,
-by the question; without `--since`, a branch is judged against the default branch.
-
-| The question | The command | Read |
-|---|---|---|
-| What can a change to this file affect, which tests reach it, who maintains that? | `keika impact <path>` | [impact](docs/guide/impact.md) |
-| Which of the changed files deserve a person first, and what usually changes with them but did not? | `keika triage --since <base>` | [triage](docs/guide/triage.md) |
-| What did the change do to the structure? | `keika check --since <base>` | [check](docs/guide/check.md) |
-| Hand the change over, on one page | `keika brief --since <base>` | [brief](docs/guide/brief.md) |
-| What landed this month, who brought it, what asked for a reviewer's attention, and what followed? | `keika landed --days 30` | [landed](docs/guide/landed.md) |
-| What is the evidence behind what it said about this file? | `keika why <path>` | [scan](docs/guide/scan.md) |
-| How do the modules depend on each other? | `keika graph .` | [graph](docs/guide/graph.md) |
-| What does nothing reach, and what does nobody maintain? | `keika scan .` | [scan](docs/guide/scan.md), [ownership](docs/guide/ownership.md) |
-
-[Which command, when](docs/guide/when.md) has the rest, and `keika integration install --agent config` writes a
-starter `.keika.toml` with every option commented out.
-
-## Read more
-
-- [Guide](docs/guide/README.md): every question Keika answers, one page each, with real output, and
-  [which command, when](docs/guide/when.md).
-- [Demo](https://tianyi-zhang-02.github.io/keika/demo/): Keika on itself, rebuilt on every push.
-- [Blog](https://tianyi-zhang-02.github.io/keika/blog/): notes from building it, with the drawings: how the numbers were
-  tested, what the pages are for, how the code is put together.
-- [Integration](docs/guide/integration.md): skills, AGENTS.md, [hooks](docs/guide/hooks.md) and CI, with copyable recipes in
-  [workflow-recipes.md](docs/workflow-recipes.md); [MCP](docs/guide/mcp.md): the questions as tools for any agent
-  that speaks the protocol; [plugins](docs/guide/plugins.md): one install for every agent;
-  [in the editor](docs/guide/vscode.md): the VS Code extension.
-- [Configuration](docs/guide/configuration.md), [JSON output](docs/guide/json.md),
-  [Architecture](docs/guide/architecture.md), [Limits](docs/guide/limits.md).
-- [Changelog](CHANGELOG.md). Keika was called repolife until 0.2.0 and tessri until 0.4.x;
-  [the names before](docs/guide/formerly.md) say what to rename when upgrading from either.
-- [Contributing](CONTRIBUTING.md): what the code keeps, where things live, and how to tell us what Keika got wrong.
-
-## Development
-
-```bash
-python3 -m unittest discover -s tests
-```
-
-The JavaScript scanner is checked against the TypeScript compiler rather than trusted. Given any directory of real
-code (a `node_modules` works) and an installed `typescript` package, this compares the module specifiers both find
-and lists every disagreement (needs `node`):
-
-```bash
-python3 tools/diff_js_scanner.py path/to/node_modules --typescript path/to/node_modules/typescript --sample 5000
-```
-
-The site is built from this README and `docs/guide/` by a script with no dependencies either; `site/` holds the
-landing page, the stylesheet, the type and the icons with their notices, and the mark's shader, and
-`.github/workflows/site.yml` deploys it to GitHub Pages:
-
-```bash
-python3 tools/build_site.py --out _site --demo && python3 -m http.server --directory _site
-```
-
-`--demo` adds the pages that run Keika on this checkout: the HTML report, and the brief of the latest commit
-against its first parent.
-
-The order `triage` uses and the import graph's claim to predict what changes together are tested on history, not
-assumed. The test runs on any repository, and [the backtest](docs/guide/backtest.md) in the guide is its output on three:
-
-```bash
-python3 tools/backtest.py path/to/repository --months 12
-```
-
-The warning `check` gives about a name a deletion left behind is tried the same way, on every deletion in a
-repository's history, with what later commits did about each name:
-
-```bash
-python3 tools/deletions.py path/to/repository --days 365
-```
-
-The brief's *who can look* is held against who actually reviewed, on a repository's own pull requests through the
-GitHub command line, and [the reviewer match](docs/guide/reviewer-match.md) in the guide is its output on two, and the
-third repository on which it had nothing to judge:
-
-```bash
-python3 tools/reviewer_match.py collect owner/name path/to/checkout --out pulls.json && python3 tools/reviewer_match.py score pulls.json path/to/checkout
-```
-
-A release is a tag. Bump `version` in `pyproject.toml` and `keika/__init__.py`, head the changelog section with the
-version and the day, then `git tag v0.4.0 && git push origin v0.4.0`: `.github/workflows/release.yml` checks that the
-tag is the version the code states, builds the sdist and the wheel, installs the wheel on 3.11 and 3.12 and runs it,
-publishes to PyPI through trusted publishing (nothing secret in the repository; once, on PyPI, the project's trusted
-publisher is set to this repository's `release.yml` with environment `pypi`), and creates the GitHub release with the
-changelog section and the files.
-
-## License
-
-MIT
+The earlier desktop, engine, embedded editor, agent runner, model gateway and marketing site are not part of this
+release. Report issues and contribute fixes for all bundled modules in this repository.

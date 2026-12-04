@@ -1,5 +1,8 @@
 # Contributing
 
+The current product is one plugin: see [scope](docs/design/unified-plugin.md). Run every component suite with
+`python3 tools/test_all.py`; a core-only unittest discovery does not run the imported component suites.
+
 Keika is a small Python package with no dependencies, and the shape of a change matters as much as the change.
 
 ## What the code keeps
@@ -41,7 +44,7 @@ serves it.
 | a language | `keika/analyzers/`, see [Architecture](docs/guide/architecture.md) | `tests/test_<language>.py` |
 | an option | `keika/config.py`, its flag in `keika/cli.py`, the commented line in `keika/templates.py` | `docs/guide/configuration.md` |
 | what is written into other repositories | `keika/templates.py` and `keika/integration.py` | `skills/keika/SKILL.md`, which must equal `templates.SKILL` (a test checks) |
-| the plugin | `plugin.json` and `mcp.json` (Agent Plugins 1.0), `.claude-plugin/`, `.agents/plugins/`, `.antigravity-plugin/` and `mcp_config.json`, `assets/logo.svg`, `hooks/hooks.json`, `com.github.copilot/hooks/hooks.json`, `hooks.json`, `bin/keika` | `tests/test_plugins.py`; `claude plugin validate … --strict` on the Claude Code files and `agy plugin validate .` (CI runs both) |
+| the plugin | `plugin.json` and `mcp.json` (Agent Plugins 1.0), `.claude-plugin/`, `.agents/plugins/`, `.antigravity-plugin/` and `mcp_config.json`, `assets/logo.svg`, `hooks/hooks.json`, `com.github.copilot/hooks/hooks.json`, `hooks.json`, `scripts/keika` | `tests/test_plugins.py`; `claude plugin validate … --strict` on the Claude Code files and `agy plugin validate .` (CI runs both) |
 | a guide page | `docs/guide/<page>.md`, linked from `docs/guide/README.md`; the site build refuses an unlinked page | |
 | the landing page | `site/`, built by `tools/build_site.py` | `tests/test_site.py` |
 

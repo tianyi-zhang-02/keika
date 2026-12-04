@@ -4,6 +4,13 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- Consolidate review evidence, project memory, tool-call rules and reported usage into one MIT plugin and one
+  dependency-free Python distribution. Bundled features run from the plugin checkout without split installations.
+- Add advisory `guard_check` and reported `usage_summary` MCP tools, and `keika usage import FILE` for host OTLP
+  exports. Keep memory writes opt-in and marked as writes. No IDE, agent runner or model gateway is required.
+- Document the consolidated scope, source revisions and the difference between protocol tests and live-host
+  verification. Guard does not claim enforcement without a native pre-execution adapter.
+
 - **A listening package hears the transcript and the compaction.** The object a `keika.hooks` listener is handed carries
   the path of the session's transcript as the host sent it (`transcript_path`), and a new kind, `compact`: Claude
   Code's, Codex's and Copilot's hooks files, and the plugin's, now also run `keika hook` before the host compacts the
@@ -126,7 +133,7 @@ Dates are the day a version was tagged.
   every project, with nothing written into any of them. (Since 0.3.0 the root had a bare Claude Code manifest with
   the skill alone and no marketplace to install it from.) `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` are Claude
   Code's; `plugin.json`, `mcp.json` and `.agents/plugins/marketplace.json` are Codex's, in the Agent Plugins format;
-  `hooks/hooks.json` is shared, and `bin/keika` runs the Keika of the checkout with `python3` (3.11 or newer), so
+  `hooks/hooks.json` is shared, and `scripts/keika` runs the Keika of the checkout with `python3` (3.11 or newer), so
   the plugin needs no `pip install`. CI validates the Claude Code manifests; `tests/test_plugins.py` holds the
   files to what the hosts expect. The guide has [a page](docs/guide/plugins.md).
 - `keika mcp` without `--root` takes the checkout from the host instead of assuming the current directory: a

@@ -15,8 +15,8 @@ from pathlib import Path
 from keika import __version__, templates
 
 ROOT = Path(__file__).resolve().parents[1]
-LAUNCHER = ROOT / "bin" / "keika"
-HOOK_COMMAND = 'python3 "${CLAUDE_PLUGIN_ROOT}/bin/keika" hook'  # Claude Code substitutes the variable; Codex sets it in the hook's environment
+LAUNCHER = ROOT / "scripts" / "keika"
+HOOK_COMMAND = 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/keika" hook'  # Claude Code substitutes the variable; Codex sets it in the hook's environment
 PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
 ANTIGRAVITY_SCHEMA = "https://antigravity.google/schemas/v1/plugin.json"
@@ -66,7 +66,7 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual((manifest["displayName"], manifest["suggestedPrompts"]), (interface["displayName"], interface["defaultPrompt"]))
         self.assertLessEqual(len(manifest["suggestedPrompts"]), 3)
         servers = load("mcp_config.json")
-        self.assertEqual(servers, {"mcpServers": {"keika": {"command": "python3", "args": ["${PLUGIN_ROOT}/bin/keika", "mcp", "--plugin"]}}})
+        self.assertEqual(servers, {"mcpServers": {"keika": {"command": "python3", "args": ["${PLUGIN_ROOT}/scripts/keika", "mcp", "--plugin"]}}})
 
     def test_the_logo_is_a_square_svg_inside_the_plugin_that_reads_on_both_themes(self):
         """Antigravity's manifest wants a 1:1 icon of 128 px or more with transparent padding, inside the plugin, as a relative
@@ -85,7 +85,7 @@ class ManifestTest(unittest.TestCase):
 
     def test_claude_code_starts_the_launcher_on_the_project(self):
         servers = load(".claude-plugin/plugin.json")["mcpServers"]
-        self.assertEqual(servers, {"keika": {"command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/bin/keika", "mcp", "--root", "${CLAUDE_PROJECT_DIR}"]}})
+        self.assertEqual(servers, {"keika": {"command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/keika", "mcp", "--root", "${CLAUDE_PROJECT_DIR}"]}})
 
     def test_the_portable_server_entry_starts_the_launcher_as_a_plugin(self):
         """Agent Plugins 1.0: a `./` command is resolved against the plugin root and run there, with no variable to expand
@@ -94,7 +94,7 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(doc["$schema"], MCP_SCHEMA)
         (server,) = doc["mcpServers"].values()
         self.assertLessEqual(set(server), STDIO_KEYS)
-        self.assertEqual((server["type"], server["command"], server["args"]), ("stdio", "./bin/keika", ["mcp", "--plugin"]))
+        self.assertEqual((server["type"], server["command"], server["args"]), ("stdio", "./scripts/keika", ["mcp", "--plugin"]))
         # a `.mcp.json` at the root would also be this repository's project servers in Claude Code, with the plugin's variables unexpanded
         self.assertFalse((ROOT / ".mcp.json").exists())
 
@@ -125,7 +125,7 @@ class HooksTest(unittest.TestCase):
         """Agent Plugins 1.0 has no hooks; Copilot reads them from `com.github.copilot/hooks/hooks.json`, in the shape of its
         `.github/hooks/*.json`, with the plugin's directory as `${PLUGIN_ROOT}` (docs.github.com, plugin reference, read 2026-11-30)."""
         doc = load("com.github.copilot/hooks/hooks.json")
-        plugin_command = 'python3 "${PLUGIN_ROOT}/bin/keika" hook --host copilot'
+        plugin_command = 'python3 "${PLUGIN_ROOT}/scripts/keika" hook --host copilot'
         self.assertEqual(doc, json.loads(json.dumps(templates.COPILOT_HOOKS).replace("keika hook --host copilot", plugin_command.replace('"', '\\"'))))
 
     def test_antigravity_reads_a_root_hooks_file_of_its_own_shape(self):
@@ -137,7 +137,7 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(set(doc), {"keika"})
         group = doc["keika"]
         self.assertEqual(set(group), {"PostToolUse", "PreInvocation", "Stop"})
-        command = "python3 ./bin/keika hook --host antigravity"
+        command = "python3 ./scripts/keika hook --host antigravity"
         (post,) = group["PostToolUse"]
         self.assertEqual(post["matcher"], "write_to_file|replace_file_content|multi_replace_file_content")  # its editing tools
         self.assertEqual(post["hooks"], [{"type": "command", "command": command, "timeout": 60}])
@@ -147,7 +147,7 @@ class HooksTest(unittest.TestCase):
 
 
 class LauncherTest(unittest.TestCase):
-    """`bin/keika` is `keika` from this checkout, wherever it is run from and whatever else is installed."""
+    """`scripts/keika` is `keika` from this checkout, wherever it is run from and whatever else is installed."""
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -191,7 +191,7 @@ class LauncherTest(unittest.TestCase):
 
     def test_it_is_executable_in_git_for_the_host_that_runs_it_directly(self):
         try:
-            res = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-s", "bin/keika"], capture_output=True, text=True, timeout=60)
+            res = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-s", "scripts/keika"], capture_output=True, text=True, timeout=60)
         except (OSError, subprocess.SubprocessError):
             self.skipTest("git is not available")
         if res.returncode != 0 or not res.stdout.strip():

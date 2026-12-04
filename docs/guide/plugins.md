@@ -45,7 +45,7 @@ that is answered with the sentence that says so, never with the plugin's own fil
 | | Where |
 |---|---|
 | the skill, `skills/keika/SKILL.md` | Claude Code: `/keika:keika`, and the agent reads it when a task matches its description; the Agent Plugins hosts and Antigravity discover it from `skills/` as the Agent Skills standard says |
-| the tools, one `keika mcp` server | Claude Code: `python3 <plugin>/bin/keika mcp --root <project>`; the others: `./bin/keika mcp --plugin`, run in the plugin's directory (Antigravity: `python3 ${PLUGIN_ROOT}/bin/keika mcp --plugin`). Kiro names the server `power-keika-keika` and Antigravity `keika_keika`; the tools keep their names |
+| the tools, one `keika mcp` server | Claude Code: `python3 <plugin>/scripts/keika mcp --root <project>`; the others: `./scripts/keika mcp --plugin`, run in the plugin's directory (Antigravity: `python3 ${PLUGIN_ROOT}/scripts/keika mcp --plugin`). Kiro names the server `power-keika-keika` and Antigravity `keika_keika`; the tools keep their names |
 | the hooks: `hooks/hooks.json`, `com.github.copilot/hooks/hooks.json`, `hooks.json` | after an edit and at a stop, in each host's JSON, as the [hooks page](hooks.md) lays out per host; Codex lists them under `/hooks`, where you trust them, since a plugin's hooks are not trusted by being installed; Antigravity runs them in the plugin's directory and hears what an edit reached at its next `PreInvocation` |
 
 The nine tools, their arguments and what each returns are on the [MCP page](mcp.md); what the hooks say, once
@@ -105,7 +105,7 @@ hooks and the launcher to what the hosts expect.
 | `hooks/hooks.json` | Claude Code and Codex: the same two hooks `integration` installs, through the launcher |
 | `com.github.copilot/hooks/hooks.json` | Copilot: the two hooks in its own shape, through the launcher with `--host copilot`; the standard keeps a host's own components under its reverse-domain directory |
 | `hooks.json` | Antigravity: one named group with `PostToolUse`, `PreInvocation` and `Stop`, run in the plugin's directory with `--host antigravity`. The Agent Plugins 1.1 draft reserves this path for a file of another shape; Antigravity reads it as its own because its manifest takes precedence |
-| `bin/keika` | all of them: `keika` from this checkout, without installing it |
+| `scripts/keika` | all of them: `keika` from this checkout, without installing it |
 
 The manifests name `python3`. Where that is not a command (most Windows installs of Python answer to `python`),
 the hooks and the server do not start; a `python3` alias or the Store's Python puts that right.
