@@ -95,11 +95,15 @@ def _alone(thing: str):
     handle = open(file, "a+b")  # noqa: SIM115 - held for the reading
     try:
         try:
-            import fcntl
+            if os.name == "nt":
+                import msvcrt
 
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except ImportError:  # no locks here: readings may overlap, and what they propose is still never doubled
-            pass
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             yield False
             return

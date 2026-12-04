@@ -59,8 +59,7 @@ The inherited budget calculation is advisory without a component that can actual
 6. Before calling a host live-verified, run installation, tool discovery, one read, one allowed memory write and
    clean removal there. Before calling Guard enforced, run a refused operation through that host's native hook.
 
-Live-host verification is not implied by protocol fixtures or manifest validation. This branch is a local
-integration for review; it has not published the imported private repositories or archived them.
+Live-host verification is not implied by protocol fixtures or manifest validation. This repository owns maintenance of the consolidated modules.
 
 ## Next work, in order
 

@@ -36,8 +36,8 @@ python3 -m pip install .
 keika brief --since main
 ```
 
-This consolidation is on a development branch; the published package and default branch may still have the earlier
-feature set. The existing manifests at the root package the same source for agent plugin hosts. A host without a
+This repository is the maintained source for the unified plugin. To install it in Claude Code, run
+`/plugin install keika --marketplace tianyi-zhang-02/keika`. The root manifests package the same source for other plugin hosts. A host without a
 native plugin format can start `keika mcp --root /absolute/path/to/repository` as a local stdio MCP server.
 
 ## Four capabilities
@@ -173,5 +173,4 @@ MIT, including the consolidated modules. [Contributing](CONTRIBUTING.md), [chang
 [source revisions](docs/design/unified-plugin-sources.json), [security](SECURITY.md).
 
 The earlier desktop, engine, embedded editor, agent runner, model gateway and marketing site are not part of this
-release. The original repositories and their history remain intact while the unified branch is reviewed. No
-separate product family or private-core dependency is needed to run this plugin.
+release. Report issues and contribute fixes for all bundled modules in this repository.

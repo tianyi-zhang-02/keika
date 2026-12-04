@@ -5,8 +5,10 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-for suite in ("tests", "tests/memory", "tests/meter"):
+failed = False
+for suite in ("tests/meter", "tests/memory", "tests"):
     print(f"\nRunning {suite}", flush=True)
     done = subprocess.run([sys.executable, "-W", "error::ResourceWarning", "-m", "unittest", "discover", "-s", suite], cwd=root)
     if done.returncode:
-        sys.exit(done.returncode)
+        failed = True
+sys.exit(int(failed))
