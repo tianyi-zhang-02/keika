@@ -16,7 +16,7 @@ const fakevscode = require("./fakevscode");
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const FOLDER = path.basename(ROOT); // the workspace folder's name: whatever the checkout is called
-const COMMAND = process.env.KEIKA_TEST_COMMAND ? process.env.KEIKA_TEST_COMMAND.split(/\s+/) : ["python3", path.join(ROOT, "bin", "keika")]; // the checkout's Keika, from any folder
+const COMMAND = process.env.KEIKA_TEST_COMMAND ? process.env.KEIKA_TEST_COMMAND.split(/\s+/) : ["python3", path.join(ROOT, "scripts", "keika")]; // the checkout's Keika, from any folder
 process.env.KEIKA_CACHE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "keika-vscode-test-"));
 
 const vscode = fakevscode.install(fakevscode.make(ROOT));

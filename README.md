@@ -21,9 +21,9 @@ left out; [platforms](docs/guide/platforms.md) distinguishes protocol support fr
 ## Try this checkout
 
 ```bash
-python3 bin/keika --help
-python3 bin/keika brief --since main
-python3 bin/keika mcp --root /absolute/path/to/your/repository
+python3 scripts/keika --help
+python3 scripts/keika brief --since main
+python3 scripts/keika mcp --root /absolute/path/to/your/repository
 ```
 
 `python3` must be Python 3.11 or newer. Replace it with `python3.12` or your environment's interpreter if needed.

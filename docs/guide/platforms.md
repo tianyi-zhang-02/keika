@@ -15,7 +15,7 @@ For a local checkout, start the server with an absolute launcher and repository 
 
 ```text
 command: /absolute/path/to/python3.12
-args: [/absolute/path/to/keika/bin/keika, mcp, --root, /absolute/path/to/project]
+args: [/absolute/path/to/keika/scripts/keika, mcp, --root, /absolute/path/to/project]
 ```
 
 Use the host's MCP settings or plugin installer to supply that command. `--plugin` instead of `--root` lets a host

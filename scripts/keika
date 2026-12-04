@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the Keika this checkout carries, without installing it: `bin/keika <command> ...` is `keika <command> ...`
+"""Run the Keika this checkout carries, without installing it: `scripts/keika <command> ...` is `keika <command> ...`
 from the package beside this file. The Claude Code and Codex plugin manifests point at it, so installing the plugin
 installs Keika; a `pip install keika` elsewhere is neither needed nor touched (this copy comes first on the path)."""
 

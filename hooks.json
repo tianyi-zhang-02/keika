@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ./bin/keika hook --host antigravity",
+            "command": "python3 ./scripts/keika hook --host antigravity",
             "timeout": 60
           }
         ]
@@ -15,14 +15,14 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "python3 ./bin/keika hook --host antigravity",
+        "command": "python3 ./scripts/keika hook --host antigravity",
         "timeout": 20
       }
     ],
     "Stop": [
       {
         "type": "command",
-        "command": "python3 ./bin/keika hook --host antigravity",
+        "command": "python3 ./scripts/keika hook --host antigravity",
         "timeout": 120
       }
     ]

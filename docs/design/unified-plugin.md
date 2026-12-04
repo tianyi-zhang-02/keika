@@ -26,7 +26,7 @@ agent harness, model server or orchestration daemon is required.
 | Host and Door | none | exclude agent hosting, approval UI, hardware catalog, model downloads, model serving and model routing |
 | `keika-site` | none | exclude marketing-site consolidation from this release |
 
-The distribution remains `keika`, MIT and Python 3.11+. Every bundled module is found when running `bin/keika`
+The distribution remains `keika`, MIT and Python 3.11+. Every bundled module is found when running `scripts/keika`
 without installing split packages. Bundled names take precedence over legacy split-package entry points, preventing
 duplicate commands, tools and hook events. Optional third-party extension points still work.
 
