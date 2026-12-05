@@ -59,11 +59,8 @@ GROUPS = [
     ('Reference', ['architecture', 'backtest', 'reviewer-match', 'limits', 'formerly']),
 ]
 
-MARK = (
-    '<svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M7 6h18v3H7zM15 7h3v20h-3z"/>'
-    '<rect x="3" y="2" width="11" height="10" rx="3"/><rect x="19" y="2" width="11" height="10" rx="3"/>'
-    '<rect x="12" y="15" width="9" height="7" rx="2"/><rect x="12" y="25" width="9" height="7" rx="2"/></svg>'
-)
+HOURGLASS = ROOT / "assets" / "logo.svg"
+MARK = HOURGLASS.read_text(encoding="utf-8").strip().replace('role="img" aria-label="Keika"', 'aria-hidden="true"')
 
 SCRIPTS = r"""<script>
 (function () {
@@ -83,7 +80,7 @@ SCRIPTS = r"""<script>
   if (button) {
     button.addEventListener("click", function () {
       var chosen = root.getAttribute("data-theme");
-      var dark = chosen === "dark" || (!chosen && matchMedia("(prefers-color-scheme: dark)").matches);
+      var dark = chosen !== "light";
       var next = dark ? "light" : "dark";
       if (motion) { root.classList.add("switching"); setTimeout(function () { root.classList.remove("switching"); }, 300); }
       root.setAttribute("data-theme", next);
@@ -293,9 +290,9 @@ SCRIPTS = r"""<script>
 
 LOOKS = (("editorial", "Editorial"), ("panel", "Panel"), ("swiss", "Swiss"))  # the visitor's pick; the first is the default
 THEME_BOOT = (
-    '<script>(function(r){try{var t=localStorage.getItem("keika-theme");if(t)r.setAttribute("data-theme",t);'
+    '<script>(function(r){try{var t=localStorage.getItem("keika-theme");r.setAttribute("data-theme",t==="light"?"light":"dark");'
     'var l=localStorage.getItem("keika-look");r.setAttribute("data-look",l==="panel"||l==="swiss"?l:"editorial")}'
-    'catch(e){r.setAttribute("data-look","editorial")}})(document.documentElement)</script>'
+    'catch(e){r.setAttribute("data-theme","dark");r.setAttribute("data-look","editorial")}})(document.documentElement)</script>'
 )
 
 
@@ -820,6 +817,14 @@ def guide_page(name: str, title: str, body: str, pages: list[tuple[str, str]], d
     description = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", body.split("<p>", 1)[1].split("</p>", 1)[0])) if "<p>" in body else title
     source = f"docs/guide/{name}.md"
     current = name if name != "README" else "index"
+    if current == "index":
+        entry = (
+            '<section class="guide-install"><h2>Install Keika</h2>'
+            '<p>Open Extensions: Install from VSIX in VS Code, Cursor or Windsurf, then choose the downloaded file.</p>'
+            '<a class="button" href="https://tianyi-zhang-02.github.io/keika/downloads/keika.vsix" download>Download extension ↓</a> '
+            '<a href="vscode.html">Installation guide →</a></section>'
+        )
+        body = body.replace("</h1>", "</h1>" + entry, 1)
     article = (
         f'<article class="prose" id="main">\n{body}\n<p class="source">Source: <a href="{BLOB}{source}">{source}</a>, Markdown in the repository; this page is built from it. '
         f'<a href="{REPO}/edit/main/{source}">Edit it on GitHub</a>.</p>\n{pager(pages, current)}</article>'
@@ -1057,19 +1062,52 @@ def _day(date: str) -> str:
     return f"{int(day)} {MONTHS[int(month) - 1]} {year}"
 
 
-def blog_index(all_posts: list[dict], demo: bool = False) -> str:
-    cards = []
-    for post in all_posts:
-        art = f'<div class="art">{figures.inline(post["figure"])}</div>' if post["figure"] else ""
-        cards.append(
-            f'<article class="post-card">{art}<div class="text"><time datetime="{post["date"]}">{_day(post["date"])}</time>'
-            f'<h2><a href="{post["slug"]}.html">{html.escape(post["title"])}</a></h2><p>{html.escape(post["summary"])}</p></div></article>'
+FEATURED_NOTE = "a-quarter-of-the-time"
+NOTE_TOPICS = {
+    FEATURED_NOTE: ("Performance", "box"),
+    "measuring-an-editor-task": ("Task monitoring", "radar"),
+    "one-vsix-three-editors": ("Compatibility", "box"),
+    "what-windows-said": ("Compatibility", "shield-check"),
+    "why-there-is-no-risk-score": ("Review", "file-search"),
+    "who-can-look": ("Review", "network"),
+    "one-page-to-hand-a-change-over": ("Review", "git-compare"),
+    "one-pass-one-picture": ("Architecture", "network"),
+}
+
+
+def scan_timing() -> str:
+    """Recorded scan times from the cache note, drawn on a common four-second scale."""
+    rows = []
+    for label, seconds, kind in (("Original scan", 3.7, "base"), ("Revised · cold", 2.6, "cold"), ("Revised · warm", 0.6, "warm")):
+        rows.append(
+            f'<div class="measure {kind}"><span>{label}</span>'
+            f'<span class="track" aria-hidden="true"><i style="width:{seconds / 4:.1%}"></i></span>'
+            f'<strong>{seconds} s</strong></div>'
         )
+    return (
+        '<figure class="scan-timing"><figcaption>Scan time <small>seconds</small></figcaption>'
+        + "".join(rows) + '<div class="scale" aria-hidden="true"><span>0</span><span>2</span><span>4 s</span></div></figure>'
+    )
+
+
+def blog_index(all_posts: list[dict], demo: bool = False) -> str:
+    rows = []
+    feature = ""
+    for post in all_posts:
+        link = f'<a href="{post["slug"]}.html">{html.escape(post["title"])}</a>'
+        topic, symbol = NOTE_TOPICS.get(post["slug"], ("Engineering", "scroll-text"))
+        if post["slug"] == FEATURED_NOTE:
+            feature = (
+                f'<section class="featured-note"><div><p class="note-topic">{icon(symbol)} {topic}</p>'
+                f'<h2>{link}</h2><p class="note-intro">Three timings from one checkout show where the second scan gets faster.</p>'
+                f'<a class="note-link" href="{post["slug"]}.html">Read the note →</a></div>{scan_timing()}</section>'
+            )
+        else:
+            rows.append(f'<li>{icon(symbol)}<h2>{link}</h2><small>{topic}</small><span aria-hidden="true">↗</span></li>')
     body = (
-        '<div class="wrap blog" id="main">\n<header class="blog-head"><h1>Engineering notes</h1>'
-        "<p>How Keika measures a running task, tests editor support and chooses which files to review first.</p></header>\n"
-        + ('<div class="posts">\n' + "\n".join(cards) + "\n</div>" if cards else "<p>No posts yet.</p>")
-        + "\n</div>\n"
+        '<main class="wrap notes-index" id="main"><h1>Engineering notes</h1>' + feature
+        + ('<section class="notes-list"><h2>More notes</h2><ul>' + "".join(rows) + '</ul></section>' if rows else "")
+        + '</main>'
     )
     return head("Engineering notes · Keika", "How Keika samples task resources, verifies editor support and tests its code review recommendations.", 1, "blog/") + "<body>\n" + skip() + top(1, "blog", demo) + body + foot(1, demo) + SCRIPTS + "\n</body>\n</html>\n"
 
@@ -1083,7 +1121,11 @@ def post_page(post: dict, all_posts: list[dict], demo: bool = False) -> str:
         links.append(f'<a class="prev" rel="prev" href="{newer["slug"]}.html"><span>Newer</span>{html.escape(newer["title"])}</a>')
     if older:
         links.append(f'<a class="next" rel="next" href="{older["slug"]}.html"><span>Older</span>{html.escape(older["title"])}</a>')
-    body = post["body"].replace("</h1>", f'</h1>\n<p class="date"><time datetime="{post["date"]}">{_day(post["date"])}</time></p>', 1)
+    body = post["body"]
+    if post["slug"] == FEATURED_NOTE:
+        body = body.replace("</p>", "</p>" + scan_timing(), 1)
+    body = body.replace("</h1>", f'</h1>\n<p class="date"><time datetime="{post["date"]}">{_day(post["date"])}</time></p>', 1)
+    body = '<a class="note-back" href="./">← Engineering notes</a>' + body
     article = (
         f'<article class="prose post" id="main">\n{body}\n<p class="source">Source: <a href="{BLOB}{post["source"]}">{post["source"]}</a>, Markdown in the repository; this page is built from it. '
         f'<a href="{REPO}/edit/main/{post["source"]}">Edit it on GitHub</a>.</p>\n'
