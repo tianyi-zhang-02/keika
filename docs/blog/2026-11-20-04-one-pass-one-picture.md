@@ -1,8 +1,8 @@
 # One pass, one picture: how the code is put together
 
-Keika is about eleven thousand lines of standard-library Python in 38 files, and one idea holds them together: a repository is read once into one picture, and every command is a view of it. This post is the map for whoever wants to change the tool: what the pass reads, what the picture holds, how the views select from it, what an analyzer has to provide to add a language, and what a change is expected to bring with it.
+The Python review engine builds a file inventory, dependency graph and ownership history. The CLI, editor and agent can ask different questions of that same analysis.
 
-![One pass over the files and the history: inventory, textrefs and the analyzers feed the graph and the analysis; gitlog and ownership join it; every command is a view of the one Analysis, and the cache sits beside the analyzers.](figures/pipeline.svg)
+![One pass over the files and the history: inventory, textrefs and the analyzers feed the graph and the analysis; gitlog and ownership join it; review commands read the shared Analysis, and the cache sits beside the analyzers.](figures/pipeline.svg)
 
 ## The pass
 
@@ -14,11 +14,15 @@ Keika is about eleven thousand lines of standard-library Python in 38 files, and
 
 The views reuse that analysis instead of rebuilding it. Change-specific work still reads diffs, definitions and host reports; sharing the analysis is not a promise of zero additional I/O. `scan` renders the records as the report; `why` shows one file's record with the evidence lines under each claim; `graph` groups the records into modules and finds the cycles and the few edges that would cut them; `impact` walks the graph inbound from a file; `triage` ranks the files of a change; `check` compares two graphs; `brief` composes triage and check. Three of them run against another version. `triage` analyses the working tree but reads history only up to the base of the change, so the change's own commits count neither as activity nor as ownership. `check` extracts the base from git's objects into a scratch directory, analyses it with the same settings, and compares only the graph and reachability. `brief` makes those two analyses once and gives them to both.
 
-The analyzers keep what they read from each file in the user's cache directory, keyed by a digest of the file's text, so the second run parses only what changed and answers the same; the previous post has the rules the cache keeps. Nothing is ever written into the repository being read.
+The analyzers keep what they read from each file in the user's cache directory, keyed by a digest of the file's text, so the second run parses only what changed and answers the same; the [cache note](a-quarter-of-the-time.html) explains which results can be reused. Nothing is ever written into the repository being read.
 
 ## The front doors
 
 The same views reach the reader through several doors, and the doors share everything but the framing. `keika/cli.py` is the terminal, with Markdown, JSON, HTML and SARIF as formats; every JSON object carries a `meta` block that says which HEAD, which base and which history the analysis describes. `keika mcp` serves the same questions as tools over newline-delimited JSON on stdin and stdout, to any host that speaks the protocol. `keika hook` answers a coding agent's lifecycle events, after an edit and when the agent stops, with the host's own JSON. `keika integration` writes the files that point a host at all of this, with a receipt that lets it take them out again.
+
+## Where the editor gets a live number
+
+A CPU reading takes a different route from a review question. The editor reports a task and its process ID. The extension host collects OS counters, follows child processes and calculates CPU from consecutive samples. Opening this view needs no Python analysis. Attaching a Git snapshot does invoke the review engine. For a missing PID, start with the host task events. For a missing dependency, start with the language analyzer. [How task sampling works](measuring-an-editor-task.html).
 
 ## Adding a language
 
@@ -62,4 +66,4 @@ A number that can be traced: every line a page prints comes from something the r
 
 The drawings on this site, this one included, come from one module too: `tools/figures.py` holds each as a viewBox, a label and a body, writes them inline for the pages and as standalone files for the README, and a test keeps the files current.
 
-[Architecture](../guide/architecture.html) has the module table and the one cycle the tool reports about itself; [Contributing](https://github.com/tianyi-zhang-02/keika/blob/main/CONTRIBUTING.md) has the rest.
+[Architecture](../guide/architecture.html) maps the review engine’s modules; [Contributing](https://github.com/tianyi-zhang-02/keika/blob/main/CONTRIBUTING.md) has the rest.

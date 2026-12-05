@@ -1,6 +1,6 @@
 # Why there is no risk score
 
-Keika orders the files of a change by two things, how many commits touched each in the last 90 days and how much the change touches it, and shows everything else as context. We did not start there. We started with a risk score, and it lost its own backtest. This is the story of that score, of the test that replaced it, of what the test found on three repositories, and of the one claim that came out stronger than we expected.
+On three repositories, recent commit activity followed by change size ranked files better than size alone. We used that result to choose which file a reviewer sees first.
 
 ![How well each order predicts a fix within 30 days, as AUC over twelve months of three repositories' history, where 0.5 is random: Keika's order against the size of the change, 0.79 against 0.52, 0.64 against 0.54, 0.66 against 0.57.](figures/backtest.svg)
 
@@ -44,9 +44,9 @@ One history is one history. The same script ran on a small, old repository maint
 
 | Repository | Activity then size | Size | Ahead of size | Within a change |
 |---|---|---|---|---|
-| large, squashed, a company's team | 0.79 | 0.52 | 11 of 12 | 0.81 vs 0.48 |
-| small, old, merge commits | 0.64 | 0.54 | 6 of 10 | 0.62 vs 0.47 |
-| TypeScript monorepo, small core team | 0.66 | 0.57 | 8 of 12 | 0.64 vs 0.51 |
+| nemo-rl | 0.79 | 0.52 | 11 of 12 | 0.81 vs 0.48 |
+| pytest | 0.64 | 0.54 | 6 of 10 | 0.62 vs 0.47 |
+| vuejs/core | 0.66 | 0.57 | 8 of 12 | 0.64 vs 0.51 |
 
 The small repository explains its own margin: only 11% of its rows had no commit in the 90 days before the change, against 28% on the large one. Where everything is recently touched, recency separates less. It also let us test the label itself, because that project records a bug fix as a changelog fragment rather than in the commit subject: with the project's own label the order scores 0.66 against 0.53 over twelve months and 0.70 against 0.62 over 36. On the TypeScript repository fix history came out a point ahead of activity, 0.67 against 0.66, for the first time; one point on one repository of three is not a reason to reorder, so it is shown and does not rank.
 
@@ -57,6 +57,8 @@ The test was built to check an order. It also checked the one structural claim t
 ## What the page does with all this
 
 `keika triage` orders by commits in the last 90 days, breaks ties by the lines of the change, and prints the rest where a reader can weigh it: the fixes and reverts of the last 90 days, the dependents within two imports, the people who maintain the file, and the functions and classes the change touched. There is no score, and the page says so in its last section: the order says where trouble tends to land, not that this change is wrong.
+
+In the editor, open the attached brief and read the first file’s *Why* column. A busy file can rank first even if its edit is small. To see whether other files still import a deleted module, read the structural findings for the selected comparison. The backtest evaluated the ordering.
 
 ## What the test does not measure
 

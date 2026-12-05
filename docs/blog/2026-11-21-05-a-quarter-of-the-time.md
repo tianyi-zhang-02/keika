@@ -1,6 +1,6 @@
 # A quarter of the time: one pass over each tree, and a cache that changes no number
 
-Every Keika command reads the repository into one picture and answers from it. For a while the picture cost about three seconds on a repository of two thousand files, and every query paid it again, because a hook that fires after each edit and a server that answers each tool call cannot carry state between runs. This is what the three seconds were made of, the two things that cut them, and the rules the cache had to keep so that nothing a page says depends on whether it was warm.
+On one checkout, a scan fell from 3.7 seconds to 2.6 seconds after a parser change, then to 0.6 seconds with a warm cache. Here is what Keika can safely reuse.
 
 ![One pass over the files and the history: inventory, textrefs and the analyzers feed the graph and the analysis; gitlog and ownership join it; every command is a view of the one Analysis, and the cache sits beside the analyzers.](figures/pipeline.svg)
 
@@ -42,8 +42,8 @@ The rules matter more than the numbers, because a cache is the easiest way to ma
 
 ## What it changed
 
-A hook that runs after every edit and a server that answers every tool call now run warm as a matter of course; the 3.3 seconds that each query paid became the price of the first one. The brief, which makes two analyses, one of the base and one of the working tree, is the command that gains most, since the base rarely changes between runs.
+A second review of the same tree can reuse per-file parse results. Changing one file invalidates its entry. Keika still resolves relationships against the current inventory, so adding a module can change the graph even when the importing file has identical contents.
 
-What we did not do: no daemon, no incremental graph, no background process. The tool is still a command that starts, reads, answers and exits, with nothing installed and nothing running. The cache is the one piece of state it keeps, it lives outside the repository, and it is allowed to disappear at any moment.
+The table measures review commands. The editor’s live task view reads fresh process counters on the workspace host. To compare review timings on your repository, keep the revision and command fixed, use a fresh cache directory for the first invocation, then repeat with the same directory.
 
 [Configuration](../guide/configuration.html) says where the cache lives on each system and how to turn it off; [Architecture](../guide/architecture.html) has the pipeline the cache sits in.
