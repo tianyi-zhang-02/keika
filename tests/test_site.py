@@ -167,7 +167,9 @@ class BuildTest(unittest.TestCase):
         for line in example.splitlines():
             if line.startswith("People who maintain") or line.startswith("Static analysis"):
                 self.assertIn(html.escape(line), index, line)
-        self.assertIn("Keep code understandable.", index)
+        self.assertIn("Task monitoring and code review for your editor.", index)
+        self.assertIn("downloads/keika.vsix", index)
+        self.assertTrue((self.out / "task-monitor.png").is_file())
         self.assertIn('href="guide/getting-started.html"', index)
 
     def test_the_worked_review_is_the_hero_and_readme_case_with_full_downloadable_evidence(self):
@@ -226,7 +228,7 @@ class BuildTest(unittest.TestCase):
         report = self.pages[self.out / "demo" / "report.html"]
         self.assertIn('<section class="hero">', index)
         self.assertIn('<figure class="review-figure"', index)
-        self.assertIn('href="#review">Follow one change</a>', index)
+        self.assertIn('href="example/">Explore a review →</a>', index)
         self.assertIn('<div class="handoff" id="brief" tabindex="-1">', index)
         self.assertIn('<a href="demo/">Demo</a>', index)
         self.assertIn("$ <b>keika brief --since ", index)
@@ -245,7 +247,7 @@ class BuildTest(unittest.TestCase):
         self.assertIn('<figure class="drawing">', index)
         self.assertIn('<p class="key"><span class="k-import">', index)
         self.assertIn('>graph.py</text>', index)
-        self.assertLess(index.index('<figure class="review-figure"'), index.index('id="questions"'))  # a stable worked review comes before the tasks
+        self.assertLess(index.index('class="monitor-shot"'), index.index('id="questions"'))  # the real product capture precedes the workflow
         self.assertIn('<h1 id="keika-on-itself">Keika on itself</h1>', demo)
         self.assertIn('<h2 id="review-brief-', demo)
         self.assertIn('<h3 id="read-this-with-care">Read this with care</h3>', demo)

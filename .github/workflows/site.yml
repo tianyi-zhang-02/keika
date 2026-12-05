@@ -30,6 +30,14 @@ jobs:
           python-version: "3.12"
       - name: Build the site
         run: python tools/build_site.py --out _site --demo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Package the extension for the download on the VS Code guide
+        working-directory: editors/vscode
+        run: |
+          mkdir -p ../../_site/downloads
+          npx --yes @vscode/vsce@3.9.2 package --no-dependencies -o ../../_site/downloads/keika.vsix
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

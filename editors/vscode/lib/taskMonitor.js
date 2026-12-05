@@ -103,6 +103,12 @@ class TaskMonitor {
     const nonce = crypto.randomBytes(18).toString("base64");
     panel.webview.html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${panel.webview.cspSource}; script-src 'nonce-${nonce}'"><link rel="stylesheet" href="${asset("taskMonitor.css")}"><title>Task monitor</title></head><body><header><strong>keika<span>.</span></strong>Task monitor <small id="updated"></small></header><main><label for="tasks">Workspace task</label><select id="tasks"></select><section id="task"></section><section id="handoff" hidden><h2>Review &amp; handoff</h2><div id="evidence"></div><div id="operations"><button data-action="attach">Attach Git snapshot</button><button data-action="brief">Open attached brief</button><button data-action="finding">Read finding file at commit</button><button data-action="tests">Attach JUnit XML</button><button data-action="agent">Attach Claude result</button><button data-action="copy">Copy handoff</button><button data-action="export">Save Markdown</button></div></section><section id="models"></section><section id="processes"></section><section id="events"></section></main><script nonce="${nonce}" src="${asset("taskMonitor.js")}"></script></body></html>`;
   }
+  async attachSnapshot(task, root, ref, base, reportFile) {
+    const review = await reviewSnapshot(root, ref, base, this.commandLine(), reportFile);
+    task.review = review;
+    task.reviewRoot = root;
+    this.send();
+  }
   async action(task, type) {
     if (type === "copy") {
       await vscode.env.clipboard.writeText(handoff(task));
@@ -126,7 +132,7 @@ class TaskMonitor {
       try {
         const files = await vscode.window.showOpenDialog({ canSelectMany: false, filters: { "JUnit XML": ["xml"] }, openLabel: "Attach test report" });
         if (!files?.length) return;
-        task.review = await reviewSnapshot(task.reviewRoot, task.review.head, task.review.base, this.commandLine(), files[0].fsPath);
+        await this.attachSnapshot(task, task.reviewRoot, task.review.head, task.review.base, files[0].fsPath);
       } finally { task.linking = false; }
     } else if (type === "attach" && !task.linking) {
       task.linking = true;
@@ -137,8 +143,7 @@ class TaskMonitor {
         if (!ref) return;
         const base = await vscode.window.showInputBox({ title: "Compare against", value: vscode.workspace.getConfiguration("keika").get("since") || ref + "^", prompt: "Choose a base commit or branch for the review." });
         if (!base) return;
-        task.review = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: "Keika: reading committed snapshot" }, () => reviewSnapshot(root, ref, base, this.commandLine()));
-        task.reviewRoot = root;
+        await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: "Keika: reading committed snapshot" }, () => this.attachSnapshot(task, root, ref, base));
       } finally { task.linking = false; }
     } else if (type === "agent") {
       const selected = await vscode.window.showOpenDialog({ canSelectMany: false, filters: { "Claude Code result": ["json"] }, openLabel: "Attach to " + task.name });

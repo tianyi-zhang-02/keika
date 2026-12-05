@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Keika</title>
-<meta name="description" content="Keep code understandable. Keika follows code beyond the diff: the relationships to check, the people who know the files, and the questions still open. Offline, zero dependencies.">
+<meta name="description" content="Inspect a running task, review a pinned Git change, and hand the evidence to the next developer or agent. Keika is an open-source plugin for your editor.">
 {{social}}
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="keika.css">
@@ -14,36 +14,29 @@
 <body class="home review-home">
 <a class="skip" href="#main">Skip to content</a>
 <header class="wrap top">
-  <a class="wordmark" href="./" aria-label="Keika home">{{mark}}<span>keika<span class="dot">.</span></span></a>
+  <a class="wordmark" href="./" aria-label="Keika home">{{mark}}</a>
   <nav aria-label="Site">
-    <a href="#questions">How it works</a><a href="guide/">Guide</a><a href="blog/">Blog</a>
+    <a href="guide/">Guide</a><a href="blog/">Engineering notes</a>
     <a class="repo" href="{{repo}}">GitHub</a>
     {{search_button}}{{theme_button}}
-    <a class="home-start" href="example/">Explore a review</a>
+
   </nav>
 </header>
 <main class="wrap" id="main">
   <section class="hero">
-    <div><p class="label">Keep code understandable.</p><h1>See what your<br>change reaches.</h1></div>
-    <div class="pitch">
-      <p class="lede">Keika follows code beyond the diff. Find the relationships to check, the people who know the files, and the questions still open.</p>
-      <div class="actions"><a class="button cta" href="#review">Follow one change</a><a class="home-quiet" href="guide/getting-started.html">Use it on your code</a></div>
-    </div>
+    <div class="pitch"><h1>keika<span>.</span></h1><p class="lede">Task monitoring and code review for your editor.</p></div>
+    <a class="button cta" href="https://tianyi-zhang-02.github.io/keika/downloads/keika.vsix" download>Install for VS Code ↓</a>
   </section>
+  <figure class="monitor-shot"><a href="task-monitor.png" aria-label="Open the full VS Code task monitor screenshot"><img src="task-monitor.png" width="2880" height="1800" alt="A running VS Code task with a process tree, CPU and resident memory measurements"></a></figure>
+  <div class="home-path" id="questions"><a href="guide/vscode.html">Installation guide →</a><a href="example/">Explore a review →</a><a href="guide/mcp.html">Connect an agent →</a></div>
+  <details class="home-details"><summary>Inside a worked review</summary>
   {{review_diagram}}
   <div class="home-command">
-    <div class="install"><code><span class="prompt">$ </span>uvx keika brief --since main</code>{{copy:uvx keika brief --since main}}<span class="home-python">Python 3.11+</span></div>
-    <ul class="home-principles" aria-label="In short"><li>Offline</li><li>Zero dependencies</li><li>Evidence you can inspect</li></ul>
+    <div class="install"><code><span class="prompt">$ </span>keika brief --since main</code>{{copy:keika brief --since main}}</div>
+    <a class="home-quiet" href="guide/getting-started.html">Use the CLI on your code →</a>
   </div>
-  <section class="band" id="questions">
-    <div class="home-section-head"><h2>A starting point for<br>the person taking over.</h2><p>Code changes quickly. The useful questions stay concrete: what should I read, what else does it touch, and what has actually been checked?</p></div>
-    <ul class="home-workflow">
-      <li><a href="guide/brief.html"><span>brief</span><h3>Know where to look.</h3><p>Changed files in order, their reasons, and who else has worked on them.</p></a></li>
-      <li><a href="guide/impact.html"><span>impact</span><h3>Follow the relationships.</h3><p>Dependents and candidate tests, with recognized imports distinguished from inferred references.</p></a></li>
-      <li><a href="guide/check.html"><span>check</span><h3>Keep the open questions.</h3><p>Structural changes and the evidence still missing; the brief keeps candidate tests apart from host-supplied results.</p></a></li>
-    </ul>
-    <p class="home-secondary"><a href="guide/graph.html">Understand the modules</a> · <a href="guide/scan.html">Find what nothing reaches</a> · <a href="guide/ownership.html">See who maintains it</a></p>
-  </section>
+  </details>
+  <details class="home-details"><summary>Analysis, examples and engineering notes</summary>
   <section class="band home-evidence" id="evidence">
     <div><p class="label">Evidence behind the order</p><h2>A simpler ranking<br>survived the test.</h2><p class="intro">Activity, then change size, outperformed size alone in three repository histories. That predicts later fixes. It does not establish time saved in a review.</p><a class="home-evidence-link" href="guide/backtest.html">Read the method and its limits</a></div>
     <div class="home-chart">
@@ -79,8 +72,10 @@
       <li><code>keika brief --since main --format html --out brief.html</code><span>One offline page with expandable evidence and complete JSON.</span></li>
       <li><code>keika integration install --agent review</code><span>A Markdown brief on each pull request, updated in place.</span></li>
     </ul>
+    <p class="home-secondary"><a href="guide/graph.html">Understand the modules</a> · <a href="guide/scan.html">Find what nothing reaches</a> · <a href="guide/ownership.html">See who maintains it</a></p>
     <p class="limit">Static analysis cannot see runtime wiring or consumers outside the repository. Missing evidence stays unavailable; candidate tests stay separate from recorded results. <a href="guide/limits.html">The limits</a>.</p>
   </section>
+  </details>
 </main>
 {{foot}}
 {{scripts}}
