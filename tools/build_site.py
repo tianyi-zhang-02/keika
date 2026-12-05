@@ -719,7 +719,7 @@ def top(depth: int, current: str | None, demo: bool = False) -> str:
     demo_link = f'<a href="{up}demo/"{mark("demo")}>Demo</a>' if demo else ""
     return (
         f'<div class="sky">\n<header class="wrap top">\n  <a class="wordmark" href="{up or "./"}" aria-label="Keika home">{MARK}<span>keika<span class="dot">.</span></span></a>\n'
-        f'  <nav aria-label="Site"><a href="{up}guide/"{mark("guide")}>Guide</a><a href="{up}blog/"{mark("blog")}>Blog</a>{demo_link}<a class="repo" href="{REPO}">GitHub {icon("arrow-up-right")}</a>{search_button()}{look_control()}{theme_button()}</nav>\n</header>\n</div>\n'
+        f'  <nav aria-label="Site"><a href="{up}guide/"{mark("guide")}>Guide</a><a href="{up}blog/"{mark("blog")}>Engineering notes</a>{demo_link}<a class="repo" href="{REPO}">GitHub {icon("arrow-up-right")}</a>{search_button()}{look_control()}{theme_button()}</nav>\n</header>\n</div>\n'
     )
 
 
@@ -746,7 +746,7 @@ def foot(depth: int, board: bool = False) -> str:
     demo_links = f'<a href="{up}demo/">Demo</a><a href="{up}board/">Board</a>' if board else ""
     return (
         f'<footer class="wrap foot">\n  <span class="brand">{MARK}<span>keika<span class="dot">.</span></span></span>\n  <nav aria-label="Footer">'
-        f'<a href="{up}guide/">Guide</a><a href="{up}blog/">Blog</a>{demo_links}<a href="{up}guide/integration.html">Integration</a><a href="{up}guide/json.html">JSON</a>'
+        f'<a href="{up}guide/">Guide</a><a href="{up}blog/">Engineering notes</a>{demo_links}<a href="{up}guide/integration.html">Integration</a><a href="{up}guide/json.html">JSON</a>'
         f'<a href="{up}guide/limits.html">Limits</a><a href="{BLOB}CHANGELOG.md">Changelog</a><a href="{REPO}">GitHub</a></nav>\n'
         f'  <span class="foot-end">{look_control()}<span>MIT. <a href="{up}guide/formerly.html">Formerly tessri</a>, and repolife before that.</span></span>\n</footer>\n'
         + search_dialog(depth)
@@ -925,7 +925,7 @@ def landing(demo: dict | None, worked: dict) -> str:
         .replace("{{social}}", social("Keika", LANDING_DESCRIPTION, ""))
         .replace("{{review_diagram}}", review_diagram(worked))
         .replace("{{live_review}}", '<section class="band" id="live-review"><span class="label">Keika on itself</span><h2>The latest change, with its evidence.</h2>' + handoff(demo) + '</section>' if demo else "")
-        .replace("{{field_notes}}", '<ul class="review-notes">' + ''.join(f'<li><time datetime="{p["date"]}">{_day(p["date"])}</time><h3><a href="blog/{p["slug"]}.html">{html.escape(p["title"])}</a></h3><p>{html.escape(p["summary"].split(". ", 1)[0])}.</p></li>' for p in posts()[:2]) + '</ul>')
+        .replace("{{field_notes}}", '<ul class="review-notes">' + ''.join(f'<li><time datetime="{p["date"]}">{_day(p["date"])}</time><h3><a href="blog/{p["slug"]}.html">{html.escape(p["title"])}</a></h3><p>{html.escape(p["summary"])}</p></li>' for p in posts()[:2]) + '</ul>')
         .replace("{{example}}", example)
         .replace("{{drawing}}", drawing(demo["reach"]) if demo else "")
         .replace("{{drawing_class}}", " with-drawing" if demo else "")
@@ -1066,12 +1066,12 @@ def blog_index(all_posts: list[dict], demo: bool = False) -> str:
             f'<h2><a href="{post["slug"]}.html">{html.escape(post["title"])}</a></h2><p>{html.escape(post["summary"])}</p></div></article>'
         )
     body = (
-        '<div class="wrap blog" id="main">\n<header class="blog-head"><span class="label">Blog</span><h1>Notes from building Keika</h1>'
-        "<p>How the numbers were tested, what the pages are for and how the code is put together, with the drawings: for the people who read Keika's output, and for the ones who might change its code.</p></header>\n"
+        '<div class="wrap blog" id="main">\n<header class="blog-head"><h1>Engineering notes</h1>'
+        "<p>How Keika measures a running task, tests editor support and chooses which files to review first.</p></header>\n"
         + ('<div class="posts">\n' + "\n".join(cards) + "\n</div>" if cards else "<p>No posts yet.</p>")
         + "\n</div>\n"
     )
-    return head("Blog · Keika", "Notes from building Keika: how the numbers were tested, what the pages are for, how the code is put together.", 1, "blog/") + "<body>\n" + skip() + top(1, "blog", demo) + body + foot(1, demo) + SCRIPTS + "\n</body>\n</html>\n"
+    return head("Engineering notes · Keika", "How Keika samples task resources, verifies editor support and tests its code review recommendations.", 1, "blog/") + "<body>\n" + skip() + top(1, "blog", demo) + body + foot(1, demo) + SCRIPTS + "\n</body>\n</html>\n"
 
 
 def post_page(post: dict, all_posts: list[dict], demo: bool = False) -> str:
@@ -1091,7 +1091,7 @@ def post_page(post: dict, all_posts: list[dict], demo: bool = False) -> str:
         + "</article>"
     )
     return (
-        head(f"{post['title']} · Keika blog", post["summary"][:300] or post["title"], 1, f"blog/{post['slug']}.html")
+        head(f"{post['title']} · Keika Engineering Notes", post["summary"][:300] or post["title"], 1, f"blog/{post['slug']}.html")
         + "<body>\n" + skip() + top(1, "blog", demo)
         + f'<div class="wrap blog">\n{article}\n</div>\n'
         + foot(1, demo) + SCRIPTS + "\n</body>\n</html>\n"

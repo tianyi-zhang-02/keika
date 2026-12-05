@@ -1,6 +1,6 @@
 # One page to hand a change over
 
-A change is done, by an agent or by a person, and someone else has to stand behind it. `keika brief --since <base>` is the page that person gets. It took longer to decide what the page must not do than what it should show, so this post walks through a real one, section by section, with the rule behind each section and the mistake the rule exists to prevent.
+A reviewer opening a handoff needs to know which revision it describes and which checks ran. A brief from Keika’s own history shows where each answer comes from.
 
 ![The six parts of the page and the principle each carries: the scope line names the state the evidence describes; Look first orders by two things; the structure is compared on the graph alone; candidates are kept apart from what ran; what has no evidence needs a person; what it cannot see is said with its reason.](figures/brief.svg)
 
@@ -66,6 +66,12 @@ The fourth section collects what the analysis cannot settle: changed code with n
 ## Read this with care: what it cannot see, with the reason
 
 The page ends with the limits that apply to everything above it: that dependents and findings rest on static imports between files of this repository, that a name in a string or a dynamic import is a guess and says so, that registries and consumers outside the repository are invisible, that history is read up to the base so the change's own commits are not its own activity, that candidate tests are paths. The section is the same on every brief, on purpose; a reader who has seen it once knows where to look when a result seems too clean.
+
+## Carrying a brief out of the editor
+
+After a workspace task finishes, **Attach Git snapshot** lets you select a head and a base. Keika builds the brief in an isolated checkout and includes it when you choose **Copy handoff** or **Save Markdown**. Later workspace edits cannot alter the attached text.
+
+Suppose a test task exits successfully, then you edit a file and attach a commit. The exit code belongs to the earlier run. The Git IDs describe the selected comparison. Attaching a JUnit report adds the cases it contains, but the tested revision remains unknown. [Try the editor workflow](../guide/vscode.html).
 
 ## The budget
 

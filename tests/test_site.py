@@ -137,18 +137,18 @@ class BuildTest(unittest.TestCase):
         dates = [p["date"] for p in posts]
         self.assertEqual(dates, sorted(dates, reverse=True))
         index = self.pages[self.out / "blog" / "index.html"]
-        self.assertIn("<h1>Notes from building Keika</h1>", index)
+        self.assertIn("<h1>Engineering notes</h1>", index)
         for post in posts:
             with self.subTest(post=post["slug"]):
                 self.assertIn(f'<h2><a href="{post["slug"]}.html">', index)
                 page = self.pages[self.out / "blog" / f"{post['slug']}.html"]
-                self.assertIn(f"<title>{html.escape(post['title'])} · Keika blog</title>", page)
+                self.assertIn(f"<title>{html.escape(post['title'])} · Keika Engineering Notes</title>", page)
                 self.assertIn('<p class="date"><time datetime="', page)
-                self.assertIn(f'<a href="../blog/" aria-current="page">Blog</a>', page)
+                self.assertIn(f'<a href="../blog/" aria-current="page">Engineering notes</a>', page)
                 if post["figure"]:
                     self.assertIn('<figure class="fig', page)
                     self.assertIn('<div class="art"><svg viewBox=', index)  # the card shows the drawing
-        self.assertIn('href="blog/">Blog</a>', self.pages[self.out / "index.html"])
+        self.assertIn('href="blog/">Engineering notes</a>', self.pages[self.out / "index.html"])
         entries = json.loads((self.out / "search.json").read_text())
         self.assertTrue(any(e["u"].startswith("blog/") for e in entries))
         self.assertIn(f"{build_site.SITE_URL}blog/{posts[0]['slug']}.html", (self.out / "sitemap.xml").read_text())

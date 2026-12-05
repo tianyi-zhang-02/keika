@@ -1,6 +1,6 @@
 # What Windows said: a first run on three operating systems
 
-Until this week Keika's suite ran on Linux and nowhere else. The tool claims to run anywhere Python 3.11 runs, so the claim was due a test. We added Windows and macOS to the matrix, pushed, and read what came back: macOS said nothing, and Windows failed eleven of 615 tests. Two of the eleven were real. This is the list, the two fixes, and what the other nine taught us about writing a suite that means the same thing on every system.
+Windows exposed two product bugs in the first cross-platform run. One changed the dependency graph for Astro files, and the other changed when installation reported a conflicting path.
 
 ## Before the run: the encoding we knew about
 
@@ -43,4 +43,6 @@ The second run failed four tests, all of them fixtures that still wrote text thr
 
 A fixture must be bytes the author wrote, on every system, or the test means different things in different places. An error for one condition can arrive under different names on different systems, and a check that matches one name has only been tested on one. A test that cannot run somewhere should say so and why, where the skip is read, rather than pass vacuously or be deleted. And a claim like *runs anywhere* is worth one line in a matrix, because the first run on a new system found two bugs that no amount of reading would have.
 
-The suite now runs on Ubuntu with both supported Pythons and on Windows and macOS with the newest, on every pull request. [Contributing](https://github.com/tianyi-zhang-02/keika/blob/main/CONTRIBUTING.md) says what the code keeps; this is one of the things it keeps now.
+## Testing an editor release
+
+The Python suite runs on Ubuntu with Python 3.11 and 3.12 and on Windows and macOS with 3.12. A desktop release adds another question. Can the packaged extension see a task through the editor’s own API? Our release check installs the VSIX in a fresh profile, starts a process and opens the monitor. Keika 0.3.0 went through that check on macOS in Cursor and Windsurf (Devin Desktop). [Desktop verification](one-vsix-three-editors.html).
