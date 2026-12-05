@@ -167,7 +167,7 @@ class BuildTest(unittest.TestCase):
         for line in example.splitlines():
             if line.startswith("People who maintain") or line.startswith("Static analysis"):
                 self.assertIn(html.escape(line), index, line)
-        self.assertIn("Task monitoring and code review for your editor.", index)
+        self.assertIn("Task monitoring and code review for VS Code, Cursor and Windsurf.", index)
         self.assertIn("downloads/keika.vsix", index)
         self.assertTrue((self.out / "task-monitor.png").is_file())
         self.assertIn('href="guide/getting-started.html"', index)

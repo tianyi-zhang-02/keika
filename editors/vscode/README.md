@@ -1,4 +1,4 @@
-# Keika for VS Code
+# Keika for VS Code, Cursor and Windsurf
 
 Who maintains this file, what a change to it can reach and which tests get there, in the editor, from the code
 and the git history. The same questions are tools for the chat agent. Keika never edits code and never writes
@@ -66,16 +66,10 @@ The hover's first paragraph needs a Keika newer than 0.4.0, whose `why` JSON car
 
 ## Install
 
-1. Keika itself, Python 3.11 or newer, no dependencies:
+1. Download the [Keika VSIX](https://tianyi-zhang-02.github.io/keika/downloads/keika.vsix). In VS Code, Cursor or Windsurf (Devin Desktop), open **Extensions: Install from VSIX** and select the download. Open a workspace and run **Tasks: Run Task** to inspect a task.
+2. For review and agent tools, install the Python 3.11+ CLI with `uv tool install git+https://github.com/tianyi-zhang-02/keika.git`. If the editor cannot find it on PATH, set `keika.command` to a JSON array containing the absolute path to the installed executable.
 
-   ```
-   pip install keika
-   ```
-
-   or `uv tool install keika`, or `pipx install keika`. `keika --version` should answer.
-
-2. This extension, from the Marketplace or Open VSX. If `keika` is not on the editor's PATH, set
-   `keika.command` to `["python3", "-m", "keika"]`, `["uvx", "keika"]` or the full path.
+To verify a new editor build, run `python tools/test_editor_host.py /path/to/editor-cli /path/to/keika.vsix` from the repository with Node.js on PATH. The test uses a temporary profile and workspace, opens the monitor and checks a real process through completion.
 
 ## How it works
 

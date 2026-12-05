@@ -4,6 +4,8 @@ Dates are the day a version was tagged.
 
 ## Unreleased
 
+- Install the same task monitor VSIX in VS Code, Cursor and Windsurf (Devin Desktop). A desktop host check verifies installation, the task panel, process sampling and exit status.
+
 - Consolidate review evidence, project memory, tool-call rules and reported usage into one MIT plugin and one
   dependency-free Python distribution. Bundled features run from the plugin checkout without split installations.
 - Add advisory `guard_check` and reported `usage_summary` MCP tools, and `keika usage import FILE` for host OTLP

@@ -1,14 +1,14 @@
 # Platform integration
 
-Keika has one implementation. Hosts reach it through local stdio MCP; native plugin packaging, skills and hooks
-are additional surfaces, not separate feature implementations. Python 3.11+ must be the interpreter the host runs.
+Keika has one implementation. The desktop extension samples workspace tasks. Agents reach the analysis tools through local stdio MCP. The review engine requires Python 3.11+.
 
 | Host | Entry point | What this branch verifies |
 |---|---|---|
 | Claude Code | existing plugin manifest, shared skill, MCP and hook files | manifest/launcher fixtures and protocol tests; unified live-host installation pending |
 | Codex | existing portable plugin manifest, MCP and hook files | manifest/launcher fixtures and protocol tests; unified live-host installation pending |
-| VS Code / Copilot | MCP; optional existing Keika extension | protocol and extension tests; unified live-host installation pending |
-| Cursor | MCP and existing integration profile | protocol/configuration fixtures; unified live-host installation pending |
+| VS Code | [Desktop extension](vscode.md) and MCP | live macOS extension host, concurrent tasks, resource samples, Git and JUnit handoff |
+| Cursor | Same desktop extension; optional MCP and Cursor hooks | Cursor 3.32.25 on macOS arm64: VSIX installation, task panel, PID, multiple resource samples and exit status |
+| Windsurf (Devin Desktop) | Same desktop extension; optional MCP | Devin Desktop 3.16.16 on macOS arm64: the same installation and task checks |
 | Other MCP hosts | start the same local stdio server | common protocol tests; each host's installer and hooks need their own verification |
 
 For a local checkout, start the server with an absolute launcher and repository path:

@@ -1,10 +1,12 @@
-# In the editor: the VS Code extension
+# In the editor: VS Code, Cursor and Windsurf
 
 Use the Tasks view to inspect real workspace executions, their process trees, CPU and memory. Ollama's loaded models appear as shared inventory on the workspace host. Open a file or the review panel to inspect code and Git evidence.
 
 ## Install the extension
 
-Download the [VS Code extension from this site](https://tianyi-zhang-02.github.io/keika/downloads/keika.vsix). In the command palette choose **Extensions: Install from VSIX**, then select the file. Process monitoring works immediately. For the review and agent tools, install the CLI from the same open-source repository with Python 3.11 or newer:
+Download the [Keika desktop extension](https://tianyi-zhang-02.github.io/keika/downloads/keika.vsix). VS Code, Cursor and Windsurf (Devin Desktop) use the same file. In your editor's command palette choose **Extensions: Install from VSIX**, then select the download. Open a project folder, choose **Tasks: Run Task**, and click the running task under **Keika → Tasks**. This view starts sampling without the Python CLI.
+
+Keika follows workspace task executions that the editor reports. Commands typed in a terminal and a chat agent's background jobs appear here only when the host exposes them as tasks. For the review and agent tools, install the CLI from the same open-source repository with Python 3.11 or newer:
 
 ```bash
 uv tool install git+https://github.com/tianyi-zhang-02/keika.git
