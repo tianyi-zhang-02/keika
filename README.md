@@ -1,22 +1,16 @@
 # keika.
 
-**Review evidence and project memory for the coding agent you already use.**
+**Inspect running development tasks and review code changes in the tools you already use.**
 
-Keika reads code and git, carries what a project learned between agent sessions, checks proposed tool calls against
-rules, and records the activity a host reports. One open-source plugin, one Python distribution, no runtime
-dependencies. Python 3.11 or newer and git.
+In VS Code, select a task under **Keika → Tasks** to see which child processes use CPU and memory. The monitor
+also shows the models loaded by a shared local Ollama service. To review a change, open the Keika brief for the
+repository, or attach a committed comparison to a selected task and export its Markdown handoff. The brief lists affected files, structural findings, candidate tests and any validation results supplied by the host.
 
-```text
-Your editor or agent ── MCP tools / skill / host hooks ── Keika
-                                                        ├─ review evidence
-                                                        ├─ project memory
-                                                        ├─ tool-call rules
-                                                        └─ reported usage
-```
+The VS Code monitor runs in the extension. The CLI and local MCP server provide change analysis, project memory,
+tool-call rules and reported usage to coding agents. The Python distribution requires Python 3.11+ and git and has
+no runtime package dependencies.
 
-The host keeps the editor, the conversation, the model, execution, approvals and the sandbox. Keika adds facts and
-state to that workflow. [Scope and consolidation](docs/design/unified-plugin.md) records what ships and what was
-left out; [platforms](docs/guide/platforms.md) distinguishes protocol support from a live-host check.
+[VS Code task monitor](editors/vscode/README.md#inspect-a-running-task) · [Product direction](docs/design/unified-plugin.md#purpose) · [Platform support](docs/guide/platforms.md)
 
 ## Try this checkout
 

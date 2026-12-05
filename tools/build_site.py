@@ -43,7 +43,7 @@ DEFAULT_BRANCH = "main"  # the branch the deployed site builds from; any other c
 BLOB = f"{REPO}/blob/main/"
 TREE = f"{REPO}/tree/main/"
 MARKER = ".keika-site"
-ASSETS = ("keika.css", "favicon.svg", "og.png")  # og.png is the card a link to the site shows elsewhere
+ASSETS = ("keika.css", "favicon.svg", "og.png", "task-monitor.png")  # og.png is the card a link to the site shows elsewhere
 FONTS = SITE / "fonts"  # the type, served next to its notices
 ICONS = SITE / "icons"  # the icon set, inlined where a page uses one; its notice ships at icons/LICENSE
 NOTICES = "<!-- Type: Inter, Newsreader and Commit Mono, SIL Open Font License, the notices in fonts/. Icons: Lucide, ISC licence, icons/LICENSE. -->"
@@ -874,8 +874,7 @@ def example_panel() -> str:
 
 
 LANDING_DESCRIPTION = (
-    "Keep code understandable. Keika follows code beyond the diff: "
-    "where to look first, who can look, what a change did to the structure, and what nobody maintains. Offline, zero dependencies."
+    "Inspect running tasks, review pinned Git changes, and share evidence with the next developer or agent."
 )
 
 

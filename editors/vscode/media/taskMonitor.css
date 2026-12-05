@@ -1,0 +1,29 @@
+* { box-sizing: border-box }
+body { margin: 0; padding: 0; color: var(--vscode-foreground); background: var(--vscode-editor-background); font: var(--vscode-font-size)/1.5 var(--vscode-font-family); }
+header, main { max-width: 980px; margin: auto; padding: 14px clamp(14px,4vw,40px) }
+header { display: flex; gap: 13px; align-items: baseline; border-bottom: 1px solid var(--vscode-widget-border,var(--vscode-panel-border)) }
+header strong { font-size: 23px; letter-spacing: -1.3px } header strong span { color: var(--vscode-charts-green) } header small { margin-left:auto }
+small, label, time, .meta { color: var(--vscode-descriptionForeground) }
+label { display: block; font-size: 12px; margin-bottom: 4px }
+select { max-width: 100%; width: min(100%,380px); color:var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border:1px solid var(--vscode-dropdown-border,var(--vscode-panel-border)); padding:6px; border-radius:4px }
+select:focus-visible { outline: 2px solid var(--vscode-focusBorder) }
+h1,h2,p { margin:0 } h1 { font-size:clamp(20px,3vw,30px); line-height:1.2; letter-spacing:-.7px; overflow-wrap:anywhere } h2 { font-size:15px; font-weight:600 }
+.title { display:flex; align-items:center; gap:10px; flex-wrap:wrap } .state { font-size:11px; border:1px solid var(--vscode-widget-border,var(--vscode-panel-border)); padding:2px 7px; border-radius:12px }
+#task { margin:16px 0 9px } .meta { margin-top:4px; font-size:12px }
+.metrics { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px }
+.metric,#processes,#events,#models { border:1px solid var(--vscode-widget-border,var(--vscode-panel-border)); border-radius:7px; padding:12px 15px }
+.metric { position:relative; overflow:hidden } .metric strong,.model strong { display:block; font-size:clamp(17px,2.4vw,26px); font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.6px }
+canvas { position:absolute; width:35%; max-width:130px; height:26px; right:12px; bottom:14px }
+#models { background:var(--vscode-sideBar-background); border-inline-start:3px solid var(--vscode-charts-green); } #models small,#models code { display:block } #models code {font:12px var(--vscode-editor-font-family); margin:4px 0 8px}
+.model {margin-top:8px}.model strong {font-size:18px;overflow-wrap:anywhere}
+#processes,#events { margin-top:9px } #processes { overflow:auto } #processes p,#events h2 {margin-bottom:4px}
+table {width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;margin:5px 0 8px}
+th,td {padding:4px 6px;border-bottom:1px solid var(--vscode-panel-border)} th {color:var(--vscode-descriptionForeground);font-size:11px} td:first-child {overflow-wrap:anywhere} th:nth-child(n+2),td:nth-child(n+2){text-align:right;white-space:nowrap}
+.event {display:flex;gap:13px;margin-top:5px}.event time{font-variant-numeric:tabular-nums}
+@media(max-width:480px){canvas{display:none}.metric{padding:8px}header small{font-size:10px}}
+
+#handoff {border:1px solid var(--vscode-panel-border);border-radius:7px;padding:12px 15px;margin:10px 0}
+#evidence p {margin:5px 0;overflow-wrap:anywhere}
+#operations {display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+#operations button {background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground);border:1px solid var(--vscode-contrastBorder,transparent);border-radius:3px;padding:5px 9px;cursor:pointer}
+#operations button[data-action=copy] {background:var(--vscode-button-background);color:var(--vscode-button-foreground)}

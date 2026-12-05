@@ -5,13 +5,43 @@ plugin. It joins Keika's own modules; the independent Scope project is unrelated
 
 ## Purpose
 
-Make a coding agent's changes easier to understand and review, and carry project knowledge across agents.
-The change is the unit: before it, read impact and memory; during it, expose facts and rules; at handover, give the
-person the brief and the usage that was actually reported; after merge, read what followed.
+Keika is a local-first, open-source plugin for developers who run coding agents, builds and tests side by side.
+Its entry point is one execution of a task. While it runs, help the developer decide whether to leave it alone
+or inspect it. When it ends, help the developer decide what to check before accepting the result or handing it over.
 
-The editor, agent conversation, execution, model selection and runtime permissions belong to the host.
-Keika is a plugin over MCP, a shared skill and small host-specific hook adapters. No Keika IDE, embedded editor,
-agent harness, model server or orchestration daemon is required.
+The existing VS Code monitor answers the first question. The existing review brief answers questions about a
+selected repository change. **The proposed differentiator is connecting a specific run to a specific change and
+its validation**, with the evidence for each connection visible. A developer should be able to follow that record
+in the editor or give it to another agent without reconstructing the session from a terminal and a chat.
+
+## The experience to build
+
+| Moment | What appears first | What the developer can do |
+|---|---|---|
+| Return to the workspace | Running tasks, requests for attention reported by the host, and recently ended runs. Two executions with the same name have separate rows. | Pick the run that needs a decision. Open its host approval or error when a link exists. |
+| Inspect a live task | The current step or latest observed event, elapsed time, process tree and sampled CPU and RSS. Show a model request under the task only when the host identifies it. | See which child process accounts for the load. Open the native terminal or host session when available. |
+| Review an ended task | Exit outcome, linked changes, checks that ran against the identified snapshot, and any unresolved finding. A build or test run can finish without producing a diff. | Open a finding at its source line, inspect a check, or copy a short handoff. |
+| Resume the work elsewhere | A portable summary containing the run, its evidence, the remaining question and the next file or check. | Pass the summary to another person or agent. Save a reusable decision to project memory when appropriate. |
+
+**Task details own the navigation.** Show process measurements under the run, reported tokens and costs under the
+identified request, and a Guard verdict beside the proposed tool call. Put shared Ollama inventory and repository
+health at workspace scope. Project memory supplies relevant decisions during review or handoff. Execution,
+scheduling, permissions, model serving and the editor stay with the host.
+
+### What can be attributed
+
+| Observation | Evidence needed to attach it to a run | If the link is missing |
+|---|---|---|
+| CPU and resident memory | Host-reported root PID, process lifetime and sampled descendants | Show unavailable counters. Record the observation window alongside any peak. |
+| Model activity and cost | A reported request associated with this execution or an explicitly linked session that identifies this run | Keep the loaded model at host scope. Leave task usage unknown. |
+| Changed files | A change reference supplied by the host or attached by the developer, with a base and an identified snapshot | Offer to inspect the workspace diff separately. A shared worktree alone cannot establish authorship. |
+| Validation | A reported check with its result, plus a snapshot match for the claim that it covers the reviewed code | Show what ran and label the snapshot association unknown. Candidate tests remain suggestions. |
+
+For example, a developer runs the billing tests while an agent moves a money helper. Both tests pass. The
+repository brief finds that the untouched reporting module still imports the deleted file. The proposed handoff
+shows the two results side by side, links to the import, and says which revision was tested if known. Passing tests
+and an exit code of zero answer different questions from whether the reporting path still works.
+[Reproducible review example](review-experience.md)
 
 ## Consolidation
 
@@ -61,11 +91,17 @@ The inherited budget calculation is advisory without a component that can actual
 
 Live-host verification is not implied by protocol fixtures or manifest validation. This repository owns maintenance of the consolidated modules.
 
-## Next work, in order
+## Delivery order and product test
 
-- Validate the unified plugin in the main target hosts, starting with MCP discovery and a review handover.
-- Add platform-specific pre-execution Guard adapters where the host supplies a real blocking point.
-- Add a direct host telemetry adapter only after its actual event stream is verified; keep manual import available.
-- Consider bringing the portable change-record schema from Review after the core workflow proves useful.
+1. **Available in the VS Code 0.2.0 implementation.** Select a host task to see its processes and live resources.
+   Ollama reports the shared loaded-model inventory. Review, usage, memory and rules are available through their
+   existing entry points. The monitor keeps a bounded window-local list. Terminal commands typed outside the Tasks
+   API and arbitrary agent sessions need their own adapters.
+2. **Available in the VS Code 0.3.0 implementation.** Retain the run outcome, duration and sampled peak and window. Attach a Git comparison by commit, inspect a finding file at that commit, import a JUnit report, and copy or save a Markdown handoff.
+3. **Claude Code result import.** Explicitly attach a result with its session and event IDs. The summary carries reported tokens, cost and host permission denials. Further native adapters require host-provided evidence and their own live acceptance checks.
 
-No new IDE, agent runner, model router, team server or product family is on this roadmap.
+Test with two concurrent runs on the same checkout and a shared model service. Ask a developer to identify
+the resource-heavy process, tell which checks ran against the proposed change, and hand the unresolved import
+to a second developer or agent. Compare with their ordinary terminal, editor and Git workflow. Measure time to
+the correct file, how often they reopen another tool, and incorrect attributions. A handoff that assigns a
+shared model or a concurrent edit to the wrong task fails even if it is faster.

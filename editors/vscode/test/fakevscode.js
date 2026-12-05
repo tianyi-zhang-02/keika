@@ -212,7 +212,9 @@ function make(root) {
         return undefined;
       },
     },
+    tasks: { taskExecutions: [], onDidStartTask: new EventEmitter().event, onDidStartTaskProcess: new EventEmitter().event, onDidEndTaskProcess: new EventEmitter().event, onDidEndTask: new EventEmitter().event },
     window: {
+      registerTreeDataProvider: (id, provider) => { fake.registered.views[id] = provider; return disposable; },
       activeTextEditor: undefined,
       createOutputChannel: () => ({ lines: [], appendLine(line) { this.lines.push(line); }, show() {}, dispose() {} }),
       showWarningMessage: async (message, ...items) => {

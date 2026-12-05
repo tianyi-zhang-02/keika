@@ -1035,10 +1035,6 @@ body.searching { overflow: hidden; }
   --review-wire: #9a8abe;
   --review-dots: rgba(123, 117, 144, 0.15);
 }
-:root[data-theme="light"] .review-home { --bg: #fcfcfa; --bg-2: #f4f3f8; --panel: #ffffff; --ink: #26282b; --ink-2: #63666c; --muted: #787b83; --line: #dfdfe2; --line-soft: #e9e8ed; --accent-text: #5a46c2; }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .review-home { --bg: #fcfcfa; --bg-2: #f4f3f8; --panel: #ffffff; --ink: #26282b; --ink-2: #63666c; --muted: #787b83; --line: #dfdfe2; --line-soft: #e9e8ed; --accent-text: #5a46c2; }
-}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .review-home { --review-red: #e3a0a8; --review-green: #a0c6ac; --review-removed: #8f8a9b; --review-wire: #b9a7df; }
 }
@@ -1198,3 +1194,33 @@ body.searching { overflow: hidden; }
 .review-node.changed .detail { background: rgba(90, 70, 194, 0.035); }
 .review-node.deleted .detail { background: rgba(166, 71, 73, 0.04); }
 .review-node.tests .detail { background: rgba(63, 107, 80, 0.04); }
+
+/* The task monitor, pinned review and handoff share the editorial type and navigation. */
+:root[data-look="editorial"], :root .review-home {
+  --bg: #f8f8f2; --bg-2: #e8eee4; --ink: #17352b; --ink-2: #485e50; --muted: #596c60;
+  --line: #c7d2c6; --line-soft: #dfe5da; --accent-text: #276448; --code-bg: #eef1e9;
+}
+:root[data-theme="dark"][data-look="editorial"], :root[data-theme="dark"] .review-home {
+  --bg: #14201c; --bg-2: #22352c; --ink: #edf3e8; --ink-2: #bfcebf; --muted: #a0b6a4;
+  --line: #425648; --line-soft: #304238; --accent-text: #a2d5aa; --code-bg: #1b2922;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-look="editorial"], :root:not([data-theme="light"]) .review-home {
+    --bg: #14201c; --bg-2: #22352c; --ink: #edf3e8; --ink-2: #bfcebf; --muted: #a0b6a4;
+    --line: #425648; --line-soft: #304238; --accent-text: #a2d5aa; --code-bg: #1b2922;
+  }
+}
+.review-home .top {height:76px}
+.review-home .hero {display:flex;align-items:flex-end;justify-content:space-between;gap:22px;padding:clamp(28px,3.4vw,48px) 0 30px}
+:root[data-look] .review-home .hero h1,.review-home .hero h1 {font:710 clamp(76px,8.5vw,124px)/.9 var(--sans);letter-spacing:-.09em;margin:0 0 17px;color:var(--ink)}
+.review-home .hero h1 span {color:var(--accent-text)}
+.review-home .hero .lede {font:430 clamp(17px,1.6vw,22px)/1.4 var(--sans);max-width:none}
+.review-home .hero .button.cta {background:var(--ink);color:var(--bg);padding:12px 20px;white-space:nowrap}
+.monitor-shot {margin:0;padding:clamp(10px,2vw,28px) clamp(12px,2.4vw,34px) 0;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.monitor-shot img {display:block;width:100%;height:auto;border-radius:6px 6px 0 0}
+.home-path {display:flex;gap:16px 32px;flex-wrap:wrap;padding:20px 0 28px}
+.home-path a {color:var(--ink);font:560 14px/1.5 var(--sans)}
+.home-details {border-top:1px solid var(--line);padding:16px 0}
+.home-details>summary {font:520 17px/1.4 var(--sans);cursor:pointer}
+.home-details[open]>summary {margin-bottom:16px}
+@media(max-width:650px){.review-home .hero{align-items:flex-start;flex-direction:column;gap:18px}.review-home .top{height:auto;min-height:60px}.review-home .top nav{gap:12px}.home-path{gap:10px 18px}.home-path a{font-size:13px}}

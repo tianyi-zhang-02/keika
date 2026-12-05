@@ -2,7 +2,7 @@
   "name": "keika",
   "displayName": "Keika",
   "description": "Who maintains this file, what a change to it can reach and which tests get there, from the code and the git history: a line over each file, a hover over each definition, and the same questions as tools for the chat agent.",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "publisher": "keika",
   "license": "MIT",
   "icon": "icon.png",
@@ -40,7 +40,8 @@
     "onLanguage:javascriptreact",
     "onLanguage:typescript",
     "onLanguage:typescriptreact",
-    "onView:keika.panel"
+    "onView:keika.panel",
+    "onStartupFinished"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -109,6 +110,12 @@
         "category": "Keika",
         "title": "Refresh the panel",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "keika.taskMonitor",
+        "category": "Keika",
+        "title": "Open task monitor",
+        "icon": "$(pulse)"
       }
     ],
     "submenus": [
@@ -128,6 +135,10 @@
     },
     "views": {
       "keika": [
+        {
+          "id": "keika.tasks",
+          "name": "Tasks"
+        },
         {
           "type": "webview",
           "id": "keika.panel",
@@ -192,6 +203,11 @@
           "command": "keika.panel.refresh",
           "when": "view == keika.panel",
           "group": "navigation"
+        },
+        {
+          "command": "keika.taskMonitor",
+          "when": "view == keika.tasks",
+          "group": "navigation"
         }
       ],
       "commandPalette": [
@@ -233,6 +249,14 @@
           "type": "string",
           "default": "",
           "markdownDescription": "The base the change commands (triage, check, brief) compare HEAD and the uncommitted work with: a commit, branch or tag. Empty: the default branch, as `keika` itself picks it."
+        },
+        "keika.ollamaPort": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "default": 11434,
+          "scope": "machine",
+          "description": "Loopback Ollama port on the workspace extension host. Keika reads the loaded model inventory while the monitor is visible."
         }
       }
     },
@@ -501,6 +525,12 @@
             }
           }
         }
+      }
+    ],
+    "viewsWelcome": [
+      {
+        "view": "keika.tasks",
+        "contents": "No tasks observed in this window.\n[Run a workspace task](command:workbench.action.tasks.runTask)\n[Inspect local models](command:keika.taskMonitor)"
       }
     ]
   },

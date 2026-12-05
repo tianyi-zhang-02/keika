@@ -1,9 +1,25 @@
-# In the editor: the VS Code extension
+# In the editor: VS Code, Cursor and Windsurf
 
-The questions Keika answers, where the code is read: a line over each file, a hover over each definition, a panel
-with one card per moment, the commands, and the same questions as tools for the chat agent. The extension is in
-[`editors/vscode`](../../editors/vscode/README.md), with no dependency of its own; it runs `keika` and shows what
-it says. It never edits code and never writes into the repository.
+Use the Tasks view to inspect real workspace executions, their process trees, CPU and memory. Ollama's loaded models appear as shared inventory on the workspace host. Open a file or the review panel to inspect code and Git evidence.
+
+## Install the extension
+
+Download the [Keika desktop extension](https://tianyi-zhang-02.github.io/keika/downloads/keika.vsix). VS Code, Cursor and Windsurf (Devin Desktop) use the same file. In your editor's command palette choose **Extensions: Install from VSIX**, then select the download. Open a project folder, choose **Tasks: Run Task**, and click the running task under **Keika → Tasks**. This view starts sampling without the Python CLI.
+
+Keika follows workspace task executions that the editor reports. Commands typed in a terminal and a chat agent's background jobs appear here only when the host exposes them as tasks. For the review and agent tools, install the CLI from the same open-source repository with Python 3.11 or newer:
+
+```bash
+uv tool install git+https://github.com/tianyi-zhang-02/keika.git
+```
+
+## Finish and hand off a task
+
+Open **Keika → Tasks**, select a run, and let it finish. Its end page keeps the exit code, elapsed time and peak sampled RSS. The sample count and first and last observation show how much of the run the monitor saw. Each execution has a distinct run ID, including concurrent executions of the same named task.
+
+1. Choose **Attach Git snapshot**, then the commit to inspect and the comparison base. Keika resolves both references and reads a temporary isolated checkout. Later edits in your workspace do not change the attached brief.
+2. Use **Attach JUnit XML** for a test report, **Open attached brief** for findings and candidate tests, and **Read finding file at commit** to inspect the first available finding file. A chosen report records the tests it contains. The tested revision remains unknown unless independently verified.
+3. Optionally attach a Claude Code result generated with `claude -p --output-format json`. Keika retains the session and result IDs, reported input/output tokens, cost and count of host permission denials. Missing values stay unknown. A result can be linked to one task at a time in the window.
+4. Choose **Copy handoff** or **Save Markdown**. The recipient can read the record in an editor or give it to their coding agent. Save the handoff before closing the window to keep a permanent copy.
 
 ## What you see
 
@@ -40,8 +56,7 @@ editor's colour variables only, so it looks native in every theme and in every e
 
 ## Install and settings
 
-`pip install keika` (or `uv tool install keika`) and the extension from the Marketplace or Open VSX, which Cursor,
-Windsurf and Kiro read. When `keika` is not on the editor's PATH, `keika.command` takes the command as a list:
+When `keika` is not on the editor's PATH, `keika.command` takes the command as a list:
 `["python3", "-m", "keika"]`, `["uvx", "keika"]` or a full path. `keika.codeLens`, `keika.hover` and
 `keika.problems` switch the three off; `keika.since` is the base the change commands and the problems compare
 with (empty: the default branch). Analysis options

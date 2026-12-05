@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
+
+- Retain sampled peaks and run outcomes, attach a pinned Git review, JUnit report or Claude Code result, and copy or save a Markdown handoff.
+
+## 0.2.0
+
+- Inspect running VS Code tasks, process trees, CPU, resident memory and the local Ollama inventory in the task monitor.
 
 - *Keika: Open the workstation*, and a *Workstation* link in the panel, where the configured Keika has the `app`
   command (keika-desk installed beside it; asked once with `keika app --help`): `keika app` started for the folder
