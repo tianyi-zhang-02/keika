@@ -12,6 +12,7 @@ const vscode = require("vscode");
 const path = require("path");
 const { Client, ServerError } = require("./lib/client");
 const { Panel } = require("./lib/panel");
+const { TaskMonitor } = require("./lib/taskMonitor");
 const { Apps } = require("./lib/app");
 const facts = require("./lib/facts");
 const problems = require("./lib/problems");
@@ -430,6 +431,7 @@ function activate(context) {
   const lenses = new LensProvider(fileFacts);
   const structure = new Problems(servers, output);
   const selector = LANGUAGES.map((language) => ({ language, scheme: "file" }));
+  const monitor = new TaskMonitor(context);
   const apps = new Apps(output, commandLine);
 
   /** The workstation of a folder in the browser: `keika app` started for it when it is not running yet. */
@@ -545,6 +547,7 @@ function activate(context) {
       panel.forget();
       findWorkstation();
     },
+    "keika.taskMonitor": (id) => monitor.open(id),
     "keika.showLog": () => output.show(true),
   };
 
@@ -554,6 +557,8 @@ function activate(context) {
     structure,
     panel,
     apps,
+    monitor,
+    vscode.window.registerTreeDataProvider("keika.tasks", monitor),
     vscode.window.registerWebviewViewProvider(VIEW, panel),
     vscode.workspace.registerTextDocumentContentProvider(SCHEME, pages),
     vscode.languages.registerHoverProvider(selector, hover),
@@ -616,7 +621,7 @@ function activate(context) {
     }
   }
 
-  return { servers, apps, findWorkstation, fileFacts, pages, hover, lenses, structure, panel, commands, folderFor, definitionAt }; // for the tests
+  return { servers, apps, monitor, findWorkstation, fileFacts, pages, hover, lenses, structure, panel, commands, folderFor, definitionAt }; // for the tests
 }
 
 function deactivate() {}

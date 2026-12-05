@@ -4,6 +4,17 @@ Who maintains this file, what a change to it can reach and which tests get there
 and the git history. The same questions are tools for the chat agent. Keika never edits code and never writes
 into the repository.
 
+## Inspect a running task
+
+Run a workspace task with **Tasks: Run Task**, then select its name under **Keika → Tasks**.
+**Keika: Open task monitor** opens the same editor tab and lets you switch between executions.
+The monitor works independently of the Python CLI.
+
+- Each VS Code task execution gets its own entry, including concurrent runs of the same task. The monitor keeps up to 30 recent ended tasks plus the selected task in this window.
+- The process table follows the PID reported by VS Code and its current descendants on the workspace host. CPU is measured between samples (100% is one core). RSS sums resident memory and may count shared pages more than once. The first CPU sample and unavailable counters show a dash. Closing or hiding the monitor pauses sampling.
+- Tasks already running when the extension activates are listed. If VS Code never supplies their PID, resource usage is unavailable. Commands typed directly into a terminal are outside the VS Code Tasks API.
+- The local models section reads Ollama’s loaded-model inventory from loopback on the workspace host. Set `keika.ollamaPort` for a different port. It shows model size and VRAM as reported by the service. These figures are shared; there is no per-task model attribution or token-rate estimate. In a remote workspace, loopback refers to the remote machine.
+
 ## What you see
 
 - **A line over each file** (Python, JavaScript, TypeScript): dependents, candidate tests, maintainers and the last

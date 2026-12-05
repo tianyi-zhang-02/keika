@@ -146,7 +146,7 @@ function changedRepository() {
 }
 
 test("activation registers the commands, the two providers for the five languages, the page scheme, the panel and the tools", () => {
-  assert.deepEqual(Object.keys(vscode.registered.commands).sort(), ["keika.app", "keika.brief", "keika.check", "keika.impact", "keika.landed", "keika.panel.refresh", "keika.restart", "keika.scan", "keika.showLog", "keika.triage", "keika.why"]);
+  assert.deepEqual(Object.keys(vscode.registered.commands).sort(), ["keika.app", "keika.brief", "keika.check", "keika.impact", "keika.landed", "keika.panel.refresh", "keika.restart", "keika.scan", "keika.showLog", "keika.taskMonitor", "keika.triage", "keika.why"]);
   assert.ok(vscode.registered.views[extension.VIEW], "the panel");
   assert.deepEqual(vscode.registered.hovers[0].selector.map((s) => s.language), extension.LANGUAGES);
   assert.deepEqual(vscode.registered.lenses[0].selector.map((s) => s.language), extension.LANGUAGES);
@@ -159,8 +159,8 @@ test("package.json declares what the code registers: commands, activation langua
   const { declarations } = require("../lib/tools");
   assert.deepEqual(pkg.contributes.languageModelTools, declarations());
   assert.deepEqual(pkg.contributes.commands.map((c) => c.command).sort(), Object.keys(vscode.registered.commands).sort());
-  assert.deepEqual(pkg.activationEvents, [...extension.LANGUAGES.map((l) => `onLanguage:${l}`), `onView:${extension.VIEW}`]);
-  assert.deepEqual(pkg.contributes.views.keika.map((v) => v.id), [extension.VIEW]);
+  assert.deepEqual(pkg.activationEvents, [...extension.LANGUAGES.map((l) => `onLanguage:${l}`), `onView:${extension.VIEW}`, "onStartupFinished"]);
+  assert.deepEqual(pkg.contributes.views.keika.map((v) => v.id), ["keika.tasks", extension.VIEW]);
   assert.ok(fs.existsSync(path.join(__dirname, "..", pkg.contributes.viewsContainers.activitybar[0].icon)), "the activity bar icon");
   assert.ok(pkg.contributes.menus["view/title"].some((m) => m.command === "keika.panel.refresh" && m.when === `view == ${extension.VIEW}`));
   for (const key of Object.keys(vscode.config)) assert.ok(pkg.contributes.configuration.properties[`keika.${key}`], `keika.${key} is a setting`);
