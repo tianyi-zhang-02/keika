@@ -1,5 +1,7 @@
 # Product direction: keep up with the code
 
+For the current Keika plugin direction, see [tasks, change review and handoff](unified-plugin.md#purpose). The following document records the earlier repository-analysis direction.
+
 Clarified by the project author on 2026-11-01. This document sets product priorities; existing capabilities and accepted test results remain described in their own contracts.
 
 **Purpose**

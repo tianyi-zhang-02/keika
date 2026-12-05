@@ -54,6 +54,8 @@ function showTask(task, resources, history) {
   const section = find("task"), processes = find("processes"), events = find("events");
   section.replaceChildren(); processes.replaceChildren(); events.replaceChildren();
   processes.hidden = events.hidden = !task;
+  find("handoff").hidden = !task;
+  find("models").hidden = !!task?.end;
   if (!task) {
     section.append(text("h1", "No tasks yet"), text("p", "Start a task with Tasks: Run Task in this VS Code window."));
     return;
@@ -64,8 +66,22 @@ function showTask(task, resources, history) {
   if (task.start) meta.push(Math.max(0, Math.floor(((task.end || Date.now()) - task.start) / 1000)) + " s elapsed");
   section.append(title, text("p", meta.join("  ·  "), "meta"));
   const cards = text("div", "", "metrics");
-  cards.append(metric("Task CPU", percent(resources?.cpu), history.map(x => x?.cpu)), metric("Process RSS", bytes(resources?.bytes), history.map(x => x?.bytes)));
+  if (task.end) {
+    const s = task.samples;
+    cards.append(metric("Exit code", task.code ?? "Unknown", []), metric("Peak sampled RSS", bytes(s?.peak), []));
+    if (s) section.append(text("small", s.count + " process samples · " + clock(s.first) + " – " + clock(s.last)));
+    processes.hidden = true;
+  } else cards.append(metric("Task CPU", percent(resources?.cpu), history.map(x => x?.cpu)), metric("Process RSS", bytes(resources?.bytes), history.map(x => x?.bytes)));
   section.append(cards);
+  const review = task.review, a = task.agent;
+  const evidence = find("evidence");
+  evidence.replaceChildren(text("p", review ? "Attached commit " + review.head.slice(0, 12) + " · " + review.findings.length + " findings. Tested revision unknown." : "Choose a committed change to review alongside this run."));
+  for (const f of (review?.findings || []).slice(0, 3)) evidence.append(text("p", f.severity + " · " + f.title + " · " + f.files.join(", ")));
+  if (a) evidence.append(text("p", "Claude Code · " + (a.input ?? "unknown") + " input / " + (a.output ?? "unknown") + " output tokens · reported USD " + (a.cost ?? "unknown") + " · host permission denials " + (a.denials ?? "unknown")));
+  if (review?.hasReport) evidence.append(text("p", "JUnit results attached · see recorded checks in the brief."));
+  document.querySelector('[data-action="brief"]').hidden = !review;
+  document.querySelector('[data-action="tests"]').hidden = !review;
+  document.querySelector('[data-action="finding"]').hidden = !review?.findings.some(f => f.files.length);
   processes.append(text("h2", "Processes"));
   if (resources) {
     const table = document.createElement("table");
@@ -102,3 +118,7 @@ window.addEventListener("message", ({ data }) => {
   showModels(data.models);
 });
 host.postMessage({ type: "ready" });
+
+find("operations").addEventListener("click", e => {
+  if (e.target.dataset.action) host.postMessage({ type: e.target.dataset.action, id: Number(picker.value) });
+});

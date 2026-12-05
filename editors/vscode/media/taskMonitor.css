@@ -21,3 +21,9 @@ table {width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:
 th,td {padding:4px 6px;border-bottom:1px solid var(--vscode-panel-border)} th {color:var(--vscode-descriptionForeground);font-size:11px} td:first-child {overflow-wrap:anywhere} th:nth-child(n+2),td:nth-child(n+2){text-align:right;white-space:nowrap}
 .event {display:flex;gap:13px;margin-top:5px}.event time{font-variant-numeric:tabular-nums}
 @media(max-width:480px){canvas{display:none}.metric{padding:8px}header small{font-size:10px}}
+
+#handoff {border:1px solid var(--vscode-panel-border);border-radius:7px;padding:12px 15px;margin:10px 0}
+#evidence p {margin:5px 0;overflow-wrap:anywhere}
+#operations {display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+#operations button {background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground);border:1px solid var(--vscode-contrastBorder,transparent);border-radius:3px;padding:5px 9px;cursor:pointer}
+#operations button[data-action=copy] {background:var(--vscode-button-background);color:var(--vscode-button-foreground)}

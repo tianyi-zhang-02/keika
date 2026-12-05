@@ -2,7 +2,7 @@
   "name": "keika",
   "displayName": "Keika",
   "description": "Who maintains this file, what a change to it can reach and which tests get there, from the code and the git history: a line over each file, a hover over each definition, and the same questions as tools for the chat agent.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "keika",
   "license": "MIT",
   "icon": "icon.png",

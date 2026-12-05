@@ -15,6 +15,15 @@ The monitor works independently of the Python CLI.
 - Tasks already running when the extension activates are listed. If VS Code never supplies their PID, resource usage is unavailable. Commands typed directly into a terminal are outside the VS Code Tasks API.
 - The local models section reads Ollama’s loaded-model inventory from loopback on the workspace host. Set `keika.ollamaPort` for a different port. It shows model size and VRAM as reported by the service. These figures are shared; there is no per-task model attribution or token-rate estimate. In a remote workspace, loopback refers to the remote machine.
 
+## Finish and hand off a task
+
+Open **Keika → Tasks**, select a run, and let it finish. Its end page keeps the exit code, elapsed time and peak sampled RSS. The sample count and first and last observation show how much of the run the monitor saw. Each execution has a distinct run ID, including concurrent executions of the same named task.
+
+1. Choose **Attach Git snapshot**, then the commit to inspect and the comparison base. Keika resolves both references and reads a temporary isolated checkout. Later edits in your workspace do not change the attached brief.
+2. Use **Attach JUnit XML** for a test report, **Open attached brief** for findings and candidate tests, and **Read finding file at commit** to inspect the first available finding file. A chosen report records the tests it contains. The tested revision remains unknown unless independently verified.
+3. Optionally attach a Claude Code result generated with `claude -p --output-format json`. Keika retains the session and result IDs, reported input/output tokens, cost and count of host permission denials. Missing values stay unknown. A result can be linked to one task at a time in the window.
+4. Choose **Copy handoff** or **Save Markdown**. The recipient can read the record in an editor or give it to their coding agent. Save the handoff before closing the window to keep a permanent copy.
+
 ## What you see
 
 - **A line over each file** (Python, JavaScript, TypeScript): dependents, candidate tests, maintainers and the last

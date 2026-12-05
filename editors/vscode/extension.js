@@ -431,7 +431,7 @@ function activate(context) {
   const lenses = new LensProvider(fileFacts);
   const structure = new Problems(servers, output);
   const selector = LANGUAGES.map((language) => ({ language, scheme: "file" }));
-  const monitor = new TaskMonitor(context);
+  const monitor = new TaskMonitor(context, commandLine);
   const apps = new Apps(output, commandLine);
 
   /** The workstation of a folder in the browser: `keika app` started for it when it is not running yet. */
