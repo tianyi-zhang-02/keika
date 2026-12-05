@@ -1,8 +1,14 @@
-# A quarter of the time: one pass over each tree, and a cache that changes no number
+# What a warm cache saves
 
 On one checkout, a scan fell from 3.7 seconds to 2.6 seconds after a parser change, then to 0.6 seconds with a warm cache. Here is what Keika can safely reuse.
 
+## Why the second scan is faster
+
+The first run parses each file. The next run can reuse that work when the file’s contents match. A changed file gets a fresh cache entry. The dependency graph still resolves references against the current repository inventory.
+
 ![One pass over the files and the history: inventory, textrefs and the analyzers feed the graph and the analysis; gitlog and ownership join it; every command is a view of the one Analysis, and the cache sits beside the analyzers.](figures/pipeline.svg)
+
+[Open the full pipeline diagram](../guide/figures/pipeline.svg)
 
 ## Where the time went
 

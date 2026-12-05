@@ -14,7 +14,7 @@
 <body class="home review-home">
 <a class="skip" href="#main">Skip to content</a>
 <header class="wrap top">
-  <a class="wordmark" href="./" aria-label="Keika home">{{mark}}</a>
+  <a class="wordmark" href="./" aria-label="Keika home">{{mark}}<span>keika<span class="dot">.</span></span></a>
   <nav aria-label="Site">
     <a href="guide/">Guide</a><a href="blog/">Engineering notes</a>
     <a class="repo" href="{{repo}}">GitHub</a>
@@ -24,11 +24,12 @@
 </header>
 <main class="wrap" id="main">
   <section class="hero">
-    <div class="pitch"><h1>keika<span>.</span></h1><p class="lede">Task monitoring and code review for VS Code, Cursor and Windsurf.</p></div>
+    <div class="pitch"><h1>keika<span>.</span></h1><p class="lede">Task monitoring and code review for VS Code, Cursor and Windsurf.</p>
     <a class="button cta" href="https://tianyi-zhang-02.github.io/keika/downloads/keika.vsix" download>Download extension ↓</a>
+    </div>
+  <figure class="monitor-shot"><figcaption>{{icon:radar}} Task monitor <small>VS Code capture</small></figcaption><a href="task-monitor.png" aria-label="Open the full VS Code task monitor screenshot"><img src="task-monitor.png" width="2880" height="1800" alt="A running VS Code task with a process tree, CPU and resident memory measurements"></a></figure>
   </section>
-  <figure class="monitor-shot"><a href="task-monitor.png" aria-label="Open the full VS Code task monitor screenshot"><img src="task-monitor.png" width="2880" height="1800" alt="A running VS Code task with a process tree, CPU and resident memory measurements"></a></figure>
-  <div class="home-path" id="questions"><a href="guide/vscode.html">Installation guide →</a><a href="example/">Explore a review →</a><a href="guide/mcp.html">Connect an agent →</a></div>
+  <div class="home-path" id="questions"><a href="guide/vscode.html">{{icon:radar}} Installation guide →</a><a href="example/">{{icon:git-compare}} Explore a review →</a><a href="guide/mcp.html">{{icon:network}} Connect an agent →</a></div>
   <details class="home-details"><summary>Inside a worked review</summary>
   {{review_diagram}}
   <div class="home-command">

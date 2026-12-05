@@ -147,7 +147,9 @@ class BuildTest(unittest.TestCase):
                 self.assertIn(f'<a href="../blog/" aria-current="page">Engineering notes</a>', page)
                 if post["figure"]:
                     self.assertIn('<figure class="fig', page)
-                    self.assertIn('<div class="art"><svg viewBox=', index)  # the card shows the drawing
+        self.assertIn('class="scan-timing"', index)
+        self.assertIn('class="scan-timing"', self.pages[self.out / "blog" / f"{build_site.FEATURED_NOTE}.html"])
+        self.assertEqual((self.out / "favicon.svg").read_bytes(), build_site.HOURGLASS.read_bytes())
         self.assertIn('href="blog/">Engineering notes</a>', self.pages[self.out / "index.html"])
         entries = json.loads((self.out / "search.json").read_text())
         self.assertTrue(any(e["u"].startswith("blog/") for e in entries))
@@ -228,7 +230,7 @@ class BuildTest(unittest.TestCase):
         report = self.pages[self.out / "demo" / "report.html"]
         self.assertIn('<section class="hero">', index)
         self.assertIn('<figure class="review-figure"', index)
-        self.assertIn('href="example/">Explore a review →</a>', index)
+        self.assertIn('href="example/"><svg class="icon icon-git-compare"', index)
         self.assertIn('<div class="handoff" id="brief" tabindex="-1">', index)
         self.assertIn('<a href="demo/">Demo</a>', index)
         self.assertIn("$ <b>keika brief --since ", index)
